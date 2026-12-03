@@ -1,0 +1,92 @@
+/**
+ * Parâmetros do mestre narrativo (etapa 6). Mudanças devem ser versionadas e documentadas em
+ * docs/BALANCING.md §12 e docs/ACTION_RESOLUTION.md.
+ */
+import type { AttributeId } from '@/types/creationEnums';
+import type { NarrativePrefs, OutcomeGrade } from '@/services/validation/narrativeSchemas';
+
+export const NARRATIVE_RULES_VERSION = '0.6.0';
+
+/**
+ * Testes de capacidade (§47–§51). Chance = 0,5 + amplitude × tanh(inclinação × ln((A + k)/(D + k)))
+ * + modificadores, limitada a [mínimo, máximo]; a Sorte só desloca a chance (etapa 3, ≤ 4 p.p.) e
+ * nunca transforma impossível em possível. A = média ponderada dos atributos EFETIVOS (com fadiga
+ * e condições), D = dificuldade contextual. k suaviza valores baixos (crianças não falham sempre).
+ */
+export const CheckRules = {
+  k: 10,
+  amplitude: 0.42,
+  slope: 1.1,
+  minChance: 0.03,
+  maxChance: 0.97,
+  /** Dificuldades nomeadas (escala dos atributos efetivos: criança ≈ 3, adulto comum ≈ 5–20). */
+  difficulty: { trivial: 1, easy: 3, moderate: 6, hard: 12, 'very-hard': 25, extreme: 60, legendary: 150 },
+  /** Modificadores de preparação e circunstância (somados à chance; documentados). */
+  modifiers: {
+    knowledgeConsolidated: 0.08,
+    knowledgeTheoretical: 0.04,
+    preparation: 0.05,
+    fatigued: -0.06,
+    exhausted: -0.15,
+    favorableEnvironment: 0.04,
+    adverseEnvironment: -0.06,
+    reckless: -0.08,
+  },
+  /**
+   * Faixas de resultado pelo sorteio r ∈ [0,1) e chance p (§50): r < 0,15p excepcional; r < 0,5p
+   * completo; r < p sucesso; r < p + 0,10 parcial; r < p + 0,16 sucesso com custo; r < p + 0,24
+   * inconclusivo; r ≥ 0,985 falha grave (só em ações imprudentes/arriscadas); r ≥ 0,9 falha com
+   * consequência; senão falha.
+   */
+  bands: { exceptional: 0.15, complete: 0.5, partial: 0.1, atCost: 0.16, inconclusive: 0.24, consequence: 0.9, severe: 0.985 },
+} as const;
+
+/** Atributos por tipo de teste (pesos somam 1). */
+export const CHECK_PROFILES: Record<string, { label: string; attributes: { id: AttributeId; weight: number }[] }> = {
+  social: { label: 'Persuasão e trato social', attributes: [{ id: 'charisma', weight: 0.6 }, { id: 'wisdom', weight: 0.25 }, { id: 'perception', weight: 0.15 }] },
+  deception: { label: 'Enganar', attributes: [{ id: 'charisma', weight: 0.5 }, { id: 'intelligence', weight: 0.3 }, { id: 'willpower', weight: 0.2 }] },
+  humor: { label: 'Timing cômico', attributes: [{ id: 'charisma', weight: 0.6 }, { id: 'perception', weight: 0.4 }] },
+  perception: { label: 'Percepção', attributes: [{ id: 'perception', weight: 0.7 }, { id: 'wisdom', weight: 0.3 }] },
+  investigation: { label: 'Investigação', attributes: [{ id: 'intelligence', weight: 0.5 }, { id: 'perception', weight: 0.5 }] },
+  knowledge: { label: 'Conhecimento aplicado', attributes: [{ id: 'intelligence', weight: 0.6 }, { id: 'wisdom', weight: 0.4 }] },
+  physical: { label: 'Esforço físico', attributes: [{ id: 'agility', weight: 0.5 }, { id: 'constitution', weight: 0.5 }] },
+  stealth: { label: 'Discrição', attributes: [{ id: 'agility', weight: 0.6 }, { id: 'perception', weight: 0.4 }] },
+  willpower: { label: 'Autocontrole', attributes: [{ id: 'willpower', weight: 0.7 }, { id: 'wisdom', weight: 0.3 }] },
+  performance: { label: 'Atuação', attributes: [{ id: 'charisma', weight: 0.5 }, { id: 'agility', weight: 0.2 }, { id: 'willpower', weight: 0.3 }] },
+};
+
+/** Quantidade de escolhas por modo (§19). Nunca preenche com redundâncias para atingir o número. */
+export const ChoiceCountRules: Record<Exclude<NarrativePrefs['choiceMode'], 'custom'>, number> = { compact: 6, balanced: 8, wide: 12 };
+
+/** Minutos padrão de ações curtas (o motor temporal arredonda para no mínimo 5). */
+export const ActionTiming = { minimumMinutes: 5, speech: 5, conversation: 15, observe: 10, wait: 15, defaultStudy: 120, defaultRest: 60, maxCustomMinutes: 16 * 60 } as const;
+
+/** Janelas do estado narrativo (o restante vai para a memória). */
+export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 400 } as const;
+
+/** Limites de respostas de IA (§106). */
+export const AiResponseLimits = { maxChars: 24_000, maxDepth: 6, maxBlocks: 40, maxChoices: 16, maxRepairAttempts: 1 } as const;
+
+/** Graus que contam como sucesso para fins de narração e memória. */
+export const SUCCESS_GRADES: readonly OutcomeGrade[] = ['exceptional', 'complete', 'success', 'partial', 'success-at-cost'];
+
+/** Preferências iniciais derivadas das preferências da criação (etapa 2). */
+export const DEFAULT_PREFS: NarrativePrefs = {
+  length: 'adaptive',
+  style: 'balanced',
+  customStyle: '',
+  dialogues: 'adaptive',
+  perspective: 'second',
+  pace: 'adaptive',
+  choiceMode: 'balanced',
+  choiceCount: 8,
+  humor: 'occasional',
+  variety: 'balanced',
+  ordering: 'varied',
+  showTags: false,
+  showCategories: false,
+  riskDisplay: 'general',
+  collapseReports: true,
+  immersive: false,
+  economy: 'balanced',
+};

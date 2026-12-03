@@ -4,6 +4,7 @@
  * Toda estrutura persistida possui versão para migrações futuras (etapa 5).
  */
 import { z } from 'zod';
+import { narrativeStateSchema } from './narrativeSchemas';
 import * as E from '@/types/creationEnums';
 import { gameDateSchema } from './dateSchema';
 import { characterMechanicsSchema } from './mechanicsSchemas';
@@ -409,6 +410,11 @@ export const campaignSchema = z.object({
     mechanics: characterMechanicsSchema,
     /** Relógio do mundo, agenda, rotinas, projetos, acontecimentos e histórico agregado (etapa 4). */
     time: timeStateSchema,
+    /**
+     * Estado do mestre narrativo (etapa 6). OPCIONAL e versionado à parte: campanhas anteriores
+     * continuam válidas sem migração (ausente = narrativa ainda não iniciada).
+     */
+    narrative: narrativeStateSchema.optional(),
   }),
   initialContext: initialContextSchema,
   /** Cópia imutável do estado de criação (histórico; nunca é a fonte do estado atual). */
