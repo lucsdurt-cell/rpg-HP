@@ -10,10 +10,10 @@ import { deriveArchive, type ChangeInput, type FactChange } from '@/engine/memor
 import { checksumOf } from '@/engine/memory/checksum';
 import { indexOf, makeEntry, stripIndex, type EntryInput } from '@/engine/memory/records';
 import { minuteOfDate } from '@/engine/time/calendar';
-import { campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
+import { CAMPAIGN_SCHEMA_VERSION, campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
 import { chapterBodySchema, memoryEntrySchema, type ChapterBody, type MemoryEntry } from '@/services/validation/memorySchemas';
 import type { CampaignMeta, OperationRecord, OperationState } from '@/services/validation/persistenceSchemas';
-import { CAMPAIGN_TABLES, PersistenceError, asPersistenceError, type EntryRow, type WwDatabase } from './db';
+import { CAMPAIGN_TABLES, PersistenceError, asPersistenceError, type EntryRow, type StateRow, type WwDatabase } from './db';
 import { newMeta, refreshMeta, versionsOf } from './meta';
 
 export const nowIso = () => new Date().toISOString();
@@ -161,11 +161,37 @@ export interface LoadedCampaign {
   checksumOk: boolean;
 }
 
+/**
+ * Estado salvo numa versão anterior do esquema: migra ao abrir, guardando o original intacto como
+ * anexo e registrando a migração (nunca perde o salvamento antigo). Devolve `true` se migrou.
+ * Falha de migração não altera nada: a validação abaixo marca o problema e o modo de recuperação
+ * oferece "tentar a migração de novo".
+ */
+async function migrateOnLoad(db: WwDatabase, id: string, row: StateRow): Promise<boolean> {
+  const version = (row.data as { schemaVersion?: unknown } | null)?.schemaVersion;
+  if (typeof version !== 'number' || version >= CAMPAIGN_SCHEMA_VERSION) return false;
+  const { migrateCampaignEnvelope } = await import('@/services/storage/campaignMigrations');
+  const res = migrateCampaignEnvelope(version, row.data);
+  if (!res.campaign) return false;
+  const migrated = res.campaign;
+  const iso = nowIso();
+  await db.transaction('rw', [db.campaigns, db.states, db.migrations, db.attachments], async () => {
+    await db.attachments.put({ campaignId: id, id: `original-v${version}-${iso}`, type: 'application/json', blob: new Blob([JSON.stringify(row.data)], { type: 'application/json' }) });
+    await db.states.put({ ...row, revision: row.revision + 1, savedAt: iso, data: migrated, checksum: checksumOf(migrated) });
+    await db.migrations.put({ id: `mig:${id}:${iso}`, campaignId: id, kind: 'campaign-schema', from: String(version), to: String(CAMPAIGN_SCHEMA_VERSION), at: iso, status: 'done', backupId: null, message: `Migração automática ao abrir (original guardado como anexo original-v${version}).` });
+    const meta = await db.campaigns.get(id);
+    if (meta) await db.campaigns.put({ ...meta, revision: row.revision + 1, versions: versionsOf(migrated) });
+  });
+  return true;
+}
+
 /** Carrega só o essencial (metadados + estado atual). Histórico e memórias ficam sob demanda. */
 export async function loadCampaign(db: WwDatabase, id: string): Promise<LoadedCampaign | { error: string; kind: 'not-found' | 'schema' | 'checksum' }> {
   const meta = await db.campaigns.get(id);
   const row = await db.states.get(id);
   if (!meta || !row) return { error: 'Campanha não encontrada no armazenamento local.', kind: 'not-found' };
+  const migrated = await migrateOnLoad(db, id, row);
+  if (migrated) return loadCampaign(db, id);
   const parsed = campaignSchema.safeParse(row.data);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

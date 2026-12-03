@@ -28,6 +28,10 @@ export function newChapter(state: NarrativeState, at: number, title: string): Na
     status: 'ongoing',
     summary: '',
     bodyLines: [],
+    part: 1,
+    sagaId: state.sagas.find((s) => s.state === 'active')?.id ?? null,
+    locations: [],
+    memoryRefs: [],
   };
 }
 

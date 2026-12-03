@@ -16,8 +16,8 @@ export const PREF_OPTIONS: {
   riskDisplay: Opts<'riskDisplay'>;
 } = {
   length: [
-    { value: 'very-brief', label: 'Muito breve' }, { value: 'brief', label: 'Breve' }, { value: 'moderate', label: 'Moderada' },
-    { value: 'detailed', label: 'Detalhada' }, { value: 'extensive', label: 'Extensa' }, { value: 'adaptive', label: 'Adaptável' },
+    { value: 'brief', label: 'Breve (150–350 palavras)' }, { value: 'normal', label: 'Normal (400–800)' }, { value: 'immersive', label: 'Imersivo (800–1.500)' },
+    { value: 'literary', label: 'Literário (1.500–2.500)' }, { value: 'epic', label: 'Épico (2.500–4.000)' }, { value: 'adaptive', label: 'Adaptável' },
   ],
   style: [
     { value: 'balanced', label: 'Equilibrado' }, { value: 'cinematic', label: 'Cinematográfico' }, { value: 'literary', label: 'Literário' },
@@ -33,7 +33,7 @@ export const PREF_OPTIONS: {
     { value: 'contemplative', label: 'Contemplativo' }, { value: 'slow', label: 'Lento' }, { value: 'balanced', label: 'Equilibrado' },
     { value: 'fast', label: 'Rápido' }, { value: 'adaptive', label: 'Adaptável' },
   ],
-  choiceMode: [{ value: 'compact', label: 'Compacto (6)' }, { value: 'balanced', label: 'Equilibrado (8)' }, { value: 'wide', label: 'Amplo (12)' }, { value: 'custom', label: 'Personalizado' }],
+  choiceMode: [{ value: 'compact', label: 'Compacto (6)' }, { value: 'balanced', label: 'Equilibrado (10)' }, { value: 'wide', label: 'Amplo (12)' }, { value: 'extended', label: 'Ampliado (15)' }, { value: 'custom', label: 'Personalizado (até 20)' }],
   humor: [
     { value: 'rare', label: 'Raro' }, { value: 'occasional', label: 'Ocasional' }, { value: 'balanced', label: 'Equilibrado' },
     { value: 'frequent', label: 'Frequente' }, { value: 'adaptive', label: 'Adaptável' },

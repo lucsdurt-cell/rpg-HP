@@ -12,7 +12,7 @@ import { timeStateSchema } from './timeSchemas';
 
 export const DRAFT_VERSION = 1;
 /** v2 (etapa 3): estado mecânico do protagonista em `state.mechanics`. Migração v1→v2 em services/storage/campaignMigrations.ts. */
-export const CAMPAIGN_SCHEMA_VERSION = 3;
+export const CAMPAIGN_SCHEMA_VERSION = 4;
 /** Versão das regras de jogo usadas ao criar a campanha. */
 export const RULES_VERSION = '0.4.0';
 

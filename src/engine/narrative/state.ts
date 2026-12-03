@@ -23,9 +23,10 @@ import { clip } from './text';
 /** Preferências iniciais a partir das preferências narrativas da criação (etapa 2). */
 export function prefsFromCreation(c: CampaignRecord): NarrativePrefs {
   const n = c.settings.narrative;
-  const length: NarrativePrefs['length'] = n.detail === 'summary' ? 'brief' : n.detail === 'detailed' ? 'detailed' : n.detail === 'cinematic' ? 'extensive' : 'adaptive';
-  const dialogues: NarrativePrefs['dialogues'] = n.dialogues === 'few' ? 'few' : n.dialogues === 'frequent' ? 'many' : n.dialogues === 'detailed' ? 'predominant' : 'balanced';
-  const choiceMode: NarrativePrefs['choiceMode'] = n.choices === 'few' ? 'compact' : n.choices === 'many' ? 'wide' : 'balanced';
+  // Etapa 7.2: Literário por padrão; "resumido" na criação vira Breve.
+  const length: NarrativePrefs['length'] = n.detail === 'summary' ? 'brief' : 'literary';
+  const dialogues: NarrativePrefs['dialogues'] = n.dialogues === 'few' ? 'few' : n.dialogues === 'detailed' ? 'predominant' : 'many';
+  const choiceMode: NarrativePrefs['choiceMode'] = n.choices === 'few' ? 'compact' : n.choices === 'many' ? 'extended' : 'wide';
   const pace: NarrativePrefs['pace'] = n.pacing === 'scene' ? 'slow' : n.pacing === 'long-periods' ? 'fast' : n.pacing === 'daily' ? 'balanced' : 'adaptive';
   const style: NarrativePrefs['style'] = n.style === 'custom' ? 'custom' : n.detail === 'cinematic' ? 'cinematic' : 'balanced';
   return { ...DEFAULT_PREFS, length, dialogues, choiceMode, pace, style, customStyle: n.customStyle, perspective: n.perspective };
@@ -46,6 +47,7 @@ export function startNarrative(c: CampaignRecord, stateRevision: number): Narrat
     scene: null,
     pastScenes: [],
     arcs: [arc],
+    sagas: [],
     prefs,
     lastOutcome: null,
     processed: [],

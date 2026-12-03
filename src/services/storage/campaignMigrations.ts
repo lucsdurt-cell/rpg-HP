@@ -6,10 +6,12 @@
  * v2 (etapa 3) → v3 (etapa 4): cria o estado temporal — relógio na data atual do mundo (8h),
  * necessidades básicas automáticas e nada mais (sem rotinas, compromissos ou histórico
  * inventados). O estado mecânico é preservado integralmente.
+ * v3 → v4 (etapa 7.2): estado narrativo 1 → 2 (ver `narrativeMigration.ts`).
  */
 import { talentEffectsStatus } from '@/engine/creation/buildCampaign';
 import { createProtagonistMechanics } from '@/engine/mechanics/factory';
 import { createCampaignTime } from '@/engine/time/campaignTime';
+import { migrateNarrativeV1 } from './narrativeMigration';
 import { CAMPAIGN_SCHEMA_VERSION, campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
 
 type Json = Record<string, unknown>;
@@ -49,7 +51,19 @@ function v2ToV3(data: Json): Json {
   return { ...data, schemaVersion: 3, state: { ...state, protagonist: p3, time } };
 }
 
-const STEPS: Record<number, (d: Json) => Json> = { 1: v1ToV2, 2: v2ToV3 };
+/**
+ * v3 (etapas 4–7.1) → v4 (etapa 7.2): só o estado narrativo muda de formato (capítulos com partes
+ * e sagas, preferências de leitura e ritmo). Mecânica, tempo e memória ficam idênticos.
+ */
+function v3ToV4(data: Json): Json {
+  const state = isObj(data.state) ? data.state : {};
+  const protagonist = isObj(state.protagonist) ? state.protagonist : {};
+  const next: Json = { ...state, protagonist: { ...protagonist, schemaVersion: 4 } };
+  if (state.narrative !== undefined) next.narrative = migrateNarrativeV1(state.narrative);
+  return { ...data, schemaVersion: 4, state: next };
+}
+
+const STEPS: Record<number, (d: Json) => Json> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4 };
 
 export interface MigrationResult {
   campaign: CampaignRecord | null;

@@ -13,7 +13,8 @@ import { z } from 'zod';
 import { recordIdSchema } from './memorySchemas';
 import { worldMinuteSchema } from './timeSchemas';
 
-export const NARRATIVE_SCHEMA_VERSION = 1;
+/** 1: etapa 6. 2: etapa 7.2 (capítulos com partes e sagas, preferências de leitura e de ritmo). */
+export const NARRATIVE_SCHEMA_VERSION = 2;
 
 const t = (max: number) => z.string().max(max);
 const tl = (max: number) => z.string().min(1).max(max);
@@ -71,12 +72,19 @@ export type InteractionStatus = (typeof INTERACTION_STATUS_IDS)[number];
 
 /* ---------------- Preferências narrativas em jogo (§65–§69, §132–§136) ---------------- */
 
-export const LENGTH_IDS = ['very-brief', 'brief', 'moderate', 'detailed', 'extensive', 'adaptive'] as const;
+/** Extensão das narrações (7.2 §6): objetivos flexíveis em palavras, nunca limites rígidos. */
+export const LENGTH_IDS = ['brief', 'normal', 'immersive', 'literary', 'epic', 'adaptive'] as const;
+/** Valores da etapa 6 (só para a migração 1 → 2). */
+export const LEGACY_LENGTH_MAP: Record<string, (typeof LENGTH_IDS)[number]> = { 'very-brief': 'brief', brief: 'brief', moderate: 'normal', detailed: 'immersive', extensive: 'literary', adaptive: 'adaptive' };
 export const STYLE_IDS = ['cinematic', 'literary', 'objective', 'immersive', 'detailed', 'descriptive', 'dynamic', 'balanced', 'custom'] as const;
 export const DIALOGUE_AMOUNT_IDS = ['few', 'balanced', 'many', 'predominant', 'adaptive'] as const;
 export const NARRATIVE_PERSPECTIVE_IDS = ['second', 'third', 'first'] as const;
 export const PACE_IDS = ['contemplative', 'slow', 'balanced', 'fast', 'adaptive'] as const;
-export const CHOICE_MODE_IDS = ['compact', 'balanced', 'wide', 'custom'] as const;
+export const CHOICE_MODE_IDS = ['compact', 'balanced', 'wide', 'extended', 'custom'] as const;
+export const NARRATIVE_MODE_IDS = ['chapters', 'turns'] as const;
+export const REPORT_MODE_IDS = ['milestones', 'every-turn', 'on-request'] as const;
+/** Máximo configurável de escolhas (7.2 §11). */
+export const MAX_CHOICES = 20;
 export const HUMOR_IDS = ['rare', 'occasional', 'balanced', 'frequent', 'adaptive'] as const;
 export const VARIETY_IDS = ['conventional', 'balanced', 'creative', 'very-wide', 'custom'] as const;
 export const ORDERING_IDS = ['natural', 'by-approach', 'varied'] as const;
@@ -91,8 +99,8 @@ export const narrativePrefsSchema = z.object({
   perspective: z.enum(NARRATIVE_PERSPECTIVE_IDS),
   pace: z.enum(PACE_IDS),
   choiceMode: z.enum(CHOICE_MODE_IDS),
-  /** Usado só com `choiceMode = custom` (3–16). */
-  choiceCount: z.number().int().min(3).max(16),
+  /** Usado só com `choiceMode = custom` (3–20). */
+  choiceCount: z.number().int().min(3).max(MAX_CHOICES),
   humor: z.enum(HUMOR_IDS),
   variety: z.enum(VARIETY_IDS),
   ordering: z.enum(ORDERING_IDS),
@@ -103,6 +111,24 @@ export const narrativePrefsSchema = z.object({
   collapseReports: z.boolean(),
   immersive: z.boolean(),
   economy: z.enum(ECONOMY_IDS),
+  /* ---- Etapa 7.2 ---- */
+  /** `chapters`: passagens encadeadas até o próximo ponto de decisão; `turns`: uma ação por vez (etapa 6). */
+  mode: z.enum(NARRATIVE_MODE_IDS),
+  /** Informações mecânicas nas escolhas (desligadas por padrão; 7.2 §13, §34). */
+  showDuration: z.boolean(),
+  showRewards: z.boolean(),
+  showChance: z.boolean(),
+  /** Ações menores implícitas narradas sem pedir escolha (nunca decisões importantes; §4, §20). */
+  autoMinorActions: z.boolean(),
+  /** A passagem continua sozinha até o próximo ponto relevante (§9, §37). */
+  autoContinue: z.boolean(),
+  /** Parar em decisões significativas e acontecimentos críticos (decisões irreversíveis param sempre). */
+  stopOnDecision: z.boolean(),
+  stopOnCritical: z.boolean(),
+  /** Relatórios mecânicos: em marcos (padrão), a cada ação ou só quando pedidos (§27). */
+  reports: z.enum(REPORT_MODE_IDS),
+  /** Texto aparece aos poucos durante a geração por IA (§38). */
+  streaming: z.boolean(),
 });
 export type NarrativePrefs = z.infer<typeof narrativePrefsSchema>;
 
@@ -276,13 +302,13 @@ export const sceneSchema = z.object({
   situation: t(600),
   objectives: z.array(t(200)).max(8),
   constraints: z.array(t(200)).max(8),
-  choices: z.array(choiceSchema).max(16),
+  choices: z.array(choiceSchema).max(MAX_CHOICES),
   /** Lote de sugestões ("mostrar outras opções" incrementa; nunca altera o estado do mundo). */
   choiceBatch: z.number().int().min(0).max(10_000),
   interactions: z.array(interactionSchema).max(60),
   /** Interações mais antigas resumidas (a cena pode ser longa; §128 carregamento progressivo). */
   olderInteractions: z.number().int().min(0),
-  pendingDecision: z.object({ prompt: tl(300), critical: z.boolean(), choiceIds: z.array(nid).max(16) }).nullable(),
+  pendingDecision: z.object({ prompt: tl(300), critical: z.boolean(), choiceIds: z.array(nid).max(MAX_CHOICES) }).nullable(),
   status: z.enum(['active', 'done']),
   /** Referências ao estado no momento da cena. */
   refs: z.object({ stateRevision: z.number().int().min(0), clockAt: worldMinuteSchema }),
@@ -303,7 +329,14 @@ export const chapterHeaderSchema = z.object({
   status: z.enum(['ongoing', 'done']),
   summary: t(2000),
   /** Linhas do capítulo atual guardadas até a conclusão (vão para `bodies`). */
-  bodyLines: z.array(t(2000)).max(400),
+  bodyLines: z.array(t(2000)).max(1500),
+  /* ---- Etapa 7.2 ---- */
+  /** Parte do capítulo (capítulos longos continuam em várias partes; 1 = primeira). */
+  part: z.number().int().min(1).max(999),
+  sagaId: nid.nullable(),
+  locations: z.array(t(120)).max(40),
+  /** Registros de memória ligados ao capítulo (decisões ficam em `decisions`). */
+  memoryRefs: z.array(nid).max(120),
 });
 export type NarrativeChapter = z.infer<typeof chapterHeaderSchema>;
 
@@ -319,6 +352,16 @@ export const arcSchema = z.object({
   note: t(300),
 });
 export type NarrativeArc = z.infer<typeof arcSchema>;
+
+export const sagaSchema = z.object({
+  id: nid,
+  title: tl(160),
+  state: z.enum(['active', 'done']),
+  startedAt: worldMinuteSchema,
+  endedAt: worldMinuteSchema.nullable(),
+  arcIds: z.array(nid).max(200),
+});
+export type NarrativeSaga = z.infer<typeof sagaSchema>;
 
 export const sceneSummarySchema = z.object({
   id: nid,
@@ -355,6 +398,8 @@ export const narrativeStateSchema = z.object({
   scene: sceneSchema.nullable(),
   pastScenes: z.array(sceneSummarySchema).max(30),
   arcs: z.array(arcSchema).max(40),
+  /** Grandes sagas (etapa 7.2): agrupam arcos, por exemplo "Primeiro ano em Hogwarts". */
+  sagas: z.array(sagaSchema).max(40),
   prefs: narrativePrefsSchema,
   /** Último resultado confirmado (para "explique por que falhou"). */
   lastOutcome: z.object({ interactionId: nid, grade: z.enum(OUTCOME_GRADE_IDS), summary: t(400) }).nullable(),

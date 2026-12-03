@@ -22,7 +22,7 @@ import { findProfile } from '@/data/rules/profiles';
 import { GENERIC_ACTIONS } from '@/data/rules/genericActions';
 import { migrateCampaignEnvelope } from '@/services/storage/campaignMigrations';
 import { BACKUP_PREFIX, CAMPAIGN_KEY_PREFIX, createLocalCampaignRepository } from '@/services/storage/campaignRepository';
-import { campaignSchema, type CharacterCreationDraft } from '@/services/validation/creationSchemas';
+import { CAMPAIGN_SCHEMA_VERSION, campaignSchema, type CharacterCreationDraft } from '@/services/validation/creationSchemas';
 import { CTX, op, preview, run, sleep, train } from './mechanicsHelpers';
 
 function acceptanceDraft(): CharacterCreationDraft {
@@ -216,10 +216,10 @@ describe('Migração de campanha v1 (etapa 2) → v2 (etapa 3) → v3 (etapa 4)'
     localStorage.setItem(`${CAMPAIGN_KEY_PREFIX}${id}`, raw);
     const repo = createLocalCampaignRepository(localStorage);
     const loaded = await repo.getCampaign(id);
-    expect(loaded?.schemaVersion).toBe(3);
+    expect(loaded?.schemaVersion).toBe(CAMPAIGN_SCHEMA_VERSION);
     expect(loaded?.state.time.routines.every((r) => r.basic)).toBe(true);
     expect(localStorage.getItem(`${BACKUP_PREFIX}v1:${id}`)).toBe(raw);
-    expect((JSON.parse(localStorage.getItem(`${CAMPAIGN_KEY_PREFIX}${id}`) ?? '{}') as { version: number }).version).toBe(3);
+    expect((JSON.parse(localStorage.getItem(`${CAMPAIGN_KEY_PREFIX}${id}`) ?? '{}') as { version: number }).version).toBe(CAMPAIGN_SCHEMA_VERSION);
     expect(migrateCampaignEnvelope(99, {}).campaign).toBeNull();
   });
 });

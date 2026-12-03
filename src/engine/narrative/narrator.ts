@@ -34,7 +34,7 @@ export function bucketOf(grade: OutcomeGrade): Bucket | null {
   }
 }
 
-const LENGTH_LINES: Record<NarrativePrefs['length'], number> = { 'very-brief': 2, brief: 3, moderate: 5, detailed: 7, extensive: 9, adaptive: 6 };
+const LENGTH_LINES: Record<NarrativePrefs['length'], number> = { brief: 3, normal: 5, immersive: 7, literary: 9, epic: 11, adaptive: 6 };
 
 export interface NarrateInput {
   interaction: Pick<Interaction, 'id' | 'originalText' | 'choiceText' | 'intent' | 'outcomes'>;
