@@ -26,7 +26,11 @@ Resultados reais sobre o código final:
   sob demanda (`turn` 92 kB / 31 kB gzip) e a página História em 31 kB / 10 kB.
 - **Não testado:** chamada real a um modelo de IA (sem credenciais); o proxy `server/` só teve a
   sintaxe verificada (`node --check`). Navegadores além do Chromium.
-- `npm run audit:contrast`: ver resultado abaixo.
+- `npm run audit:contrast` (Chromium headless, build final servido por `vite preview`, 4 larguras ×
+  5 temas, incluindo a tela inicial da História, a cena com escolha e fala reais, relatório mecânico
+  aberto, diálogo "Concluir capítulo" e Configurações com a narrativa e o provedor em modo proxy):
+  **4.600 telas, 342.768 elementos medidos, 0 problemas** (+4 ocorrências isentas já conhecidas da
+  etapa 5 em componentes desabilitados). Código de saída 0.
 
 ## Etapa 5 — execução de 03/12/2026 (v0.5.0)
 
