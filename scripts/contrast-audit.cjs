@@ -214,6 +214,18 @@ function focusCheck() {
   await page.waitForTimeout(400);
   const stage5 = ['/importar', ...(campaignId ? [`/recuperacao/${campaignId}`] : [])];
 
+  // Etapa 6: História jogável — tela inicial, primeira cena, uma escolha e uma ação livre reais.
+  await go('/campanha');
+  await scan('arcane@1440 história/início');
+  await page.getByRole('button', { name: /Começar a história/ }).click().catch(() => {});
+  await page.getByRole('heading', { name: 'O que você faz?' }).waitFor({ timeout: 5000 }).catch(() => {});
+  await page.getByRole('list', { name: 'Escolhas disponíveis' }).getByRole('button').first().click().catch(() => {});
+  await page.waitForTimeout(400);
+  await page.getByRole('radio', { name: 'Fala' }).check({ force: true }).catch(() => {});
+  await page.getByRole('textbox', { name: /Exatamente o que o personagem diz/ }).fill('Posso me sentar aqui?').catch(() => {});
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click().catch(() => {});
+  await page.waitForTimeout(400);
+
   // Etapa 4: dados reais para as telas de tempo (modelo de rotinas, projeto, compromisso,
   // lembrete e uma semana vivida), criados pela própria interface.
   const dlg = () => page.getByRole('dialog');
@@ -259,6 +271,13 @@ function focusCheck() {
       for (const r of uniq) { await go(r); await scan(tag(r)); }
       // Etapa 5 — Salvamentos, Diário e Memórias: todas as abas; detalhe de registro; importação e recuperação.
       for (const r of stage5) { await go(r); await scan(tag(r)); }
+      // Etapa 6 — História: relatório mecânico aberto e confirmação de concluir capítulo.
+      await go('/campanha');
+      for (const d of await page.locator('details').all()) await d.evaluate((el) => { el.open = true; }).catch(() => {});
+      await scan(tag('história/cena com relatório'));
+      const finish = page.getByRole('button', { name: 'Concluir capítulo' });
+      if (await finish.count() && await finish.isEnabled()) { await finish.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('história/concluir capítulo'), { root: '[role=dialog],[role=alertdialog]' }); await page.keyboard.press('Escape'); }
+      if (SHOTS && w === 1440) await page.screenshot({ path: `${SHOTS}/${theme}-historia.png`, fullPage: true });
       for (const mod of ['salvamentos', 'diario', 'memorias']) {
         await go('/campanha/' + mod);
         for (const t of await page.getByRole('tab').allTextContents()) {

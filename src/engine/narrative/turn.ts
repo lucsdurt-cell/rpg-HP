@@ -461,7 +461,9 @@ export function finishChapter(campaign: CampaignRecord): { ok: true; campaign: C
   if (!st) return { ok: false, message: 'A narrativa ainda não começou.' };
   const r = completeChapter(st, campaign.state.time.clock.now, campaign.protagonistId);
   if ('error' in r) return { ok: false, message: r.error };
-  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: r.state } }, entries: [r.entry], bodies: [r.body] };
+  // O capítulo seguinte começa numa cena nova no mesmo lugar (nada se perde entre capítulos).
+  const next = st.scene ? openScene(r.state, narrativeSubject(campaign), { reason: 'next', stateRevision: st.scene.refs.stateRevision + 1, placeId: st.scene.placeId }) : r.state;
+  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: next } }, entries: [r.entry], bodies: [r.body] };
 }
 
 /**
