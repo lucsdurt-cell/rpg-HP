@@ -30,7 +30,8 @@ export type NarrativeOp =
   | { kind: 'next-scene' }
   | { kind: 'finish-chapter' }
   | { kind: 'regenerate'; interactionId: string }
-  | { kind: 'other-options' };
+  | { kind: 'other-options' }
+  | { kind: 'set-prefs'; patch: Record<string, unknown> };
 
 export interface NarrativeOutcome {
   ok: boolean;
@@ -95,6 +96,7 @@ interface CampaignState {
 
 let activeRun: { cancel: () => void } | null = null;
 let opCounter = 0;
+let aiCallsThisSession = 0;
 const AUTOSAVE_MS = 1_000;
 
 /* ---------------- Sessão aberta: bloqueio, sincronização e tempo de jogo ---------------- */
@@ -164,6 +166,33 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     });
     saveChain = run;
     return run;
+  }
+
+  /** Pede ao provedor externo (se configurado) uma descrição melhor; falhas mantêm o texto local. */
+  async function enhanceWithAi(interactionId: string): Promise<string | null> {
+    const [{ loadProviderConfig }, { requestNarration }, { buildNarrationRequest, estimateTokens }, eng] = await Promise.all([
+      import('@/services/narrative/providerConfig'),
+      import('@/services/narrative/proxyProvider'),
+      import('@/engine/narrative/aiContext'),
+      import('@/engine/narrative/turn'),
+    ]);
+    const cfg = loadProviderConfig();
+    if (cfg.kind !== 'proxy') return null;
+    if (aiCallsThisSession >= cfg.maxCallsPerSession) return 'Limite de chamadas à IA nesta sessão atingido: narração local mantida.';
+    const before = get().campaign;
+    const it = before?.state.narrative?.scene?.interactions.find((i) => i.id === interactionId);
+    if (!before || !it) return null;
+    const req = buildNarrationRequest(before, it);
+    if (!req) return null;
+    aiCallsThisSession += 1;
+    const res = await requestNarration(cfg, req);
+    const now = get().campaign;
+    if (!now || now.id !== before.id) return null;
+    const applied = eng.applyAiNarration(now, interactionId, res, estimateTokens(req));
+    const err = await persist(applied.campaign, { type: 'narrative:ai-text', periodic: false });
+    if (err) return null;
+    set({ campaign: applied.campaign });
+    return applied.accepted ? null : `A IA não pôde ser usada (${applied.issues[0] ?? 'falha'}); narração local mantida.`;
   }
 
   function guard(): string | null {
@@ -513,6 +542,14 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
           message = 'Descrição regenerada. O resultado não mudou.';
           break;
         }
+        case 'set-prefs': {
+          const r = eng.setNarrativePrefs(campaign, op.patch);
+          if (!r.ok) return { ok: false, code: 'refused', message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:prefs', periodic: false };
+          message = 'Preferências da narrativa salvas. O passado não foi reescrito.';
+          break;
+        }
         case 'other-options': {
           const r = eng.otherOptions(campaign);
           if (!r.ok) return { ok: false, code: 'refused', message: r.message };
@@ -526,6 +563,12 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       const err = await persist(next, hint);
       if (err) return { ok: false, code: 'save-failed', message: err };
       set({ campaign: next });
+      // Texto pela IA (opcional): só troca a descrição de um resultado já gravado.
+      const target = op.kind === 'turn' ? op.input.id : op.kind === 'regenerate' ? op.interactionId : null;
+      if (target && next.state.narrative?.scene?.interactions.some((i) => i.id === target)) {
+        const ai = await enhanceWithAi(target);
+        if (ai) message = `${message} ${ai}`.trim();
+      }
       if (followUp) {
         // Avanço pedido na narrativa: executado pelo motor temporal real; depois, cena de transição.
         const before = next.state.time.clock.now;

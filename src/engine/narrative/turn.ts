@@ -50,6 +50,8 @@ import { narrativeSubject, type NarrativeSubject } from './subject';
 import { clip, pick } from './text';
 import { validateStep } from './validator';
 import { completeChapter } from './chapters';
+import { checkNarration, mergeWithEngineNotices } from './consistency';
+import type { AiNarration } from '@/services/validation/aiSchemas';
 
 export interface TurnInput {
   /** Id único da ação (gerado uma vez na interface; reenvios usam o mesmo id). */
@@ -499,4 +501,52 @@ export function otherOptions(campaign: CampaignRecord): { ok: true; campaign: Ca
   if (!st?.scene) return { ok: false, message: 'A narrativa ainda não começou.' };
   const next = regenerateChoices(st, narrativeSubject(campaign).scenarioId);
   return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: next } } };
+}
+
+/**
+ * Aplica o resultado de um provedor de IA à narração de uma interação JÁ confirmada (§88, §118).
+ * Só o texto pode mudar; texto inconsistente é descartado e a narração local permanece.
+ */
+export function applyAiNarration(
+  campaign: CampaignRecord,
+  interactionId: string,
+  result: { ok: true; narration: AiNarration; usage: { inputTokens: number; outputTokens: number } | null; provider: string } | { ok: false; error: string },
+  estimatedInputTokens = 0,
+): { campaign: CampaignRecord; accepted: boolean; issues: string[] } {
+  const st = campaign.state.narrative;
+  const sc = st?.scene;
+  const it = sc?.interactions.find((x) => x.id === interactionId);
+  if (!st || !sc || !it) return { campaign, accepted: false, issues: ['A interação não está mais na cena atual.'] };
+  const subject = narrativeSubject(campaign);
+  let accepted = false;
+  let issues: string[] = [];
+  let narration = it.narration;
+  if (result.ok) {
+    const chk = checkNarration({ proposal: result.narration, interaction: it, scene: sc, protagonist: { id: subject.protagonistId, name: subject.voice.name }, regeneration: it.narration?.regenerations ?? 0, provider: result.provider });
+    if (chk.ok) {
+      narration = mergeWithEngineNotices(chk.narration, it.narration);
+      accepted = true;
+    } else issues = chk.issues;
+  } else issues = [result.error];
+  if (!accepted && narration) narration = { ...narration, source: 'safe-local', issues: issues.map((x) => clip(x, 200)).slice(0, 10) };
+  const u = st.usage;
+  const usage = {
+    ...u,
+    calls: u.calls + 1,
+    failures: u.failures + (accepted ? 0 : 1),
+    inputTokens: u.inputTokens + (result.ok && result.usage ? result.usage.inputTokens : 0),
+    outputTokens: u.outputTokens + (result.ok && result.usage ? result.usage.outputTokens : 0),
+    estimatedCalls: u.estimatedCalls + (result.ok && result.usage ? 0 : estimatedInputTokens > 0 ? 1 : 0),
+  };
+  const next: Interaction = { ...it, narration };
+  return { campaign: { ...campaign, state: { ...campaign.state, narrative: { ...st, usage, scene: appendInteraction(sc, next) } } }, accepted, issues };
+}
+
+/** Ajusta preferências narrativas da campanha (não reescreve nada do passado, §92). */
+export function setNarrativePrefs(campaign: CampaignRecord, patch: unknown): { ok: true; campaign: CampaignRecord } | { ok: false; message: string } {
+  const st = campaign.state.narrative;
+  if (!st) return { ok: false, message: 'A narrativa ainda não começou.' };
+  const p = narrativePrefsSchema.partial().safeParse(patch);
+  if (!p.success) return { ok: false, message: 'Preferência inválida.' };
+  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: { ...st, prefs: { ...st.prefs, ...p.data } } } } };
 }

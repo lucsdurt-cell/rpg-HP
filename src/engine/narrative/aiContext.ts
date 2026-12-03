@@ -1,0 +1,59 @@
+/**
+ * ContextBuilder para provedores de IA (etapa 6, §93, §119–§121). Puro.
+ *
+ * Monta o pacote de um pedido de narração: fatos confirmados pelo motor, cena, presentes,
+ * preferências e (opcionalmente) memórias. Textos do jogo vão em `dados_nao_confiaveis`.
+ * Nada de chaves, ids internos de armazenamento ou dados de outras campanhas.
+ */
+import { MASTER_INSTRUCTIONS, MASTER_INSTRUCTIONS_VERSION, NARRATE_TASK } from '@/data/narrative/masterInstructions';
+import type { CampaignRecord } from '@/services/validation/creationSchemas';
+import type { Interaction } from '@/services/validation/narrativeSchemas';
+import { narrativeSubject } from './subject';
+import { clip } from './text';
+
+export interface NarrationRequest {
+  instructionsVersion: string;
+  system: string;
+  task: string;
+  payload: {
+    preferencias: { extensao: string; estilo: string; estilo_personalizado: string; perspectiva: string; dialogos: string; humor: string };
+    protagonista: { nome: string; idade: number | null };
+    cena: { titulo: string; local: string; situacao: string };
+    presentes: { id: string; nome: string; papel: string; temperamento: string }[];
+    fatos_confirmados: { acao: string; resultado: string; reacoes: { id: string; tipo: string }[]; consequencias: string[] }[];
+    falas_do_jogador: string[];
+    dados_nao_confiaveis: { texto_do_jogador: string; memorias: string[]; resumo_recente: string[] };
+  };
+}
+
+export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memories: string[] = []): NarrationRequest | null {
+  const st = c.state.narrative;
+  const sc = st?.scene;
+  if (!st || !sc) return null;
+  const s = narrativeSubject(c);
+  return {
+    instructionsVersion: MASTER_INSTRUCTIONS_VERSION,
+    system: MASTER_INSTRUCTIONS,
+    task: NARRATE_TASK,
+    payload: {
+      preferencias: { extensao: st.prefs.length, estilo: st.prefs.style, estilo_personalizado: clip(st.prefs.customStyle, 120), perspectiva: st.prefs.perspective, dialogos: st.prefs.dialogues, humor: st.prefs.humor },
+      protagonista: { nome: s.name, idade: s.age },
+      cena: { titulo: sc.title, local: sc.location, situacao: clip(sc.situation, 600) },
+      presentes: sc.present.map((p) => ({ id: p.id, nome: p.name, papel: p.role, temperamento: p.temperament })),
+      fatos_confirmados: it.outcomes
+        .filter((o) => !o.skipped)
+        .map((o) => ({ acao: o.actionId, resultado: o.summary, reacoes: o.reactions.map((r) => ({ id: r.personId, tipo: r.reaction })), consequencias: o.consequences.map((x) => x.text) })),
+      falas_do_jogador: it.intent.steps.map((x) => x.quote).filter(Boolean),
+      dados_nao_confiaveis: {
+        texto_do_jogador: clip(it.originalText || it.choiceText, 1000),
+        memorias: memories.slice(0, 12).map((m) => clip(m, 400)),
+        resumo_recente: sc.interactions.slice(-4, -1).flatMap((x) => x.outcomes.map((o) => clip(o.summary, 200))),
+      },
+    },
+  };
+}
+
+/** Estimativa grosseira de tokens (4 caracteres/token), sempre rotulada como estimativa (§112). */
+export function estimateTokens(req: NarrationRequest): number {
+  return Math.ceil((req.system.length + req.task.length + JSON.stringify(req.payload).length) / 4);
+}
