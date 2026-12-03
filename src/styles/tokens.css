@@ -1,0 +1,133 @@
+/*
+ * Tokens de design — fonte única de verdade para cores, tipografia e espaçamento.
+ * Componentes NUNCA devem usar valores hexadecimais diretamente: use as
+ * utilidades Tailwind mapeadas em index.css (bg-surface, text-accent, etc.).
+ *
+ * Temas alteram apenas aparência. Nenhuma regra mecânica depende do tema.
+ */
+
+:root {
+  color-scheme: dark;
+  /* Paleta base (tema "arcane") */
+  --ww-bg: #0b0e16;
+  --ww-bg-secondary: #121722;
+  --ww-surface: #1a2030;
+  --ww-surface-raised: #222a3b;
+  --ww-gold: #c5a46d;
+  --ww-gold-light: #e5c995;
+  /* Tons de estado: claros o bastante para servir também como TEXTO (≥ 4,5:1 sobre qualquer
+     fundo do jogo, inclusive --ww-surface-raised). Fundos tingidos usam-nos com alfa (bg-x/10). */
+  --ww-arcane: #ae90dc;
+  --ww-mystic: #80a6dc;
+  --ww-restore: #78b296;
+  --ww-danger: #de8186;
+  --ww-warning: #e2b45e;
+  --ww-border: #343747;
+
+  /* ---------- Texto (hierarquia) ----------
+     Nunca usar preto/cinza-escuro nem opacidade para "suavizar" texto: use estes papéis. */
+  --ww-text: #e8e4dc; /* principal */
+  --ww-text-secondary: #b8bec9; /* descrições */
+  --ww-text-muted: #a6adba; /* auxiliar, legendas, rótulos */
+  --ww-text-disabled: #9096a3; /* desabilitado: ainda legível (≥ 4,5:1) */
+  --ww-placeholder: #a6adba; /* placeholder: distinto do texto digitado (que usa --ww-text) */
+  /* Borda de CONTROLES interativos (campos, caixas, interruptores): ≥ 3:1 com o fundo (WCAG 1.4.11).
+     --ww-border continua para divisórias e molduras decorativas. */
+  --ww-border-control: #727890;
+  /* Opacidade de componentes desabilitados: identificáveis sem apagar o texto. */
+  --ww-disabled-opacity: 0.75;
+
+  /* Papéis semânticos (os temas sobrescrevem estes) */
+  --ww-accent: var(--ww-gold);
+  --ww-accent-strong: var(--ww-gold-light);
+  --ww-heading: var(--ww-accent-strong); /* títulos de destaque (não usar em texto corrido) */
+  --ww-success: var(--ww-restore);
+  --ww-info: var(--ww-mystic);
+  --ww-house: var(--ww-arcane);
+  /* Fundos preenchidos com a cor de destaque (botões principais, seleção): escurecidos para
+     que o texto BRANCO mantenha contraste ≥ 4,5:1 em todos os temas. */
+  --ww-accent-fill: #876630;
+  --ww-accent-fill-hover: #8f6c34;
+  --ww-on-accent: #ffffff;
+  --ww-focus: var(--ww-gold-light);
+  --ww-overlay: rgb(5 7 12 / 0.72);
+
+  /* Tipografia */
+  --ww-font-display: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+  --ww-font-literary: 'Cormorant Garamond', 'Garamond', 'Georgia', serif;
+  --ww-font-narrative: 'Lora', 'Georgia', 'Cambria', serif;
+  --ww-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Escalas controladas pelas configurações */
+  --ww-ui-scale: 1;
+  --ww-narrative-size: 1.125rem;
+  --ww-density-gap: 1rem;
+  --ww-density-pad: 1rem;
+
+  /* Layout */
+  --ww-topbar-h: 4rem;
+  --ww-sidebar-w: 17rem;
+  --ww-sidebar-collapsed-w: 4rem;
+  --ww-context-w: 20rem;
+  --ww-reading-max: 46rem;
+  --ww-radius: 0.5rem;
+}
+
+/* ---------- Temas das casas (somente visual) ---------- */
+:root[data-ww-theme='gryffindor'] {
+  --ww-house: #a5423f;
+  --ww-accent: #c9a25a;
+  --ww-accent-strong: #e8c983;
+  --ww-accent-fill: #8a6526;
+  --ww-accent-fill-hover: #926a2a;
+  --ww-surface-raised: #2a2430;
+}
+:root[data-ww-theme='slytherin'] {
+  --ww-house: #3f7a5c;
+  --ww-accent: #b9c0c8;
+  --ww-accent-strong: #e0e4e9;
+  --ww-accent-fill: #4e5a66;
+  --ww-accent-fill-hover: #5a6773;
+  --ww-surface-raised: #1f2a2c;
+}
+:root[data-ww-theme='ravenclaw'] {
+  --ww-house: #4a6fa8;
+  --ww-accent: #c4986c;
+  --ww-accent-strong: #dcb48c;
+  --ww-accent-fill: #84603c;
+  --ww-accent-fill-hover: #8c6640;
+  --ww-surface-raised: #1f2838;
+}
+:root[data-ww-theme='hufflepuff'] {
+  --ww-house: #8a7330;
+  --ww-accent: #d4b04a;
+  --ww-accent-strong: #eed58a;
+  --ww-accent-fill: #85691c;
+  --ww-accent-fill-hover: #8c6e1f;
+  --ww-bg: #0d0d0b;
+  --ww-bg-secondary: #151512;
+  --ww-surface: #1d1c18;
+  --ww-surface-raised: #27251f;
+  --ww-border: #3b382e;
+}
+
+/* ---------- Alto contraste ---------- */
+:root[data-contrast='high'] {
+  --ww-text: #fbf8f2;
+  --ww-text-secondary: #dde0e7;
+  --ww-text-muted: #d6d7e0;
+  --ww-text-disabled: #b8bcc6;
+  --ww-placeholder: #c3c7d0;
+  --ww-border: #6b6f85;
+  --ww-border-control: #9aa0b5;
+  --ww-disabled-opacity: 0.85;
+  --ww-accent-strong: #f6dfae;
+  --ww-focus: #ffffff;
+}
+
+/* ---------- Densidade ---------- */
+:root[data-density='compact'] {
+  --ww-density-gap: 0.625rem;
+  --ww-density-pad: 0.75rem;
+  --ww-topbar-h: 3.5rem;
+}

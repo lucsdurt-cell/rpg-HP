@@ -1,0 +1,444 @@
+import { create } from 'zustand';
+import { getCampaignRepository, type CampaignRepository, type SaveHint } from '@/services/storage/campaignRepository';
+import type { CampaignRecord } from '@/services/validation/creationSchemas';
+// Esquemas temporais já fazem parte do pacote inicial (o esquema da campanha inclui o estado temporal).
+import { advanceRequestSchema, type TimeAdvanceRequest } from '@/services/validation/timeSchemas';
+import { AutoCheckpointRules } from '@/data/rules/memoryRules';
+import { useSessionStore } from './sessionStore';
+import type { CommandResult, CommandSource } from '@/engine/mechanics/commands';
+import type { TimeCommandResult, TimeCommandSource } from '@/engine/time/commands';
+import { campaignContext, engineCharacterFromCampaign } from '@/engine/mechanics/factory';
+import { dateOf as dateOfMinute } from '@/engine/time/calendar';
+import type { SaveIndicatorState } from '@/types/view';
+
+/** Estado do avanço em execução (somente interface; o estado real fica na campanha). */
+export interface AdvanceUiState {
+  running: boolean;
+  progress: number;
+  via: 'worker' | 'main-thread' | null;
+  cancelRequested: boolean;
+  message: string;
+}
+
+export type AdvanceInput = Omit<TimeAdvanceRequest, 'operationId'> & { operationId?: string };
+
+export interface AdvanceOutcome {
+  ok: boolean;
+  message: string;
+}
+
+/** Resultado da abertura (avisos honestos: operações interrompidas, soma divergente). */
+export interface OpenNotice {
+  interrupted: number;
+  checksumOk: boolean;
+}
+
+/**
+ * Campanha real carregada. Fonte de verdade persistente: o repositório (IndexedDB na etapa 5).
+ * O modo demonstração nunca lê nem escreve aqui.
+ */
+interface CampaignState {
+  campaign: CampaignRecord | null;
+  status: 'idle' | 'loading' | 'ready' | 'missing' | 'damaged';
+  /** Estado real de salvamento (indicador da barra superior). */
+  saveStatus: SaveIndicatorState;
+  saveMessage: string | null;
+  /** Motivo de somente leitura (outra aba, arquivada, conflito). `null` = pode gravar. */
+  readOnlyReason: string | null;
+  /** Mensagem do último erro de abertura (campanha danificada → modo de recuperação). */
+  loadError: string | null;
+  openNotice: OpenNotice | null;
+  advanceUi: AdvanceUiState | null;
+  /** Restaura a última campanha aberta (habilita "Continuar campanha" após recarregar). */
+  hydrateLast: () => Promise<void>;
+  load: (id: string) => Promise<boolean>;
+  /** Relê a campanha aberta do armazenamento (após restaurar, importar, conflito…). */
+  reloadFromStorage: () => Promise<boolean>;
+  /** Persiste a campanha recém-criada e a torna ativa. Lança erro se não puder salvar. */
+  start: (campaign: CampaignRecord) => Promise<void>;
+  /** Fecha a campanha (espera gravações pendentes e libera o bloqueio da aba). */
+  close: () => Promise<void>;
+  /** Espera todas as gravações pendentes terminarem. */
+  flush: () => Promise<void>;
+  /**
+   * Executa um comando validado do motor sobre o protagonista e persiste o resultado.
+   * Transacional: só grava se o motor aceitar; em erro, nada muda.
+   */
+  dispatch: (command: unknown, source?: CommandSource) => Promise<CommandResult>;
+  /** Comandos temporais (agenda, rotinas, projetos, acontecimentos, automação). */
+  dispatchTime: (command: unknown, source?: TimeCommandSource) => Promise<TimeCommandResult>;
+  /** Inicia um avanço do tempo e o executa até o destino, uma interrupção ou o cancelamento. */
+  advanceTime: (request: AdvanceInput) => Promise<AdvanceOutcome>;
+  /** Continua um avanço interrompido (quando permitido). */
+  continueAdvance: () => Promise<AdvanceOutcome>;
+  /** Pede o cancelamento no próximo ponto seguro (o tempo já processado é preservado). */
+  cancelAdvance: () => Promise<void>;
+}
+
+let activeRun: { cancel: () => void } | null = null;
+let opCounter = 0;
+const AUTOSAVE_MS = 1_000;
+
+/* ---------------- Sessão aberta: bloqueio, sincronização e tempo de jogo ---------------- */
+
+let session: { id: string; release: () => void; unsubscribe: () => void } | null = null;
+let saveChain: Promise<unknown> = Promise.resolve();
+
+/** Tempo real de jogo: conta só enquanto a aba está visível. */
+const playClock = { since: null as number | null, acc: 0, installed: false };
+const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+function takePlayTime(): number {
+  const now = performance.now();
+  const total = playClock.acc + (playClock.since !== null ? now - playClock.since : 0);
+  playClock.acc = 0;
+  playClock.since = visible() ? now : null;
+  return total;
+}
+function installPlayClock() {
+  if (playClock.installed || typeof document === 'undefined') return;
+  playClock.installed = true;
+  document.addEventListener('visibilitychange', () => {
+    const now = performance.now();
+    if (document.visibilityState === 'hidden') {
+      if (playClock.since !== null) playClock.acc += now - playClock.since;
+      playClock.since = null;
+      const id = session?.id;
+      const ms = takePlayTime();
+      if (id) void getCampaignRepository().addPlayTime?.(id, ms);
+    } else if (playClock.since === null) playClock.since = now;
+  });
+}
+function resetPlayClock() {
+  playClock.acc = 0;
+  playClock.since = visible() ? performance.now() : null;
+}
+
+const codeOf = (e: unknown): string | undefined => (e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : undefined);
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Falha ao salvar. Estado anterior preservado.');
+
+export const useCampaignStore = create<CampaignState>((set, get) => {
+  /**
+   * Grava o estado (em fila: nunca duas gravações simultâneas). Retorna `null` em sucesso ou a
+   * mensagem de erro; nesse caso o estado anterior confirmado continua no armazenamento.
+   */
+  function persist(next: CampaignRecord, hint: SaveHint = {}): Promise<string | null> {
+    const repo = getCampaignRepository();
+    if (repo.kind === 'unavailable') {
+      set({ saveStatus: 'unavailable', saveMessage: null });
+      return Promise.resolve('Armazenamento local indisponível neste navegador: a campanha não pôde ser salva.');
+    }
+    set({ saveStatus: 'saving', saveMessage: null });
+    const run = saveChain.then(async () => {
+      try {
+        await repo.saveCampaign(next, hint);
+        const ms = takePlayTime();
+        if (ms > 0) void repo.addPlayTime?.(next.id, ms);
+        if (get().campaign?.id === next.id || !get().campaign) set({ saveStatus: 'saved', saveMessage: null });
+        return null;
+      } catch (e) {
+        const code = codeOf(e);
+        const message = messageOf(e);
+        if (code === 'conflict') set({ saveStatus: 'conflict', saveMessage: message, readOnlyReason: message });
+        else if (code === 'unavailable') set({ saveStatus: 'unavailable', saveMessage: message });
+        else set({ saveStatus: 'error', saveMessage: message });
+        return message;
+      }
+    });
+    saveChain = run;
+    return run;
+  }
+
+  function guard(): string | null {
+    const s = get();
+    if (!s.campaign) return 'Nenhuma campanha ativa.';
+    if (s.readOnlyReason) return s.readOnlyReason;
+    return null;
+  }
+
+  async function endSession() {
+    await saveChain.catch(() => undefined);
+    if (!session) return;
+    const ms = takePlayTime();
+    if (ms > 0) await getCampaignRepository().addPlayTime?.(session.id, ms);
+    session.release();
+    session.unsubscribe();
+    session = null;
+  }
+
+  async function beginSession(repo: CampaignRepository, id: string): Promise<string | null> {
+    installPlayClock();
+    resetPlayClock();
+    const lock = repo.acquireLock ? await repo.acquireLock(id) : { mode: 'unsupported' as const, release: () => {} };
+    const unsubscribe = repo.onExternalChange
+      ? await repo.onExternalChange((msg) => {
+          if (msg.campaignId !== get().campaign?.id) return;
+          if (msg.type === 'deleted') {
+            set({ readOnlyReason: 'Esta campanha foi excluída em outra aba.', saveStatus: 'conflict', saveMessage: 'Campanha excluída em outra aba.' });
+            return;
+          }
+          // Somente leitura: acompanha o estado gravado pela aba que tem a escrita.
+          if (get().saveStatus === 'readonly') void get().reloadFromStorage();
+          else set({ saveStatus: 'conflict', saveMessage: 'Outra aba gravou esta campanha.', readOnlyReason: 'Esta campanha foi alterada em outra aba. Recarregue para continuar com o estado mais recente (nada foi sobrescrito).' });
+        })
+      : () => {};
+    session = { id, release: lock.release, unsubscribe };
+    return lock.mode === 'reader' ? 'Esta campanha está aberta em outra aba ou janela. Aqui ela fica em modo somente leitura até a outra aba fechá-la.' : null;
+  }
+
+  /** Executa os passos do avanço já iniciado em `campaign`, salvando pontos de controle. */
+  async function runStarted(campaign: CampaignRecord, longRun: boolean, journalId: string, longAdvance: boolean): Promise<AdvanceOutcome> {
+    const repo = getCampaignRepository();
+    const [{ simFromCampaign, applySim }, { runAdvanceInBackground }] = await Promise.all([import('@/engine/time/campaignTime'), import('@/services/time/advanceRunner')]);
+    const saveErr = await persist(campaign, { type: 'advance-start', periodic: false });
+    if (saveErr) return { ok: false, message: saveErr };
+    await repo.beginOperation?.(campaign.id, { id: journalId, type: 'time-advance', worldMinute: campaign.state.time.clock.now, result: 'Avanço em processamento.' }).catch(() => undefined);
+    set({ campaign, advanceUi: { running: true, progress: 0, via: null, cancelRequested: false, message: '' } });
+    let lastSave = performance.now();
+    let current = campaign;
+    let pendingSave: Promise<string | null> = Promise.resolve(null);
+    let via: () => 'worker' | 'main-thread' = () => 'main-thread';
+    const handle = runAdvanceInBackground(
+      simFromCampaign(campaign),
+      (cp) => {
+        current = applySim(current, cp.time, cp.mechanics);
+        if (get().campaign?.id !== current.id) return;
+        set((s) => ({ campaign: current, advanceUi: s.advanceUi ? { ...s.advanceUi, progress: cp.progress, via: via() } : null }));
+        if (cp.done || performance.now() - lastSave > AUTOSAVE_MS) {
+          lastSave = performance.now();
+          const snapshot = current;
+          pendingSave = pendingSave.then((prev) => prev ?? persist(snapshot, { type: 'advance-progress', periodic: false }));
+        }
+      },
+      longRun,
+    );
+    via = handle.via;
+    set((s) => ({ advanceUi: s.advanceUi ? { ...s.advanceUi, via: handle.via() } : null }));
+    activeRun = handle;
+    const res = await handle.finished;
+    activeRun = null;
+    const saveError = await pendingSave;
+    set({ advanceUi: null });
+    const adv = get().campaign?.state.time.advance;
+    const id = campaign.id;
+    if (saveError) {
+      await repo.finishOperation?.(id, journalId, 'interrupted', `Falha ao gravar: ${saveError}`).catch(() => undefined);
+      return { ok: false, message: saveError };
+    }
+    if (!res.ok) {
+      await repo.finishOperation?.(id, journalId, 'interrupted', res.message || 'Falha no avanço.').catch(() => undefined);
+      return { ok: false, message: res.message || 'Falha no avanço. O tempo processado até o último ponto seguro foi preservado.' };
+    }
+    const outcome: AdvanceOutcome =
+      adv?.status === 'interrupted'
+        ? { ok: true, message: adv.interruption?.reason ?? 'Avanço interrompido.' }
+        : adv?.status === 'cancelled'
+          ? { ok: true, message: 'Avanço cancelado. Todo o tempo processado foi preservado.' }
+          : { ok: true, message: 'Avanço concluído.' };
+    await repo.finishOperation?.(id, journalId, adv?.status === 'cancelled' ? 'cancelled' : adv?.status === 'interrupted' ? 'interrupted' : 'committed', outcome.message).catch(() => undefined);
+    if (longAdvance && adv?.status !== 'interrupted') await repo.autoCheckpoint?.(id, 'post-advance', 'Depois do avanço longo').catch(() => false);
+    return outcome;
+  }
+
+  return {
+    campaign: null,
+    status: 'idle',
+    saveStatus: 'none',
+    saveMessage: null,
+    readOnlyReason: null,
+    loadError: null,
+    openNotice: null,
+    advanceUi: null,
+    async hydrateLast() {
+      if (get().campaign) return;
+      const repo = getCampaignRepository();
+      const id = repo.getLastCampaignId();
+      if (!id) return;
+      const ok = await get().load(id);
+      if (!ok && get().status === 'missing') repo.setLastCampaignId(null);
+    },
+    async load(id) {
+      // Troca de campanha: termina as gravações pendentes da anterior e libera o bloqueio.
+      if (get().advanceUi?.running) return false;
+      await endSession();
+      set({ status: 'loading', loadError: null, openNotice: null });
+      const repo = getCampaignRepository();
+      let campaign: CampaignRecord | null;
+      let notice: OpenNotice = { interrupted: 0, checksumOk: true };
+      let readOnly: string | null = null;
+      try {
+        if (repo.openCampaign) {
+          const r = await repo.openCampaign(id);
+          if (!r.campaign) {
+            const damaged = r.errorKind === 'schema' || r.errorKind === 'checksum';
+            set({ status: damaged ? 'damaged' : 'missing', campaign: null, loadError: r.error ?? 'Campanha não encontrada.', saveStatus: damaged ? 'recovery' : 'none' });
+            return false;
+          }
+          campaign = r.campaign;
+          notice = { interrupted: r.interrupted, checksumOk: r.checksumOk };
+          readOnly = r.readOnlyReason;
+        } else campaign = await repo.getCampaign(id);
+      } catch (e) {
+        set({ status: 'missing', campaign: null, loadError: messageOf(e), saveStatus: codeOf(e) === 'unavailable' ? 'unavailable' : 'error', saveMessage: messageOf(e) });
+        return false;
+      }
+      if (!campaign) {
+        set({ status: 'missing', campaign: null, loadError: 'Campanha não encontrada ou em formato incompatível.' });
+        return false;
+      }
+      const lockReason = await beginSession(repo, id);
+      readOnly = readOnly ?? lockReason;
+      set({
+        campaign,
+        status: 'ready',
+        openNotice: notice,
+        readOnlyReason: readOnly,
+        saveStatus: repo.kind === 'unavailable' ? 'unavailable' : readOnly ? 'readonly' : 'saved',
+        saveMessage: null,
+      });
+      if (!readOnly && campaign.state.time.advance?.status === 'running') {
+        // Navegador fechado durante um avanço: retoma do último ponto consistente salvo.
+        const { recoverAfterReload } = await import('@/engine/time/advance');
+        const recovered = { ...campaign, state: { ...campaign.state, time: recoverAfterReload(campaign.state.time) } };
+        if (!(await persist(recovered, { type: 'recover-advance', periodic: false }))) set({ campaign: recovered });
+      }
+      repo.setLastCampaignId(id);
+      useSessionStore.getState().setActiveCampaign(id);
+      return true;
+    },
+    async reloadFromStorage() {
+      const id = get().campaign?.id ?? session?.id;
+      if (!id) return false;
+      const repo = getCampaignRepository();
+      const r = repo.openCampaign ? await repo.openCampaign(id) : { campaign: await repo.getCampaign(id), readOnlyReason: null, interrupted: 0, checksumOk: true };
+      if (!r.campaign) return false;
+      const lockedOut = get().saveStatus === 'readonly' && get().readOnlyReason?.startsWith('Esta campanha está aberta em outra aba');
+      const readOnly = r.readOnlyReason ?? (lockedOut ? get().readOnlyReason : null);
+      set({ campaign: r.campaign, readOnlyReason: readOnly, saveStatus: readOnly ? 'readonly' : 'saved', saveMessage: null });
+      return true;
+    },
+    async start(campaign) {
+      const repo = getCampaignRepository();
+      await endSession();
+      await repo.saveCampaign(campaign, { type: 'create-campaign' });
+      repo.setLastCampaignId(campaign.id);
+      const lockReason = await beginSession(repo, campaign.id);
+      set({ campaign, status: 'ready', saveStatus: lockReason ? 'readonly' : 'saved', saveMessage: null, readOnlyReason: lockReason, loadError: null, openNotice: null });
+      useSessionStore.getState().setActiveCampaign(campaign.id);
+    },
+    async close() {
+      activeRun?.cancel();
+      await endSession();
+      set({ campaign: null, status: 'idle', advanceUi: null, saveStatus: 'none', saveMessage: null, readOnlyReason: null, openNotice: null, loadError: null });
+      useSessionStore.getState().setActiveCampaign(null);
+    },
+    async flush() {
+      await saveChain.catch(() => undefined);
+    },
+    async dispatch(command, source = 'player') {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, code: 'no-campaign', message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, code: 'read-only', message: blocked };
+      if (get().advanceUi?.running) return { ok: false, code: 'advance-running', message: 'Aguarde o fim do avanço do tempo.' };
+      // Motor carregado sob demanda (fora do pacote inicial).
+      const { executeCommand } = await import('@/engine/mechanics/commands');
+      // Treino e descanso diretos consomem tempo do mundo (o relógio é a fonte única de verdade).
+      const raw = command as { type?: unknown; hours?: unknown; operationId?: unknown } | null;
+      const consumes = !!raw && (raw.type === 'train' || raw.type === 'rest') && typeof raw.hours === 'number' && raw.hours > 0;
+      const timeMod = consumes ? await import('@/engine/time/advance') : null;
+      const { simFromCampaign } = await import('@/engine/time/campaignTime');
+      if (timeMod) {
+        const sim = simFromCampaign(campaign);
+        const busy = timeMod.busyWith(sim);
+        if (busy) return { ok: false, code: 'busy', message: `O personagem está ocupado: ${busy}.` };
+        const dec = timeMod.openRequiredDecision(sim.time);
+        if (dec) return { ok: false, code: 'decision-required', message: `Decisão pendente: ${dec.prompt}` };
+      }
+      const result = executeCommand(engineCharacterFromCampaign(campaign), command, campaignContext(campaign), source);
+      if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      if (!result.ok || !result.changed) return result;
+      let next: CampaignRecord = {
+        ...campaign,
+        updatedAt: new Date().toISOString(),
+        state: { ...campaign.state, mechanics: result.mechanics },
+      };
+      if (timeMod && raw) {
+        const label = raw.type === 'train' ? 'Treino direto' : 'Descanso direto';
+        const sim = timeMod.occupyNow(simFromCampaign(next), Math.round((raw.hours as number) * 60), raw.type === 'train' ? 'training' : 'rest', label);
+        next = { ...next, world: { ...next.world, currentDate: dateOfMinute(sim.time.clock.now) }, state: { ...next.state, time: sim.time, mechanics: sim.char.mechanics } };
+      }
+      const err = await persist(next, { type: `command:${String(raw?.type ?? 'unknown')}`, operationId: typeof raw?.operationId === 'string' ? `cmd:${raw.operationId}` : undefined });
+      if (err) return { ok: false, code: 'save-failed', message: err };
+      set({ campaign: next });
+      return result;
+    },
+    async dispatchTime(command, source = 'player') {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, code: 'no-campaign', message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, code: 'read-only', message: blocked };
+      if (get().advanceUi?.running) return { ok: false, code: 'advance-running', message: 'Aguarde o fim do avanço do tempo.' };
+      const { executeTimeCommand } = await import('@/engine/time/commands');
+      const result = executeTimeCommand(campaign.state.time, command, source);
+      if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      if (!result.ok || !result.changed) return result;
+      const next: CampaignRecord = { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, time: result.time } };
+      const type = (command as { type?: unknown } | null)?.type;
+      const err = await persist(next, { type: `time:${String(type ?? 'unknown')}` });
+      if (err) return { ok: false, code: 'save-failed', message: err };
+      set({ campaign: next });
+      return result;
+    },
+    async advanceTime(input) {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, message: blocked };
+      if (get().advanceUi?.running) return { ok: false, message: 'Já existe um avanço em andamento.' };
+      const [{ startAdvance }, { simFromCampaign, applySim }] = await Promise.all([import('@/engine/time/advance'), import('@/engine/time/campaignTime')]);
+      opCounter += 1;
+      const operationId = input.operationId ?? `adv-${campaign.state.time.seq + 1}-${opCounter}`;
+      const parsed = advanceRequestSchema.safeParse({ ...input, operationId });
+      if (!parsed.success) return { ok: false, message: `Pedido inválido: ${parsed.error.issues[0]?.message ?? ''}` };
+      const sim = simFromCampaign(campaign);
+      const started = startAdvance(sim, parsed.data);
+      if (!started.ok) return { ok: false, message: started.message };
+      const op = started.sim.time.advance;
+      const span = op ? op.target - op.startedAt : 0;
+      const longRun = span > 30 * 1440;
+      const longAdvance = span > AutoCheckpointRules.advanceMinutes;
+      // Checkpoint automático ANTES de avanços longos (o estado ainda é o anterior ao avanço).
+      if (longAdvance) await getCampaignRepository().autoCheckpoint?.(campaign.id, 'pre-advance', 'Antes do avanço longo').catch(() => false);
+      const next = { ...applySim(campaign, started.sim.time, started.sim.char.mechanics), updatedAt: new Date().toISOString() };
+      return runStarted(next, longRun, `adv:${operationId}`, longAdvance);
+    },
+    async continueAdvance() {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, message: blocked };
+      if (get().advanceUi?.running) return { ok: false, message: 'Já existe um avanço em andamento.' };
+      const [{ continueAdvance }, { simFromCampaign, applySim }] = await Promise.all([import('@/engine/time/advance'), import('@/engine/time/campaignTime')]);
+      const res = continueAdvance(simFromCampaign(campaign));
+      if (!res.ok) return { ok: false, message: res.message };
+      const op = res.sim.time.advance;
+      const remaining = op ? op.target - res.sim.time.clock.now : 0;
+      opCounter += 1;
+      return runStarted({ ...applySim(campaign, res.sim.time, res.sim.char.mechanics), updatedAt: new Date().toISOString() }, remaining > 30 * 1440, `adv:${op?.id ?? 'continue'}:c${opCounter}`, remaining > AutoCheckpointRules.advanceMinutes);
+    },
+    async cancelAdvance() {
+      if (activeRun) {
+        set((s) => ({ advanceUi: s.advanceUi ? { ...s.advanceUi, cancelRequested: true } : null }));
+        activeRun.cancel();
+        return;
+      }
+      // Avanço interrompido (não em execução): encerra formalmente.
+      const campaign = get().campaign;
+      if (!campaign || campaign.state.time.advance?.status !== 'interrupted' || guard()) return;
+      const [{ cancelAdvance }, { simFromCampaign, applySim }] = await Promise.all([import('@/engine/time/advance'), import('@/engine/time/campaignTime')]);
+      const sim = cancelAdvance(simFromCampaign(campaign));
+      const next = { ...applySim(campaign, sim.time, sim.char.mechanics), updatedAt: new Date().toISOString() };
+      if (!(await persist(next, { type: 'advance-cancel' }))) set({ campaign: next });
+    },
+  };
+});

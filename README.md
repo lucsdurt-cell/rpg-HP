@@ -1,1 +1,124 @@
-# rpg-HP
+# Wizarding World RPG
+
+**Simulador de vida bruxa** — RPG narrativo de navegador, sandbox e mundo persistente.
+Projeto de fã para uso pessoal, sem finalidade comercial. Não afiliado a J.K. Rowling ou
+Warner Bros.
+
+Versão **0.5.0** · Etapa **05/20** (salvamento, memória persistente e histórico completo).
+
+## Requisitos
+
+- Node.js 20.19+ ou 22.12+ (testado com Node 22.23)
+- npm 10+
+
+## Instalação e execução
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Abra o endereço exibido (normalmente http://localhost:5173).
+
+## Comandos
+
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | servidor de desenvolvimento |
+| `npm run build` | verificação de tipos + build de produção em `dist/` |
+| `npm run preview` | serve o build de produção |
+| `npm run test` | testes unitários e de componentes (Vitest) |
+| `npm run test:watch` | testes em modo observação |
+| `npm run lint` | ESLint (inclui regras de acessibilidade) |
+| `npm run typecheck` | somente TypeScript |
+| `npm run bench:time` | medições do motor temporal |
+| `npm run bench:memory` | medições de salvamento, pesquisa, contexto, exportação e importação (Node + fake-indexeddb, dados simulados) |
+| `npm run audit:contrast` | auditoria de contraste em Chromium (servir o build com `npx vite preview --port 4173`) |
+| `BENCH=1 npx vitest run src/tests/mechanicsSimulation.test.ts --silent=false` | simulações longas com tempos reais impressos |
+
+## Testando o motor de progressão (etapa 3)
+
+- **Laboratório:** Configurações → "Abrir laboratório (teste)" ou `/laboratorio`. Usa somente
+  personagens fictícios em memória e nunca grava nada: prévia detalhada de treino (fatores,
+  ganho por atributo, energia, fadiga), ações mágicas genéricas, sono/revisão, simulação de
+  até 100 anos (em Web Worker) e comparação com níveis de informação.
+- **Ficha:** na campanha, "Ficha de personagem" ou "Atributos" mostra atributos, rank,
+  condições, progresso, avaliações e histórico calculados pelo motor.
+- **Testes:** `npx vitest run src/tests/mechanics` (81 testes do motor).
+- Fórmulas e resultados: `docs/BALANCING.md`.
+
+## Testando o tempo e as rotinas (etapa 4)
+
+- **Rotinas:** na campanha, "Rotinas" → "Nova rotina" ou "Modelos"; a aba "Métodos de treino"
+  cria métodos e sequências de fases (uma rotina por fase, em ciclo de N dias).
+- **Agenda:** "Calendário" mostra ano, mês, semana e dia; olhar não passa o tempo.
+- **Avanços:** "Tempo" → escolha a duração ou o destino, veja a prévia (planejamento ×
+  estimativa) e avance; acima de 30 dias pede confirmação e mostra progresso cancelável.
+- **Testes:** `npx vitest run src/tests/time` · desempenho: `npm run bench:time`.
+- Regras: `docs/TIME_SYSTEM.md` e `docs/GAME_RULES.md`.
+
+## Salvamentos, backups, exportação e importação (etapa 5)
+
+- **Salvamento automático:** toda ação confirmada é gravada no IndexedDB deste navegador. O
+  indicador da barra superior mostra o estado real (salvo, salvando, falha, conflito com outra aba…).
+- **Salvamentos manuais e checkpoints:** na campanha, "Salvamentos" → "Criar salvamento". Checkpoints
+  automáticos aparecem na criação, antes/depois de avanços maiores que 7 dias e a cada 30 dias do
+  mundo. Cada ponto pode ser restaurado, renomeado, fixado, verificado, ramificado ou excluído,
+  conforme a regra de salvamento da campanha.
+- **Backups:** criados sozinhos antes de restaurar, importar substituindo e migrar.
+- **Exportar:** "Salvamentos" → "Exportar campanha" (ou "Mais ações" no cartão em "Carregar
+  campanha"). Gera `<nome>-<data>.wwrpg.json.gz`. Guarde esse arquivo: é a cópia de segurança mais
+  confiável, porque o navegador pode apagar dados locais quando falta espaço.
+- **Importar:** Menu principal → "Importar salvamento" (`/importar`). O arquivo é validado e você
+  vê uma prévia antes de gravar; escolha nova campanha, cópia ou substituir (com backup).
+- **Outro aparelho/navegador:** salvamentos não são compartilhados automaticamente. Exporte num,
+  transfira o arquivo e importe no outro. Não há nuvem nem conta.
+- **Campanhas antigas** (0.2–0.4, no localStorage) são migradas automaticamente na primeira
+  abertura; o original fica guardado como anexo da campanha.
+- **Recuperação:** campanhas danificadas abrem em `/recuperacao/<id>` com diagnóstico, checkpoints
+  verificados, restauração técnica e exportação de diagnóstico.
+- **Diário e Memórias:** linha do tempo, anotações, resumos, pesquisa, pessoas, promessas,
+  compromissos, objetivos, projetos e descobertas — só com o que o protagonista conhece.
+- Testes: `npx vitest run src/tests/persistence src/tests/memory src/tests/century src/tests/savesInterface`.
+- Detalhes: `docs/SAVE_SYSTEM.md`, `docs/MEMORY_SYSTEM.md`, `docs/DATA_SCHEMA.md`,
+  `docs/CONTEXT_RETRIEVAL.md`.
+
+## Estrutura
+
+```
+docs/        ARCHITECTURE, BALANCING, ETAPA_03, GAME_RULES, LORE, ROADMAP, TESTS
+public/      favicon e texturas locais
+src/
+  app/         rotas, layout raiz, metadados
+  components/  ui, feedback, narrative, layout, navigation, decor, forms, character, mechanics
+  pages/       menu, creation, campaign, encyclopedia, settings, saves, modules, lab
+  engine/      regras puras (narrativa, criação, mecânica/progressão)
+  data/        registros, criação, regras do motor, enciclopédia, demonstração, roadmap
+  services/    armazenamento, migrações, validação, laboratório
+  workers/     simulação longa do laboratório
+  stores/      estado global (Zustand)
+  hooks/ types/ utils/ styles/ tests/
+CLAUDE.md          instruções permanentes do projeto
+PROJECT_STATUS.md  estado atual
+CHANGELOG.md       histórico
+```
+
+Detalhes em `docs/ARCHITECTURE.md`.
+
+## Limitações atuais
+
+- Salvamentos ficam no IndexedDB deste navegador; sem IndexedDB (alguns modos privados), nada é
+  salvo e a interface avisa. Sincronização entre aparelhos só por exportação/importação manual.
+- Capítulos narrativos e memórias próprias de NPCs têm estrutura pronta, mas só serão gerados nas
+  etapas 6 e 9.
+- A campanha criada mostra só o prólogo baseado nos dados; capítulos jogáveis na etapa 6.
+- A passagem do tempo é jogável (agenda, rotinas, projetos, avanços); NPCs em segundo plano
+  ainda não (etapa 9) e não há envelhecimento biológico (etapa 19).
+- Escolhas e ações personalizadas só funcionam no modo demonstração, com confirmação local e
+  sem consequências (resolução na etapa 6).
+- A Enciclopédia não tem verbetes (etapa 7).
+- Módulos da navegação marcados com "Etapa N" abrem apenas páginas informativas.
+- Testado em Chromium; Firefox, Safari e leitores de tela reais ainda não foram verificados.

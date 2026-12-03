@@ -1,0 +1,290 @@
+# Testes
+
+## Etapa 5 — execução de 03/12/2026 (v0.5.0)
+
+Resultados reais sobre o código final:
+
+- `npm run typecheck` (`tsc -b`): sem erros.
+- `npm run lint`: 0 erros, 0 avisos (`--max-warnings=0`).
+- `npm run test`: **521 testes passando em 34 arquivos** (475 anteriores + 46 novos da etapa 5).
+  Testes anteriores alterados de propósito: o menu principal agora abre a importação real (o teste
+  do aviso "etapa 5" e o de foco no modal foram substituídos por um teste de navegação para
+  `/importar`) e "Ficha de personagem" abre a aba Identidade (§109), então testes que esperavam a
+  aba Atributos passaram a usar `/campanha/atributos` ou a clicar na aba.
+
+| Arquivo | Testes | Cobre |
+|---|---:|---|
+| persistence | 20 | CRUD, revisões, conflitos, idempotência, estado inválido, renomear/arquivar/duplicar, exclusão isolada, restauração/backup, políticas restrita e permanente, ramificação, retenção com fixados, checkpoint adulterado, exportação/importação (cópia, substituir com backup, adulterado, versão futura, não JSON, estrutura profunda, credenciais, gzip), migração do localStorage, estado corrompido + diagnóstico + restauração técnica, conflito entre duas abas, checkpoint de período, tempo de jogo, operação interrompida |
+| memory | 11 | permissões da IA, idempotência, notas do jogador invisíveis a personagens e histórico de edição, promessa 1991→2050 com 3 000 registros (contexto, sem prazo, sem evidência, evidência inexistente), prazo e promessa futura, segredo fora da pesquisa e do contexto, isolamento, paginação, linha do tempo por ano, hierarquia de resumos, avisos de orçamento |
+| persistenceAcceptance | 3 | saves reais das etapas 2, 3 e 4 migrados para o IndexedDB com original guardado; envelope corrompido preservado; avanço de 2 meses pelo store com checkpoints antes/depois e operação confirmada no diário |
+| centuryAcceptance | 2 | §140: 7 750 registros simulados em 100 anos (6 000 acontecimentos, 1 000 capítulos com texto separado, 300 pessoas, promessas, decisões), carregamento seletivo, pesquisa, capítulo sob demanda, linha do tempo por década, promessa do 1º ano no contexto 100 anos depois, resumo, checkpoint, integridade, isolamento, exportação gzip e importação em banco independente · §141: transferência com comparação de identidade, atributos, data, energia/fadiga, rotinas, projetos, histórico, memórias e semente; continuidade determinística após importar |
+| savesInterface | 10 | navegação lateral (Ficha → Identidade, Atributos → Atributos, Diário, Memórias, Salvamentos), `?aba=`, criar salvamento manual, demonstração sem salvamentos, cartões em Carregar, importação com prévia, arquivo inválido recusado, anotação + pesquisa + detalhe, promessa e objetivo, estado vazio honesto |
+
+- `npm run build`: concluído; chunk principal 327,22 kB (106,6 kB gzip -9; Vite informa 107,48 kB),
+  +11,8 kB em relação à 0.4.0. Dexie e a persistência ficam em chunks sob demanda (`db` 101 kB /
+  33 kB gzip; `actions` 47 kB / 16 kB; páginas Salvamentos, Diário, Memórias, Importar e
+  Recuperação entre 5,6 e 14,6 kB cada).
+
+- `npm run audit:contrast` (Chromium headless, build final, 4 larguras × 5 temas, incluindo as
+  telas novas: Carregar com "Mais ações", Importar, Recuperação, todas as abas de Salvamentos,
+  Diário e Memórias, detalhe de registro; com anotação, objetivo e salvamento manual criados pela
+  própria interface; hover e foco por teclado também em Salvamentos, Diário, Memórias, Carregar e
+  Importar): **4.470 telas, 336.921 elementos medidos, 0 problemas** (+4 ocorrências isentas em
+  componentes desabilitados: "Excluir" de checkpoint fixado e "Abandonar definitivamente",
+  3,88–4,04:1 — WCAG não exige contraste de componentes desabilitados). Código de saída 0.
+- Verificação manual em Chromium (Playwright, 1280 e 360 px): criação de campanha → anotação →
+  detalhe → salvamento manual → pontos (2) → Carregar → Importar → Recuperação → recarga da
+  página com a campanha preservada; sem erros de console. Encontrado e corrigido: no cartão de
+  Carregar, "Último salvamento" quebrava o valor letra a letra (rótulo sem encolher numa coluna
+  estreita); trecho de registros sem texto exibia as etiquetas.
+
+**Não verificado:** Firefox e Safari reais; leitores de tela reais; IndexedDB de navegadores
+móveis físicos; desempenho em celular.
+
+### Benchmarks (`npm run bench:memory`)
+
+Ambiente: Node v22.23.5, Intel Xeon 2,30 GHz, 4 núcleos, **fake-indexeddb (IndexedDB em memória
+no Node)**. Não equivale a um navegador nem a um celular; serve para comparar cenários e detectar
+regressões. Dados simulados e marcados "[SIMULAÇÃO]". Uma execução por cenário (sem mediana).
+"Guardado" = estado + checkpoints + registros/capítulos serializados (aproximação do que o
+navegador grava). "Heap Δ" é a diferença do heap do V8 entre o início e a exportação do cenário;
+valores negativos indicam coleta de lixo no meio — é só indicativo.
+
+| Cenário | Registros | Gravar dados (ms) | Carregar (ms) | Salvar (ms) | Pesquisa (ms) | Contexto (ms) | Checkpoint (ms) | Exportar (ms) | Importar (ms) | Exportado (KB) | Guardado (KB) | Heap Δ (MB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 registros | 100 | 63,7 | 3,8 | 3,4 | 1,4 | 3,9 | 22,2 | 8,1 | 20,2 | 9 | 135 | 5 |
+| 1.000 registros | 1.000 | 100,7 | 2 | 3,9 | 2,6 | 2,9 | 26,8 | 25,3 | 66,4 | 27 | 1.036 | 16 |
+| 10.000 registros | 10.000 | 1.126,6 | 3,2 | 2,9 | 36,4 | 9,1 | 260,6 | 245,9 | 828,9 | 194 | 10.231 | 122,1 |
+| 1.000 capítulos (3.000 caracteres cada) | 1.600 | 95,2 | 3,4 | 2 | 1,3 | 2,3 | 85 | 92,4 | 163 | 56 | 4.778 | 47,9 |
+| 5.000 capítulos demonstrativos | 5.600 | 430,6 | 1,6 | 1,9 | 1,4 | 2,3 | 302,6 | 253,5 | 621,3 | 190 | 21.392 | -15 |
+| 5 campanhas × 2.000 registros (mede a 1ª) | 2.000 | 641,6 | 1,7 | 2,3 | 5,3 | 9,8 | 38,8 | 44,4 | 120,3 | 47 | 2.058 | 90,4 |
+| Cem anos (8.000 acont., 1.000 cap., 300 pessoas) | 9.850 | 941,5 | 2 | 2,3 | 40,4 | 20,2 | 376,6 | 370,9 | 726,4 | 211 | 14.115 | -174,1 |
+
+Pico de memória residente do processo nessa execução: 579 MB (inclui o Node e todos os bancos em memória).
+
+Leitura dos números:
+- **Carregar e salvar não dependem do tamanho do histórico** (1,6–3,8 ms de 100 a 10 000
+  registros): o estado não carrega registros nem capítulos.
+- **Pesquisa** antes da correção desta etapa: 680 ms em 10 000 registros (`distinct()` em índice
+  multiEntry); depois: 36 ms. Contexto narrativo: ≤ 20 ms em todos os cenários.
+- Checkpoint, exportação e importação crescem com o tamanho (instantâneo completo): ~0,3 s,
+  ~0,25 s e ~0,8 s em 10 000 registros.
+- Metas adotadas a partir das medições (não garantias): carregar < 50 ms e salvar < 50 ms em
+  qualquer tamanho; pesquisa e contexto < 100 ms até 10 000 registros; checkpoint/exportação < 1 s
+  até 10 000 registros. Aparelhos reais podem ser várias vezes mais lentos.
+
+## Etapa 4 — execução de 03/12/2026 (v0.4.0)
+
+Resultados reais sobre o código final:
+
+- `npm run typecheck` (`tsc -b`): sem erros.
+- `npm run lint`: 0 erros, 0 avisos (`--max-warnings=0`).
+- `npm run test`: **476 testes passando em 29 arquivos** (246 anteriores + 230 novos do tempo).
+
+| Arquivo | Testes | Cobre |
+|---|---:|---|
+| timeCalendar | 20 | minuto do mundo, datas, bissextos, limites 1–9999, idade, estações |
+| timeRoutines | 35 | recorrências, prioridades, conflitos, multitarefa, sono/refeições, adaptação |
+| timeAdvance | 26 | avanços por duração/destino, agrupamento, equivalência, cancelamento, pedaços |
+| timeEvents | 22 | fila, dependências, visibilidade, paradas, críticos ocultos |
+| timeAutomation | 16 | automações ligadas ao motor (revisão, descanso, adaptação) |
+| timeRecovery | 9 | recarga durante avanço, retomada, idempotência |
+| timePeriodReport | 10 | relatórios por período e granularidade |
+| timePresentation | 27 | view models (relógio, agenda, prévia, formulários) |
+| timeCalendarViews | 17 | visões de mês e semana, limites de navegação |
+| timeYearView | 4 | visão anual (fases, marcações, hoje, limites) |
+| timeMethodSequence | 7 | `define-method`, nome sem efeito, layout de fases, execução em 13 dias, rejeições, ciclo |
+| timeAcceptance | 6 | cenários completos de campanha |
+| timeInterface | 21 | páginas Tempo/Calendário/Rotinas/Projetos (RTL) |
+| timeViewsInterface | 8 | abas Ano/Mês/Semana, editar compromisso, métodos e sequências (RTL) |
+| timeReportsInterface | 2 | relatórios na interface (RTL) |
+
+- `npm run build`: concluído; chunk principal 315,46 kB (103,47 kB gzip); páginas e motor
+  pesado do tempo carregados sob demanda.
+- `npm run bench:time`: ver `docs/BALANCING.md` §11 (Node v22.23.5, Xeon 2,1 GHz, 4 núcleos;
+  medido antes de §32, que não muda o laço de avanço).
+- `npm run audit:contrast` (Chromium headless, build final, 4 larguras × 5 temas, incluindo as
+  novas telas: abas do Calendário com Ano, edição de compromisso, novo método, sequência de
+  fases): **3.360 telas, 287.112 elementos medidos, 0 problemas** (+2 ocorrências isentas: o botão
+  desabilitado "Abandonar definitivamente" da rotina de necessidades básicas, 3,88–4,04:1 — WCAG não exige
+  contraste de componentes desabilitados). Duração: 26 min 23 s, código de saída 0.
+
+**Não verificado:** Firefox e Safari reais; leitores de tela reais; aparelhos fracos físicos
+(nenhuma afirmação de desempenho em celular).
+
+## Manutenção visual — execução de 03/12/2026 (v0.3.1)
+
+Correção transversal de contraste (não é etapa). Resultados reais:
+
+- `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **246 testes passando** em 14 arquivos (196 anteriores + 50 novos em
+  `src/tests/contrast.test.ts`: contraste dos tokens em 5 temas × normal/alto contraste).
+- `npm run build`: concluído; CSS e JS principais praticamente inalterados (nenhuma
+  biblioteca nova).
+- `npm run audit:contrast` (Chromium headless, build de produção servido por `vite preview`):
+  - larguras 360, 768, 1024 e 1440 px × temas Arcano, Grifinória, Sonserina, Corvinal e Lufa-Lufa;
+  - todas as rotas (menu, nova campanha, 10 seções da criação com erros visíveis, carregar,
+    enciclopédia, configurações, créditos, 404, demonstração, campanha e todas as páginas de
+    módulo do menu lateral), 7 abas da ficha, 3 abas do laboratório com resultados gerados,
+    gaveta do menu (< 1024 px), diálogo de exclusão, notificação de salvamento;
+  - em 1440 px: hover de até 40 elementos interativos e 25 passos de foco por teclado em 6 páginas
+    por tema; tooltips quando visíveis;
+  - **resultado final: 1.915 telas, 110.015 medições, 0 problemas** (texto 4,5:1 / grande 3:1,
+    placeholders, bordas de controles 3:1, foco visível). Duração: 11 min 43 s.
+  - Antes das correções finais a auditoria apontou: descrição de cartão desabilitado (4,44:1),
+    botão principal desabilitado (3,98–4,21:1) e motivo de escolha indisponível (4,35:1) — todos
+    corrigidos.
+- Inspeção visual por capturas de tela (menu com cenário, criação a 360 px, campanha, ficha com
+  hover/foco, configurações): textos legíveis, bordas de campos visíveis, foco destacado.
+
+**Não verificado:** Firefox e Safari reais (apenas Chromium disponível); leitores de tela;
+calendário, agenda, rotinas e projetos completos ainda não existem (etapas futuras) — apenas
+seus estados vazios no painel lateral foram verificados.
+
+## Etapa 3 — execução de 03/12/2026 (v0.3.0)
+
+| Verificação | Resultado |
+|---|---|
+| `npx tsc -b` | ✅ sem erros |
+| `npm run lint` (0 avisos permitidos) | ✅ |
+| `npm run test` | ✅ **196/196** em 13 arquivos (≈16 s); 115 das etapas 1–2 mantidos, 3 ajustados (versão, ficha em abas, módulo Atributos disponível) |
+| `npm run build` | ✅ chunk principal 460 kB (147 kB gzip; era 420/134); motor de comandos 32 kB, ficha 15 kB, laboratório 33 kB e Worker 156 kB carregados sob demanda |
+| `npm audit` | ✅ 0 vulnerabilidades; nenhuma dependência nova |
+
+Suítes novas (81 testes):
+- `mechanicsAttributes.test.ts` (30) — §61: todos em 1 / soma 12, sem derivados armazenados,
+  ponto fixo e fração preservada após JSON, modificador permanente/temporário/remoção/efetivo,
+  limites e ilimitado (`null`), rejeição de NaN/Infinity/negativos/comando inexistente.
+  §62: os 17 limites exatos (12 → E … 35 000 → EX), extremos, B+ sem evidência fica em C,
+  requisitos cumpridos promovem, temporário não muda rank e permanente muda.
+  §65: ordem determinística, acumulação limitada, não acumulável, renovação, substituição,
+  "mais forte", limites de multiplicador, anti-duplicação, expiração só por tempo autorizado,
+  persistência e recarga.
+- `mechanicsProgression.test.ts` (20) — §63: D(A), integral e inversa, ganhos decrescentes
+  com a magnitude, aditividade, ganho fracionário, fácil/adequado/difícil (com falha),
+  distribuição, repetição × prática deliberada, orientação, afinidade, talento (latente sem
+  efeito), bônus combinados ≤ 2,6, consolidação no sono, fadiga e recusa por exaustão,
+  limites, ilimitado em nível 3 000. §64: energia máxima, consumo, consumo acima do
+  disponível (nada gasto), reserva sustentada e liberação, esgotamento, recuperação até o
+  máximo, alteração da capacidade, três fadigas e recuperação, sem negativos, nenhuma
+  mudança pelo relógio real (Date.now adiantado 30 dias).
+- `mechanicsSimulation.test.ts` (14) — §45 trajetória de referência; §66 comum, excepcional/
+  ilimitado/multidisciplinar em 100 anos, especializados, limite baixo, insuficiente, excesso
+  × sustentável, casual × dedicado; §42–43 individual × agrupado (≤ 1 %) e resoluções de NPC;
+  §70 longevidade (continua evoluindo, sem exponencial, limites técnicos, reproduzível,
+  histórico limitado) e 100 anos individual × agrupado; laboratório sem tocar no armazenamento.
+- `mechanicsAcceptance.test.ts` (9) — §68 cenário principal (11 anos, 1991, nascida trouxa,
+  ilimitado, todos 1, metamorfomagia + legilimência natural), evolução gradual e ganho menor em
+  nível alto; §69 potência × eficiência, experiência no índice de combate, sem vencedor;
+  contrato da IA, idempotência, transação sem efeito em falha, RNG determinístico por fluxo;
+  migração v1 → v2 com backup.
+- `mechanicsIntegration.test.tsx` (8) — §67 ficha com todas as abas, operação válida pelo
+  store → interface → localStorage → nova leitura, dados da criação preservados, duplicata e IA
+  recusadas, demonstração sem ficha, 360/768/1024/1440 px, laboratório isolado (prévia, treino,
+  comparação e simulação) sem alterar a campanha.
+
+### Tempos reais (Node/Vitest, 4 vCPUs Xeon 2,1 GHz; `BENCH=1 npx vitest run src/tests/mechanicsSimulation.test.ts --silent=false`)
+
+| Simulação | Tempo | Resultado |
+|---|---|---|
+| Excepcional 10 anos — individual / agrupado | 625 ms / 237 ms | 4 248 / 4 252 (0,249 %) |
+| Comum 10 anos — individual / agrupado | 281 ms / 171 ms | 1 240 / 1 241 (0,347 %) |
+| Duelista 10 anos — individual / agrupado | 480 ms / 193 ms | 3 588 / 3 590 (0,328 %) |
+| Excepcional 100 anos — individual / agrupado | 5 957 ms / 365 ms | 13 047 / 13 044 (0,098 %) |
+| Agrupado 20–60 anos, demais perfis | 42–397 ms | ver docs/BALANCING.md |
+
+### Navegador real (Chromium headless, build de produção)
+Fluxo em 360, 768, 1024 e 1440 px: criar campanha → barra superior com rank e recursos →
+ficha (7 abas) → laboratório (treino, simulação de 100 anos, comparação). Rolagem horizontal:
+0 px em todas as abas e larguras. Erros de console: nenhum. Simulação de 100 anos no Web
+Worker: 213–224 ms (≈330 ms de ponta a ponta). Campanha salva intacta após o laboratório.
+Ajustes feitos após a verificação: rótulo "Energia mágica" na barra superior, texto duplicado
+no painel de requisitos de rank, mensagem do histórico quando só há progresso fracionário.
+
+Não verificado: Firefox, Safari, leitores de tela reais, dispositivos físicos fracos.
+
+## Etapa 2 — execução de 03/12/2026 (v0.2.0)
+
+| Verificação | Resultado |
+|---|---|
+| `npx tsc -b` | ✅ sem erros |
+| `npm run lint` (0 avisos permitidos) | ✅ |
+| `npm run test` | ✅ **115/115** (8 arquivos; 69 da etapa 1 mantidos, 2 ajustados à nova versão/fluxo) |
+| `npm run build` | ✅ chunk principal 420 kB (134 kB gzip); seções da criação em chunks de 2–8 kB |
+| `npm audit` | ✅ 0 vulnerabilidades; nenhuma dependência nova |
+
+Suítes novas:
+- `creationEngine.test.ts` (32): datas (idade, inexistentes, bissextos, nascimento posterior,
+  situação escolar), atributos (todos 1 = 12, negativos/NaN/Infinity/texto, pontos, limites,
+  sem exponencial), talentos (duplicados, inexistentes, incompatíveis/combinação excepcional,
+  orçamento, personalizados, latentes, sem domínio, raros), família (IDs únicos, vínculos e
+  referências, sem tragédia forçada, personalizada inválida, nomes sem repetição), aleatório
+  (semente, bloqueios, regras, nenhum rascunho inválido em 30 sementes), criação (mínima,
+  brasileira sem talentos, adulto, origem desconhecida, época, modos, normalização de texto) e
+  **cenário de aceitação §39** completo.
+- `creationFlow.test.tsx` (14): rascunho agrupado/recarga/descarte/corrompido, repositório local,
+  migração de preferências, fluxo completo da interface até o painel, recuperação após recarga,
+  confirmação de substituição, descarte, URL direta, bloqueio sem nome, teclado e foco, celular
+  360 px, salvar e sair, modo econômico, separação da demonstração.
+
+Navegador real (Chromium headless, build de produção, 360 e 1440 px): fluxo completo pelas 10
+seções → campanha → recarga → "Continuar campanha" habilitado → ficha. Sem rolagem horizontal em
+nenhuma seção, nenhum erro de console. Corrigidos na verificação: ícone do botão "Avançar"
+quebrando linha, familiares gerados com nomes repetidos, capitular desalinhando o prólogo, e
+redirecionamento indevido para "Nova campanha" ao iniciar a campanha (bug real, coberto por teste).
+
+Não verificado: Firefox/Safari, leitores de tela reais, importação de retrato em navegador real
+(o redimensionamento por canvas não roda no jsdom; só o caminho de erro é exercitado indiretamente).
+
+
+## Etapa 1 — execução de 03/12/2026 (v0.1.0)
+
+Ambiente: contêiner Linux, Node 22.23.5, npm 10.9.9, Chromium (Playwright) pré-instalado.
+
+### Verificações automáticas
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc -b` (TypeScript estrito, inclui testes) | ✅ 0 erros |
+| `npm run lint` (ESLint + jsx-a11y + react-hooks, `--max-warnings=0`) | ✅ 0 erros, 0 avisos |
+| `npm run build` | ✅ concluído; chunk principal 370 kB (116 kB gzip), páginas em chunks separados |
+| `npm run test` | ✅ **69/69 testes aprovados** em 6 arquivos |
+| `npm audit` | ✅ 0 vulnerabilidades |
+
+Os testes tratam qualquer `console.error` como falha (ver `src/tests/setup.ts`).
+
+### Testes unitários e de componentes (Vitest + Testing Library)
+
+| Arquivo | Testes | Cobertura |
+|---|---:|---|
+| `mainMenu.test.tsx` | 10 | renderização do menu, versão/etapa, "Continuar" desabilitado, modal de importação (abrir, fechar por botão e Escape, foco devolvido, foco preso), navegação para Nova campanha, Carregar (estado vazio), Enciclopédia, Configurações, Créditos, 404, botão de demonstração |
+| `gameLayout.test.tsx` | 15 | quatro regiões, identificação da demonstração, recolher/expandir painel esquerdo (trilho), fechar/abrir contexto, seções recolhíveis, páginas de módulos futuros, item ativo, salvamentos vazio, campanha sem dados mostra "—", responsividade 360/768/1024 px (drawers, Escape, fechar ao navegar), separação demo × campanha |
+| `settings.test.tsx` | 11 | troca de tema aplicada e persistida, tamanho narrativo, escala, contraste, densidade, animações/movimento, persistência após "recarga", opções futuras apenas informativas, restaurar padrões com confirmação, configurações dentro do jogo, armazenamento versionado (vazio, JSON corrompido, valores inválidos, versão futura, campos ausentes, recusa de dados inválidos) |
+| `narrative.test.tsx` | 14 | capítulo com todos os tipos de bloco, capítulo de 300 parágrafos, escolhas rotuladas, indisponíveis com motivo/requisitos, confirmação de decisão irreversível, bloqueio quando ocupado, ação personalizada (contador, validação, limite, Ctrl+Enter, carregamento, envio duplicado, erro), modo demonstração sem consequências narrativas |
+| `components.test.tsx` | 12 | Button, IconButton, Tabs (setas/Home/End), Tooltip (foco/Escape), retrato com fallback e erro de imagem, ResourceBar, StatCard, DataTable, Switch, SearchInput, Drawer, estados de feedback |
+| `engine.test.ts` | 7 | rótulos de escolha, disponibilidade, tempo estimado, validação de ação, formatação, roadmap e registro de módulos |
+
+### Verificação em navegador real (Chromium headless, build de produção)
+
+Script de verificação executado contra `vite preview`, rotas `/`, `/demo`, `/campanha`,
+`/configuracoes`, `/enciclopedia`, `/nova-campanha`, `/demo/modulo/grimorio`.
+
+| Verificação | Resultado |
+|---|---|
+| Rolagem horizontal do documento em 360, 768, 1024 e 1440 px | ✅ nenhuma (0 px em todas as 28 combinações) |
+| Erros/avisos de console, erros de página, requisições falhas | ✅ nenhum |
+| Ordem de tabulação do menu principal | ✅ Nova campanha → Carregar → Importar → Enciclopédia → Configurações → Créditos → Explorar interface ("Continuar" desabilitado é pulado) |
+| Tema persiste após recarregar a página | ✅ (`slytherin` mantido) |
+| Inspeção visual de capturas (menu, painel demo, campanha vazia, diálogo de confirmação) | ✅ após ajustes descritos abaixo |
+
+Problemas encontrados e corrigidos durante a verificação visual:
+- Rótulos das barras de recursos truncados na barra superior → rótulo mantido só para leitores de tela (ícone + valor visíveis).
+- Botão de recolher painel aparecendo no celular (conflito de classes `hidden`/`inline-flex`) → `max-md:hidden`.
+- Dica de "Continuar campanha" quebrando o layout do botão → dica abaixo do rótulo.
+- Títulos das seções do painel contextual truncados → espaçamento entre letras reduzido.
+
+### Não verificado nesta etapa
+
+- Leitores de tela reais (NVDA, VoiceOver): verificação feita apenas por papéis/nomes ARIA nos testes.
+- Navegadores Firefox e Safari: apenas Chromium foi testado.
+- Contraste medido por ferramenta automática (axe/Lighthouse) não foi executado.

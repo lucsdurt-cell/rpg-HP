@@ -1,0 +1,218 @@
+# Balanceamento — motor de atributos e progressão (etapa 3, regras 1.0.0) e tempo (etapa 4, regras temporais 0.4.0)
+
+Fonte única dos parâmetros: `src/data/rules/mechanicsRules.ts` (`MECHANICS_RULES_VERSION = '1.0.0'`).
+Este documento explica as fórmulas, os valores escolhidos, os resultados reais das simulações
+e onde o projeto se afastou das sugestões da especificação. Nenhum número abaixo foi
+estimado à mão: todos saíram dos testes `src/tests/mechanics*.test.ts` ou do laboratório.
+
+## 1. Representação numérica
+
+| Item | Regra |
+|---|---|
+| Atributo | inteiro em **ponto fixo**: 1 ponto = 10 000 unidades (`FIXED_SCALE`). Valor exibido = `floor(units / 10 000)`; fração = resto. |
+| Ganho | `gainUnits` sempre arredonda **para baixo**: o motor nunca credita progresso que não existiu. |
+| Energia, saúde | centésimos inteiros (`energyCenti`, `healthCenti`). |
+| Fadiga | 0–100 por tipo (física, mental, mágica), em centésimos inteiros. |
+| Limite técnico | 100 000 pontos por atributo (`AttributeRules.techMax`); valores não finitos são rejeitados pelo schema. |
+| Potencial ilimitado | teto `null` (nunca `Infinity`). |
+| Derivados | total, efetivo, rank, energia máxima, saúde máxima e avaliações **nunca** são armazenados. |
+
+## 2. Curva de dificuldade (retornos decrescentes)
+
+```
+D(A) = 1 + (A / K)^P                     K = 100, P = 1,35
+F(A) = ∫₀ᴬ D = A + K/(P+1) · (A/K)^(P+1)  (esforço acumulado)
+novo valor = F⁻¹(F(A) + esforço)          (Newton; exatamente aditivo)
+```
+
+- Dividir uma sessão em partes produz o mesmo resultado (testado).
+- O mesmo esforço rende menos em atributos maiores: em A = 1 um esforço de 10 rende ≈ 9,8
+  pontos; em A = 1 000, ≈ 0,43; em A = 5 000, ≈ 0,05 (testado de 1 a 5 000).
+- **Zona de limite** (potencial com teto L): nos últimos 15 % antes de L, a distância até o
+  teto decai exponencialmente com o esforço (dificuldade constante D(L)). O teto nunca é
+  ultrapassado e nunca é alcançado de forma abrupta.
+
+## 3. Treinamento — esforço efetivo
+
+```
+esforçoBase = horasProdutivas × intensidade × 0,62
+multiplicador = clamp(Q × Pd × C × Fund × Rep × Adeq × Vel × Falha, 0,02, 2,6)
+esforço(atributo) = esforçoBase × multiplicador × peso(atributo)
+imediato = esforço × (1 − partePendente);  pendente = esforço × partePendente
+```
+
+| Grupo | Composição | Faixa |
+|---|---|---|
+| Q (qualidade) | qualidade (0,7–1,3) × orientação (1–1,35) × recursos (0,8–1,2) × método (0,9–1,15) | 0,5–1,6 |
+| Pd (predisposição) | afinidade de área (+8 %/nível) ou geral (+5 %/nível) × afinidade mágica (até +12 %, só atividades mágicas) × talento × velocidade individual (0,5–1,5) | 0,7–1,4 |
+| C (condição) | fadiga × saúde × ambiente × energia (atividades mágicas) × sobrecarga | 0,1–1,05 |
+| Fund (fundamentos) | 0,45 + 0,55 × min(1, (conhecimento da área + 0,2 × experiência) / 300) | 0,45–1 |
+| Rep (repetição) | max(piso, 1/√(1 + carga/200)); piso 0,4 (0,7 se deliberada ou desafio progressivo) | 0,4–1 |
+| Adeq (adequação) | curva por pontos da razão desafio/nível: 0,25→0,15; 0,6→0,6; 0,85–1,3→1; 2→0,55; 3→0,2; 4→0,05 | 0,05–1 |
+| Vel | velocidade da campanha: muito lenta 0,6 · lenta 0,8 · normal 1 · rápida 1,3 | — |
+| Falha | se desafio/nível > 1,4: chance (r − 1,4) × 0,5 (máx. 0,9), reduzida por orientação; falha rende 35 % e cansa 25 % mais | — |
+
+- Horas além do limite produtivo da atividade rendem 40 % e cansam 1,6×; máximo 16 h/sessão.
+- A distribuição de esforço de cada atividade soma 100 %, sem pesos negativos e **sem Sorte**.
+- Os grupos são limitados antes de multiplicar: bônus combinados não criam crescimento
+  exponencial (o multiplicador total máximo é 2,6, testado com todos os bônus ao mesmo tempo).
+
+### Consolidação
+Parte do esforço fica **pendente** (`consolidationShare` por atividade, reduzida por métodos com
+revisão). Sono, revisão, repetição espaçada, aplicação prática, correção de erros e descanso
+convertem uma fração do pendente (sono 0,7 com eficiência 0,95; sono curto converte
+proporcionalmente a horas/7,5). O pendente não consolidado decai 10 %/dia de jogo (talentos de
+memória reduzem a perda). Tudo é função pura disparada por operação; não há timers.
+
+### Excesso de treino
+Fadiga combinada acima de 25 reduz a produtividade (piso 0,15); com 95 o treino é recusado.
+Sessões muito longas/extremas aplicam um modificador de sobrecarga ao aprendizado (×0,8 por
+72 h, até 3 acúmulos) e dano leve de saúde. Resultado medido: o perfil "excesso de treino"
+(15 h/dia, intensidade extrema, pouco sono) chega a **1 932** em 7 anos, contra **3 078** do perfil
+"intenso sustentável" (≈8 h/dia, sono adequado); 1 698 sessões foram recusadas por exaustão.
+
+## 4. Energia, saúde e fadiga
+
+| Recurso | Fórmula |
+|---|---|
+| Energia máxima | Reserva mágica efetiva × 1 (mínimo 1) × talento de capacidade |
+| Eficiência por controle | E(C) = 0,8 · C / (C + 250); reduz só o desperdício (50 % do custo) |
+| Custo de ação genérica | B = custo × complexidade × intensidade^1,2 × (1 + 0,5·(alvos − 1)) × duração^0,9; custo = [0,5·B + 0,5·B·(1 − E(C))·(1 − 0,5·domínio)] × (1,25 se adverso) × equipamento (0,85–1,1); mínimo 0,5 PM ou 25 % de B |
+| Custo de treino mágico | 0,11 × fator × intensidade × horas × max(1, desafio) × (1 − 0,5·E(C)) |
+| Saúde máxima | 50 + 10·√Constituição (sublinear) |
+| Fadiga (por hora) | física 6, mental 5,5, mágica 5 × carga × intensidade ÷ resistência; resistência = 1 + 0,6·log₁₀(1 + X/20), com X = Constituição / Vontade / Controle |
+| Recuperação | só com duração explícita (sono, descanso, recuperação ativa); nunca pelo relógio real; ferimentos graves limitam a cura natural a 60 % |
+
+Estados de energia: reduzida < 60 %, baixa < 35 %, crítica < 15 %, esgotada 0.
+Estados de fadiga: produtiva ≥ 15, cansado ≥ 40, sobrecarregado ≥ 65, exausto ≥ 85.
+
+## 5. Ranks
+
+Patamar numérico pela soma dos 12 atributos consolidados: E 12 · D 600 · C 1 200 · B 2 400 ·
+A 4 000 · S 6 000 · SS 10 000 · SSS 18 000 · EX 35 000. O **rank consolidado** só sobe a partir de
+B quando algum caminho qualitativo é cumprido (conhecimento consolidado + experiência para B;
+caminhos de pesquisa, combate, alquimia, ensino, invenção, cura, encantamento, conhecimento e
+multidisciplinar para A; evidências validadas para S+). Sem requisito cumprido a ficha mostra,
+por exemplo: "Patamar numérico S. Rank consolidado A. Requisitos qualitativos pendentes."
+Modificadores temporários não alteram o rank (testado).
+
+## 6. Avaliações especializadas
+
+Média de potência (p = 0,5) ponderada dos atributos relevantes, mais experiência pela escala
+8·√pontos. Combate tem **capacidade intrínseca** (consolidados) e **prontidão** (efetivos ×
+energia × saúde × fadiga). Nenhuma avaliação decide vencedores; a comparação lista vantagens
+apenas quando a informação sobre o outro personagem é ao menos "conhecida".
+
+## 7. Perfis de atividade e resultados reais (modo agrupado, iniciante com todos os atributos em 1)
+
+Gerados pelo simulador do laboratório (`runLabSimulation`), 100 anos, 52 semanas/ano, sem
+eventos narrativos e sem envelhecimento (fora do escopo). Totais consolidados ao fim de cada ano:
+
+| Perfil | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 18 | 29 | 38 | 50 | 70 | 100 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Referência da especificação** | 776 | 1 157 | 1 530 | 2 005 | 2 531 | 2 945 | 3 434 | — | ≈6 200 | — | ≈8 850 | — | — | >10 000 |
+| Excepcional multidisciplinar | 654 | 1 151 | 1 801 | 2 314 | 2 745 | 3 125 | 3 463 | 4 252 | 5 802 | 7 347 | 8 359 | 9 507 | 11 100 | 13 044 |
+| Intenso sustentável | 808 | 1 404 | 1 855 | 2 226 | 2 542 | 2 824 | 3 078 | 3 731 | 5 028 | 6 338 | 7 203 | 8 186 | 9 554 | 11 229 |
+| Dedicado | 635 | 1 113 | 1 516 | 1 866 | 2 169 | 2 443 | 2 692 | 3 207 | 4 299 | 5 423 | 6 169 | 7 017 | 8 197 | 9 641 |
+| Duelista (especialista) | 635 | 1 113 | 1 516 | 1 866 | 2 169 | 2 443 | 2 692 | 3 590 | 5 040 | 6 350 | 7 181 | 8 109 | 9 383 | 10 922 |
+| Pesquisador (especialista) | 635 | 1 113 | 1 516 | 1 866 | 2 169 | 2 443 | 2 692 | 3 079 | 3 751 | 4 372 | 4 770 | 5 219 | 5 843 | 6 605 |
+| Excesso de treino | 242 | 577 | 882 | 1 158 | 1 462 | 1 713 | 1 932 | 2 508 | 3 648 | 4 886 | 5 715 | 6 683 | 8 101 | 9 929 |
+| Comum | 226 | 425 | 594 | 739 | 874 | 995 | 1 107 | 1 241 | 1 544 | 1 887 | 2 132 | 2 416 | 2 818 | 3 323 |
+| Casual | 96 | 174 | 241 | 301 | 358 | 407 | 456 | 585 | 857 | 1 149 | 1 350 | 1 581 | 1 906 | 2 307 |
+| Insuficiente | 30 | 48 | 66 | 81 | 95 | 108 | 120 | 155 | 228 | 303 | 351 | 408 | 488 | 586 |
+
+Leitura: o perfil excepcional fica a −16 % da referência no ano 1, +18 % no ano 3, +1 % no ano 7,
+−6 % aos 18 anos de simulação e −6 % aos 38; passa de 10 000 entre os anos 50 e 70 (≈ ano 56 por interpolação) e segue
+crescendo cada vez mais devagar (ganho no último decênio: ≈ 600 pontos, contra ≈ 4 240 no
+primeiro). Os testes aceitam desvios de até 12–25 % conforme o ano (`mechanicsSimulation.test.ts`).
+
+Atributos finais (100 anos) — excepcional: Poder 1 136 · Reserva 1 330 · Controle 1 564 ·
+Inteligência 1 674 · Sabedoria 1 450 · Percepção 1 320 · Agilidade 959 · Constituição 1 024 ·
+Vontade 1 398 · Carisma 1 002 · Afinidade mágica 186 · Sorte 1. Pesquisador: Inteligência 2 319,
+Sabedoria 1 534, Agilidade 175. Duelista: Controle 1 712, Agilidade 1 341, Inteligência 936.
+
+## 8. Individual × agrupado (tempos reais)
+
+Medido em Node (Vitest), contêiner com 4 vCPUs Intel Xeon 2,1 GHz:
+
+| Cenário | Individual | Agrupado | Diferença | Semanas representativas |
+|---|---|---|---|---|
+| Excepcional, 10 anos | 625 ms | 237 ms | 0,249 % | 520 → 216 |
+| Comum, 10 anos | 281 ms | 171 ms | 0,347 % | 520 → 243 |
+| Duelista, 10 anos | 480 ms | 193 ms | 0,328 % | 520 → 218 |
+| Excepcional, 100 anos | 5 957 ms | 365 ms | 0,098 % | 5 200 → 335 |
+
+No Chromium (build de produção, Web Worker do laboratório), a simulação agrupada de 100 anos
+levou 213–224 ms nas quatro larguras testadas, sem bloquear a interface.
+
+O modo agrupado simula uma semana representativa, mede a taxa relativa de crescimento e
+extrapola blocos de até `0,02 / taxa` semanas com a forma integral da curva (`G`, `G⁻¹`),
+respeitando fronteiras de fase e de amostragem. Níveis de resolução para NPCs: detalhado
+(individual), intermediário (tolerância 2 %) e agregado (8 %).
+
+## 9. Desvios em relação às sugestões da especificação
+
+| Sugestão | Decisão | Motivo |
+|---|---|---|
+| K = 100, P = 1,35 | mantidos | a trajetória de referência foi atingida ajustando a carga dos perfis e o fator de fundamentos, não a curva |
+| Tolerância de 1 % no processamento agrupado | blocos com tolerância interna de 2 % por bloco; resultado final medido ≤ 0,35 % | atende ao limite de 1 % no resultado com custo menor |
+| Energia = reserva × fator | fator 1 | simples, legível na ficha (Reserva 3 → 3 PM) |
+| — | fator de **fundamentos** (0,45–1) | sem ele o primeiro ano passava de 1 500; representa base teórica/prática em formação |
+| — | Sorte não treinável, ±3 por evento validado, teto natural 100, deslocamento máximo de 4 pontos percentuais | evita "treinar sorte" e chance garantida |
+| Saúde = base + K·√Con | base 50, K 10 | Con 1 → 60; Con 100 → 150; Con 400 → 250 |
+
+## 10. Limitações conhecidas do balanceamento
+
+- **Afinidade mágica** cresce pouco em todos os perfis (≈186 em 100 anos no excepcional):
+  poucas atividades a treinam diretamente. Revisar junto com o grimório (etapa 11).
+- **Sorte** permanece no valor inicial sem eventos especiais (decisão de projeto).
+- O perfil comum mantém Reserva mágica baixa (34 em 100 anos) porque quase não pratica magia.
+- O excesso de treino perde para o treino sustentável em todo horizonte testado, mas a
+  diferença diminui em décadas (9 929 × 11 229 aos 100 anos).
+- Perfis são calibração matemática: rotinas reais chegam com o calendário (etapa 4) e o
+  envelhecimento biológico não existe nesta etapa.
+
+## 11. Tempo, necessidades e rotinas (etapa 4, `data/rules/timeRules.ts`, versão 0.4.0)
+
+As regras de progressão da etapa 3 **não mudaram**; o tempo só decide quando e por quanto tempo
+cada atividade acontece e entrega blocos ao motor (`time-block`). Parâmetros principais:
+
+| Grupo | Parâmetro | Valor |
+|---|---|---|
+| Calendário | anos válidos | 1–9999 (gregoriano proléptico, minuto inteiro) |
+| Agenda | rotinas / compromissos / projetos / acontecimentos | 120 / 400 / 200 / 600 |
+| Multitarefa | produtividade da atividade secundária | 40 % |
+| Encurtamento | mínimo de uma sessão encurtada | 25 % e 15 min |
+| Sobrecarga | horas exigentes por dia | 12 |
+| Sono | necessidade por idade | ≤5: 11 h · ≤12: 10 h · ≤17: 9 h · ≤64: 8 h · depois 7,5 h |
+| Dívida de sono | leve / séria / severa / máximo | 4 / 12 / 24 / 72 h |
+| Dívida de sono | fadiga mental / física por hora | 0,6 / 0,3 |
+| Dívida de sono | multiplicador de aprendizado | 0,95 / 0,85 / 0,70 |
+| Alimentação | refeições por dia; subnutrido / faminto após | 3; 3 / 9 refeições perdidas |
+| Alimentação | multiplicador de aprendizado | 1 / 0,95 / 0,80 |
+| Adaptação | reduzir intensidade / descansar no lugar | fadiga 60 / 85 |
+| Revisão automática | duração, janela | 30 min, 08:00–21:00 |
+| Avanço | confirmação acima de | 30 dias; máximo 200 anos por pedido |
+| Agrupamento | tolerância por bloco; semanas por bloco | 0,5 %; até 13 |
+| Equivalência | tolerância do resultado final | 1 % |
+| Rotinas em ciclo | tamanho do ciclo | 2–120 dias |
+| Sequência de fases | fases / sessões por fase / pausa | até 12 / 1–14 / 0–6 dias |
+| Métodos | quantidade por personagem; fator de eficiência | até 20; 0,90–1,15 (só pelas etapas) |
+
+### Medições reais (`npm run bench:time`, Node v22.23.5, Xeon 2,1 GHz, 4 núcleos)
+
+| Caso | Mediana | Estado temporal |
+|---|---:|---:|
+| 1 dia (adulto) | 3,1 ms | 20,5 KB |
+| 1 semana | 6 ms | 25,9 KB |
+| 1 mês (estudante) | 22,2 ms | 51 KB |
+| 1 ano — estudante / adulto / veterano | 198,3 / 159 / 98,1 ms | 79,5 / 75,7 / 110,5 KB |
+| 10 anos | 1 718,3 ms | 220 KB |
+| 100 anos | 4 315,3 ms | 402,1 KB |
+| 100 rotinas — previsão de um dia | 0,7 ms | — |
+| 500 acontecimentos — avanço de 1 ano | 669,5 ms | 318,8 KB |
+
+Equivalência: avanço único de 26 semanas (24 agrupadas) × 182 avanços de 1 dia — diferença
+máxima entre atributos **0,008 %** (limite 1 %), contagens de rotinas idênticas. Pico de memória
+do processo: 167 MB. Medido antes da inclusão de métodos/sequências (§32), que não alteram o laço
+de avanço. Aparelhos fracos físicos **não** foram testados.

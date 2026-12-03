@@ -1,0 +1,219 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [0.5.0] — 2026-12-03 — Etapa 05: salvamento, memória persistente e histórico completo
+
+Banco IndexedDB `DB_SCHEMA_VERSION` 1, memória `MEMORY_SCHEMA_VERSION` 1, regras de memória
+`MEMORY_RULES_VERSION` 0.5.0, exportação `wwrpg-campaign` v1. Campanha continua `schemaVersion` 3;
+regras de progressão e do tempo inalteradas.
+
+### Adicionado
+- Persistência em IndexedDB (Dexie 4, carregado sob demanda): campanhas isoladas por chave
+  composta, estado confirmado com revisão e soma de verificação, gravação transacional e
+  idempotente, fila por campanha, diário de operações e detecção de operações interrompidas.
+- Várias abas: bloqueio por campanha (Web Locks), somente leitura nas demais, conflito por revisão
+  em vez de sobrescrever, sincronização por BroadcastChannel.
+- Indicador de salvamento com 11 estados reais (inclusive falha, conflito e recuperação).
+- Salvamentos manuais com nome e descrição; checkpoints automáticos (criação, antes/depois de
+  avanços > 7 dias, a cada 30 dias do mundo); backups antes de restaurar/importar/migrar;
+  restauração; ramificação; fixar, renomear, verificar, excluir; retenção por política.
+- Políticas pela regra "Salvamento" da criação: livre, checkpoints (5 restaurações), permanente
+  (sem retorno voluntário) e personalizado.
+- Exportação (`.wwrpg.json.gz`, gzip nativo) e importação com limites, validação, migração,
+  prévia e escolha nova/cópia/substituir (com backup); recusa de credenciais e de versões futuras.
+- Migração automática das campanhas das etapas 2–4 do localStorage para o IndexedDB, com o original
+  guardado e registro da migração.
+- Verificação de integridade, modo de recuperação (`/recuperacao/:id`) com diagnóstico,
+  restauração técnica, nova tentativa de migração e exportação de diagnóstico.
+- Uso do armazenamento (estimativa, armazenamento persistente, uso por campanha).
+- Memória persistente (`engine/memory/*`): 16 tipos de registro, comandos validados e idempotentes,
+  lista restrita para a futura IA, visibilidade (7 níveis, 5 observadores, spoilers), promessas com
+  evidência, fatos com validade temporal e contradições, decisões/consequências com ligações
+  causais, objetivos do jogador, notas do jogador e do personagem com histórico de alterações.
+- Arquivo histórico automático: acontecimentos, ranks, conquistas, projetos e compromissos saem do
+  estado confirmado para a memória permanente a cada gravação.
+- Resumos hierárquicos por regras com agregação de atividades repetitivas; linha do tempo
+  paginada por dia/mês/ano/década/arco; pesquisa por palavras com filtros.
+- Recuperação seletiva de contexto para o futuro mestre narrativo: pontuação explicável, itens
+  obrigatórios, diversidade, orçamento com estimativa declarada e textos marcados `untrusted`.
+- Páginas: Carregar campanha (cartões com metadados e "Mais ações"), Importar, Recuperação,
+  Salvamentos (estado atual, pontos, backups, armazenamento, campanhas), Diário (linha do tempo,
+  capítulos, anotações, resumos, pesquisa) e Memórias (recentes, importantes, pessoas, promessas,
+  compromissos, objetivos, projetos, descobertas, acontecimentos, anotações).
+- Abas sincronizadas com a URL (`?aba=`) em Ficha, Salvamentos, Diário, Memórias e Tempo.
+- `npm run bench:memory`; dados simulados de cem anos marcados (`bench/centuryDataset.ts`).
+
+### Alterado
+- "Ficha de personagem" abre a aba **Identidade** e "Atributos" abre a aba **Atributos** (§109).
+- "Importar salvamento" no menu abre a importação real (antes: aviso de etapa futura).
+- Diário e Salvamentos passaram de "planejado/parcial" para disponíveis; novo módulo Memórias.
+- `campaignStore.close()` é assíncrono; novos `flush()` e `reloadFromStorage()`.
+
+### Corrigido
+- Comandos de memória sem `tags` perdiam os campos comuns (erro de validação em `at`).
+- Pesquisa no histórico: `distinct()` em índice multiEntry trocado por chaves + `bulkGet`
+  (≈ 20× mais rápida em 10 000 registros, medido).
+- Texto de anotação duplicado no detalhe do registro.
+
+## [0.4.0] — 2026-12-03 — Etapa 04: calendário, passagem do tempo e rotinas permanentes
+
+`TIME_RULES_VERSION` 0.4.0; regras de progressão (etapa 3) inalteradas. Campanha `schemaVersion` 3
+com `state.time` (migração v2 → v3 com cópia de segurança).
+
+### Adicionado
+- Motor temporal puro (`engine/time/*`, `engine/scheduler/*`): minuto inteiro do mundo, calendário
+  gregoriano proléptico (anos 1–9999), idade, estações, períodos do dia, calendário escolar.
+- Comandos temporais validados e idempotentes (`executeTimeCommand`), com lista restrita para a IA
+  (consultar, criar compromisso, agendar acontecimento).
+- Agenda: compromissos (criar, editar futuros, confirmar, adiar, cancelar), lembretes, conflitos,
+  multitarefa, prioridades, alvo "próximo compromisso".
+- Rotinas permanentes com recorrência diária, dias da semana, semanal, mensal, anual, a cada N dias,
+  **ciclo de N dias** e tempo livre; modelos prontos; adaptação por fadiga.
+- Métodos de treino editáveis (`define-method`) e **sequências de fases** (`create-method-sequence`):
+  uma rotina por fase, em dias consecutivos de um ciclo; eficiência pelas etapas, nunca pelo nome.
+- Projetos com etapas e gráfico de esforço.
+- Necessidades: sono por idade, dívida de sono, refeições, subnutrição; efeitos na aprendizagem.
+- Acontecimentos com dependências, visibilidade e paradas por relevância; críticos ocultos
+  interrompem com motivo genérico.
+- Avanços por duração ou destino, prévia (planejamento × estimativa), confirmação acima de 30 dias,
+  processamento agrupado (tolerância 1 %), Worker, progresso com datas, cancelamento e recuperação
+  após recarga; relatórios do avanço e por período; histórico agregado.
+- Páginas Tempo, Calendário (ano, mês, semana, dia, compromissos, lembretes, calendário escolar),
+  Rotinas (atuais, modelos, métodos de treino) e Projetos; relógio na barra superior.
+- `npm run bench:time`, `npm run typecheck`; 230 testes novos do tempo; auditoria de contraste
+  ampliada às novas telas e diálogos.
+- `docs/TIME_SYSTEM.md`, `docs/ETAPA_04.md`.
+
+### Corrigido
+- Navegar para depois de dezembro de 9999 ou antes de janeiro do ano 1 gerava erro; a navegação
+  agora para nos limites.
+
+## [0.3.1] — 2026-12-03 — Manutenção visual: contraste e legibilidade
+
+Correção transversal de interface (não é uma nova etapa). Nenhuma mecânica, fórmula, rank,
+campanha, salvamento ou estrutura narrativa foi alterada; `RULES_VERSION` continua 0.3.0.
+
+### Adicionado
+- Papéis semânticos de cor em `tokens.css` e utilidades correspondentes: `text-ink-secondary`,
+  `text-ink-disabled`, `text-heading`, `text-success`, `text-warning`, `text-info`,
+  `text-placeholder`, `border-line-control` e `opacity-disabled`.
+- `src/tests/contrast.test.ts`: 50 verificações de contraste WCAG 2.2 AA calculadas dos tokens
+  (todos os papéis de texto × todos os fundos × 5 temas × alto contraste; botão preenchido;
+  bordas de controle; foco; desabilitado; hierarquia).
+- `scripts/contrast-audit.cjs` (`npm run audit:contrast`): auditoria da interface renderizada em
+  Chromium (4 larguras × 5 temas; rotas, abas, diálogos, gaveta, notificações, hover e foco).
+
+### Alterado
+- Tons de estado (perigo, sucesso, informação, arcano) clareados mantendo o matiz, para servirem
+  também como texto (≥ 4,5:1 sobre qualquer superfície); novo tom de aviso (`--ww-warning`)
+  separado do dourado de destaque.
+- Texto auxiliar `#a6a7b5` → `#a6adba` e novo texto secundário `#b8bec9`.
+- Corvinal: bronze de destaque clareado (`#b4875a` → `#c4986c`) para ≥ 4,5:1 sobre superfícies
+  elevadas.
+- Bordas de campos, seletores, caixas de seleção e interruptores usam `--ww-border-control`
+  (≥ 3:1 com o fundo); antes a borda tinha 1,2–1,6:1 e o campo quase sumia.
+- Desabilitados padronizados com `--ww-disabled-opacity` (0,75; 0,85 no alto contraste) em vez de
+  0,40–0,50 — continuam identificáveis e legíveis.
+- Removidas opacidades aplicadas a texto (`text-ink-muted/70`, `text-accent/80`, `/90`,
+  `placeholder:…/70`, `opacity-80` no rodapé do menu).
+- Regras base globais: placeholder com cor própria e opacidade 1 (o Firefox aplicava 0,54),
+  autopreenchimento do navegador sem fundo claro/texto preto, `<a>`, `mark`, `hr`, `option`
+  desabilitada e controles desabilitados herdam cores do tema.
+- Gráfico de linha: rótulos dos eixos em HTML com tamanho fixo legível (antes eram texto SVG que
+  encolhia para ~6 px em celulares).
+- Notificações, selos e avisos da criação usam os papéis `success`/`warning`/`info`/`danger`.
+
+## [0.3.0] — 2026-12-03 — Etapa 03/20: Motor de atributos, ranks e progressão gradual
+
+### Adicionado
+- Motor de regras local e puro (`src/engine/mechanics/`), sem IA, com autoridade sobre todos os
+  valores: 12 atributos em ponto fixo (1 ponto = 10 000 unidades), valor inicial/base/fração/
+  modificadores/efetivo/limite, curva D(A) = 1 + (A/100)^1,35 com integral exata, zona de limite
+  e potencial ilimitado como `null`.
+- Ranks E–EX calculados (patamar numérico × rank consolidado), requisitos qualitativos para B+
+  com caminhos alternativos e versionados; nenhuma conquista é inventada.
+- Treinamento: 15 atividades estruturadas, grupos de fatores limitados, distribuição de esforço,
+  adequação de dificuldade, falha, repetição × prática deliberada, métodos personalizados como
+  dados, consolidação de progresso pendente, fundamentos, excesso de treino.
+- Conhecimento (teoria × prática) e experiência contextual separados dos atributos; talentos
+  com efeitos estruturados e limitados (latentes sem efeito, personalizados pendentes); afinidades.
+- Energia (reserva × 1), eficiência por controle, ações mágicas genéricas de teste, efeitos
+  sustentados; saúde sublinear; fadiga física/mental/mágica; recuperação apenas por duração
+  autorizada; modificadores com ordem determinística, acumulação e anti-duplicação.
+- Avaliações especializadas (combate intrínseco × prontidão, acadêmica, pesquisa, alquimia,
+  social, física, mental, canalização, magia geral) e comparação por nível de informação.
+- Contrato de comandos (Zod) com transação, idempotência por `operationId`, eventos sumarizados,
+  instantâneos reduzidos e RNG determinístico por fluxo; a IA só pode pedir ações.
+- Simulador de longo prazo (individual e agrupado adaptativo), 9 perfis de atividade, níveis de
+  resolução para NPCs, manutenção e perda controlada de condicionamento.
+- Ficha funcional em abas: Atributos (lista + detalhe), Rank, Condições, Progresso,
+  Avaliações, Histórico (gráfico SVG leve) e Identidade; módulo "Atributos" disponível.
+- Barra superior da campanha com rank, saúde, energia mágica e fadiga reais.
+- Laboratório isolado `/laboratorio` (link em Configurações): prévia detalhada de treino,
+  ações, simulação longa em Web Worker (com contingência) e comparação de personagens fictícios.
+- `docs/BALANCING.md` com fórmulas, parâmetros, resultados reais e desvios.
+
+### Alterado
+- Texto branco em todos os elementos com fundo de destaque preenchido (botões principais,
+  escolhas selecionadas, caixas marcadas); o fundo foi escurecido por tema (token
+  `--ww-accent-fill`) para manter contraste ≥ 4,5:1. Listas nativas de `<select>` com fundo e
+  texto do tema.
+- Tabelas (Avaliações, Histórico, Laboratório, tabelas genéricas) passam a herdar a cor e a
+  fonte do tema explicitamente (`text-ink` e regra base para `table/th/td`); antes, alguns
+  navegadores exibiam os rótulos das linhas em preto. Verificado nos 5 temas, em todas as abas
+  da ficha e do laboratório.
+- Campanha `schemaVersion` 2 com `state.mechanics`; migração automática v1 → v2 na leitura,
+  com cópia de segurança do salvamento original (`wwrpg:campaign-backup:v1:<id>`).
+- Status de efeitos dos talentos: `structured` / `future-stage` / `pending-validation`.
+- Despacho de comandos no store carrega o motor de comandos sob demanda.
+
+## [0.2.0] — 2026-12-03 — Etapa 02/20: Criação de personagem e personalização da campanha
+
+### Adicionado
+- Assistente de criação em 10 seções (`/nova-campanha/:etapa`), carregadas sob demanda, com
+  prévia, progresso, avançar/voltar, edição de qualquer seção, gerar aleatório, reiniciar e
+  "salvar e sair"; layout de três colunas no desktop e uma seção por vez no celular.
+- Tela inicial da criação: configuração recomendada, 7 predefinições (incl. "Do zero ao
+  ilimitado"), geração aleatória, recuperação/descarte de rascunho com confirmação.
+- Modos canônico, história alternativa, sandbox, hardcore e personalizado como predefinições
+  editáveis de um único conjunto de regras; 12 épocas com certeza de datas (canônica/estimada/campanha).
+- Identidade, aparência (características fantásticas condicionadas às regras, retrato importado
+  ≤512 px no IndexedDB), origem e família (gerada/parcial/personalizada), condição
+  socioeconômica em nuques, personalidade (16 traços, arquétipos), valores, medos, motivações.
+- Catálogo de 14 talentos classificados (cânone/original), talentos personalizados, latentes e
+  ocultos, afinidades por área, 6 níveis de potencial, 12 atributos (5 métodos), conhecimento inicial.
+- Contexto inicial (datas, idade derivada, situação escolar, instituição, preferência de casa,
+  cenário, varinha/patrono/animagia/companheiro como preferências), regras avançadas e preferências narrativas.
+- Gerador local reproduzível por semente com bloqueios por seção.
+- Revisão com ficha completa e classificação erro/aviso/incomum/futuro com links às seções.
+- Criação real da campanha (schema Zod v1), persistida em `localStorage`, aberta no painel com
+  prólogo baseado nos dados; "Continuar campanha" após recarregar; "Abrir" em Carregar campanha.
+- Módulo "Ficha de personagem" disponível (`/campanha/ficha`).
+- Modo econômico nas configurações (remove cenário, desfoques, texturas e animações).
+
+### Alterado
+- Preferências passam para a versão 2 (migração automática v1→v2).
+- `CampaignRepository` ganha leitura, gravação, exclusão e última campanha.
+
+## [0.1.0] — 2026-12-03 — Etapa 01/20: Arquitetura, interface e identidade visual
+
+### Adicionado
+- Projeto React 19 + TypeScript estrito + Vite 7 + Tailwind CSS 4 + Zustand + React Router + Zod.
+- Tokens de design centralizados (paleta arcana) e temas visuais das quatro casas.
+- Fontes locais (Cinzel, Cormorant Garamond, Lora, Inter) com fallbacks.
+- Menu principal imersivo com cenário original em SVG, versão e etapa.
+- Telas: Nova campanha (aviso da etapa 2), Carregar campanha (estado vazio real), Importar
+  salvamento (modal de indisponibilidade até a etapa 5), Enciclopédia (estrutura inicial),
+  Configurações, Créditos, 404.
+- Painel de jogo em quatro regiões (barra superior, navegação, narrativa, contexto) com
+  painéis recolhíveis e drawers em telas pequenas.
+- Modo demonstração `/demo` com capítulo original e personagem fictício, claramente identificado.
+- Componentes narrativos (capítulo, parágrafo, diálogo, evento, resultado, mudança de
+  atributo, descoberta, conquista, relatório de período), escolhas e ação personalizada.
+- Biblioteca de componentes reutilizáveis (29 componentes base + feedback).
+- Configurações persistentes e versionadas: tema, texto narrativo, escala, animações,
+  movimento reduzido, contraste, densidade, painéis, idioma.
+- Contratos de domínio iniciais (Campaign, Character, WorldState, Chapter, PlayerAction,
+  NarrativeChoice, GameEvent, GameDate, GameSettings, GameNotification).
+- 69 testes automatizados; documentação permanente (CLAUDE.md, PROJECT_STATUS.md, docs/).
