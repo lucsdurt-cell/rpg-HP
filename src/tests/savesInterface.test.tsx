@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closeDatabase } from '@/services/persistence/database';
 import { createIndexedDbRepository, type IndexedDbRepository } from '@/services/persistence/idbRepository';
 import * as actions from '@/services/persistence/actions';
+import { playerViewer } from '@/engine/memory/visibility';
 import { exportCampaign } from '@/services/persistence/transfer';
 import { setCampaignRepository } from '@/services/storage/campaignRepository';
 import { useCampaignStore } from '@/stores/campaignStore';
@@ -161,6 +162,38 @@ describe('Etapa 5 — Diário e memórias (§103–§108)', () => {
     await user.type(await screen.findByRole('textbox', { name: /Novo objetivo/ }), 'Entrar para o time de quadribol');
     await user.click(screen.getByRole('button', { name: 'Registrar objetivo' }));
     expect(await screen.findByRole('button', { name: /Entrar para o time de quadribol/ })).toBeInTheDocument();
+  });
+
+  it('cria promessa pelo formulário e só a cumpre com uma decisão registrada como evidência', async () => {
+    const user = userEvent.setup();
+    const c = await startIdbCampaign();
+    const now = c.state.time.clock.now;
+    await actions.memoryCommand(c.id, { type: 'record-person', operationId: 'pp-ui', at: now, characterId: 'npc-avo', knownName: 'Avó Matilde', aliases: [], knownInfo: [] });
+    await actions.memoryCommand(c.id, {
+      type: 'record-decision', operationId: 'dec-ui', at: now, title: 'Decidi visitar a avó no domingo', situation: '', participants: [c.protagonistId],
+      options: [], choiceId: null, customAction: 'Vou visitar a avó', result: 'Visita feita', immediate: [],
+    });
+    renderApp('/campanha/memorias?aba=promessas');
+    await user.click(await screen.findByRole('button', { name: /Registrar promessa feita agora/ }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Para quem' }), 'npc-avo');
+    await user.type(screen.getByRole('textbox', { name: /O que foi prometido/ }), 'Visitar a avó no domingo');
+    await user.click(screen.getByRole('button', { name: 'Registrar promessa' }));
+    await user.click(await screen.findByRole('button', { name: /Visitar a avó no domingo/ }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Visitar a avó no domingo/ });
+    // Sem evidência, o motor recusa "Cumprida" e a promessa continua ativa.
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText(/só pode ser marcada como cumprida/)).toBeInTheDocument();
+
+    const evidence = within(dialog).getByRole('combobox', { name: /Acontecimento ou decisão que cumpre a promessa/ });
+    await waitFor(() => expect(within(evidence).getByRole('option', { name: /Decidi visitar a avó/ })).toBeInTheDocument());
+    await user.selectOptions(evidence, within(evidence).getByRole('option', { name: /Decidi visitar a avó/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+    await waitFor(async () => {
+      const r = await actions.queryEntries(c.id, playerViewer(c.protagonistId, 'immersion'), { kinds: ['promise'], states: ['fulfilled'] });
+      expect(r.items).toHaveLength(1);
+      expect(r.items[0]!.entry.data.kind === 'promise' && r.items[0]!.entry.data.resolution?.evidence[0]?.kind).toBe('decision');
+    });
   });
 
   it('sem campanha mostra estado vazio honesto', async () => {
