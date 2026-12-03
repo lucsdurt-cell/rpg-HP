@@ -61,6 +61,14 @@ export function describeEngineError(e: unknown): { message: string; deviceLost: 
   const name = e instanceof Error ? e.name : '';
   const raw = e instanceof Error ? e.message : String(e);
   const deviceLost = /DeviceLost|device (was )?lost/i.test(`${name} ${raw}`);
+  // mapAsync abortado: o buffer foi destruído antes da leitura, o que acontece quando o dispositivo
+  // WebGPU é perdido (memória de vídeo insuficiente ou o driver reiniciou a placa, por exemplo o TDR do Windows).
+  if (/mapAsync|unmapped before mapping/i.test(raw))
+    return {
+      deviceLost: true,
+      message:
+        'A placa de vídeo interrompeu o modelo no meio de uma operação (WebGPU: buffer liberado antes da leitura). Isso costuma ser falta de memória de vídeo ou o driver reiniciando a placa. O modelo foi liberado; os arquivos baixados continuam no cache. Feche outras abas e programas que usem a placa e tente de novo, ou use um modelo menor (Qwen3 1,7B ou 0,6B).',
+    };
   if (deviceLost) return { deviceLost, message: 'A placa de vídeo foi reiniciada ou ficou sem memória (dispositivo WebGPU perdido). O modelo foi liberado; tente um modelo menor ou recarregue.' };
   if (/WebGPUNotAvailable|WebGPUNotFound|navigator\.gpu/i.test(`${name} ${raw}`)) return { deviceLost, message: 'WebGPU indisponível neste navegador ou aparelho.' };
   if (/ShaderF16/i.test(`${name} ${raw}`)) return { deviceLost, message: 'Este adaptador não suporta shader-f16, exigido por este modelo.' };
