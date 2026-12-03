@@ -62,6 +62,14 @@ valores negativos indicam coleta de lixo no meio — é só indicativo.
 
 Pico de memória residente do processo nessa execução: 579 MB (inclui o Node e todos os bancos em memória).
 
+**Cenário de 100 000 registros: não concluído.** Executado à parte (`npm run bench:memory -- 100k`)
+com limite de 40 minutos; foi interrompido pelo limite (`timeout`, código 124) antes de imprimir sua
+linha (a linha só sai no fim do cenário; não se sabe em qual fase parou) — nenhuma medição foi obtida, portanto nenhum número é declarado. Memória
+residente observada durante a execução: ~1,2 GB. A causa provável é o fake-indexeddb (estrutura em
+memória com custo alto por registro em índices multiEntry), não necessariamente o navegador; o
+comportamento com 100 000 registros em IndexedDB real **não foi medido**. Fica como pendência
+(§142 "quando viável").
+
 Leitura dos números:
 - **Carregar e salvar não dependem do tamanho do histórico** (1,6–3,8 ms de 100 a 10 000
   registros): o estado não carrega registros nem capítulos.

@@ -104,7 +104,7 @@ Referências: `docs/SAVE_SYSTEM.md`, `docs/MEMORY_SYSTEM.md`, `docs/DATA_SCHEMA.
 | 122–139 | Testes e cenários de aceitação | ✅ | `persistence`, `memory`, `persistenceAcceptance`, `centuryAcceptance`, `savesInterface` |
 | 140 | Cem anos (dados simulados marcados) | ✅ | `bench/centuryDataset.ts`, `centuryAcceptance.test.ts` |
 | 141 | Transferência | ✅ | `centuryAcceptance.test.ts` |
-| 142–143 | Benchmarks reais e metas | ✅ | `npm run bench:memory` (Node + fake-indexeddb) |
+| 142–143 | Benchmarks reais e metas | ✅/◐ | `npm run bench:memory` (Node + fake-indexeddb); 100 a 10 000 registros e cem anos medidos; 100 000 registros não concluiu em 40 min (sem números) |
 | 144 | Testes de interface | ✅ | `savesInterface.test.tsx` + auditoria Chromium |
 | 145 | Limites da etapa | ✅ | nada da etapa 6+ implementado |
 | 146 | Documentação | ✅ | este arquivo e os listados acima |
