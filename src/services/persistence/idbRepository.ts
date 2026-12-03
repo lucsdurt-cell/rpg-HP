@@ -118,7 +118,7 @@ export function createIndexedDbRepository(dbName?: string, storage: Storage | nu
         }
         opSeq += 1;
         const operationId = hint.operationId ?? `save:${expected + 1}:${Date.now().toString(36)}:${opSeq}`;
-        const res = await l.campaignDb.saveState(db, campaign, { expectedRevision: expected, operationId, type: hint.type ?? 'save' });
+        const res = await l.campaignDb.saveState(db, campaign, { expectedRevision: expected, operationId, type: hint.type ?? 'save', entries: hint.entries, bodies: hint.bodies });
         revisions.set(campaign.id, res.revision);
         l.tabLock.announce({ type: 'saved', campaignId: campaign.id, revision: res.revision });
         if (hint.periodic !== false) {

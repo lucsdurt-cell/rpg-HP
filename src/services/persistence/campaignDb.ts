@@ -11,7 +11,7 @@ import { checksumOf } from '@/engine/memory/checksum';
 import { indexOf, makeEntry, stripIndex, type EntryInput } from '@/engine/memory/records';
 import { minuteOfDate } from '@/engine/time/calendar';
 import { campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
-import { memoryEntrySchema, type MemoryEntry } from '@/services/validation/memorySchemas';
+import { chapterBodySchema, memoryEntrySchema, type ChapterBody, type MemoryEntry } from '@/services/validation/memorySchemas';
 import type { CampaignMeta, OperationRecord, OperationState } from '@/services/validation/persistenceSchemas';
 import { CAMPAIGN_TABLES, PersistenceError, asPersistenceError, type EntryRow, type WwDatabase } from './db';
 import { newMeta, refreshMeta, versionsOf } from './meta';
@@ -183,6 +183,8 @@ export interface SaveOptions {
   type: string;
   /** Registros extras (decisões/memórias registradas junto com a mudança de estado). */
   entries?: EntryInput[];
+  /** Corpos integrais de capítulos concluídos (etapa 6), na mesma transação. */
+  bodies?: Omit<ChapterBody, 'campaignId'>[];
 }
 
 /**
@@ -193,7 +195,7 @@ export async function saveState(db: WwDatabase, next: CampaignRecord, o: SaveOpt
   const data = campaignSchema.parse(next);
   const iso = nowIso();
   try {
-    return await db.transaction('rw', [db.campaigns, db.states, db.entries, db.changes, db.operations], async () => {
+    return await db.transaction('rw', [db.campaigns, db.states, db.entries, db.bodies, db.changes, db.operations], async () => {
       const meta = await db.campaigns.get(data.id);
       const row = await db.states.get(data.id);
       if (!meta || !row) throw new PersistenceError('not-found', 'A campanha não existe mais no armazenamento local.');
@@ -206,6 +208,7 @@ export async function saveState(db: WwDatabase, next: CampaignRecord, o: SaveOpt
       let seq = (await putEntries(db, data.id, [...delta.entries, ...(o.entries ?? [])], meta.memorySeq, iso)).seq;
       seq = await applyFacts(db, data.id, delta.facts, seq, iso, o.operationId);
       seq = await putChanges(db, data.id, delta.changes, seq);
+      if (o.bodies?.length) await db.bodies.bulkPut(o.bodies.map((b) => chapterBodySchema.parse({ ...b, campaignId: data.id })));
       const revision = row.revision + 1;
       await db.states.put({ campaignId: data.id, revision, savedAt: iso, checksum: checksumOf(data), data });
       const updated: CampaignMeta = { ...refreshMeta(meta, data, iso, sizeOfRecord(data)), revision, memorySeq: seq };

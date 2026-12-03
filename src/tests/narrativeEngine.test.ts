@@ -46,7 +46,7 @@ describe('início da narrativa', () => {
 });
 
 describe('interpretação local', () => {
-  const env = { present: [{ id: 'npc-x', name: 'Tamsin', role: 'colega', temperament: 'cheerful' as const, source: 'generic' as const, available: true }], minuteOfDay: 600, hasLastOutcome: false };
+  const env = { present: [{ id: 'npc-x', name: 'Tamsin', role: 'colega', temperament: 'playful' as const, source: 'generic' as const, available: true }], minuteOfDay: 600, hasLastOutcome: false };
   it('preserva falas literais e reconhece piadas', () => {
     const i = interpretLocal('Conto uma piada para Tamsin: "Por que o caldeirão chorou?"', 'auto', env);
     expect(i.steps[0]?.actionId).toBe('joke');

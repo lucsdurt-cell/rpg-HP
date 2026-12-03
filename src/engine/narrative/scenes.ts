@@ -21,7 +21,9 @@ export interface SceneInput {
   placeId?: string;
   /** Rótulo de local digitado pelo jogador quando não há modelo ("vou até o lago"). */
   customLocation?: string;
-  reason: 'opening' | 'move' | 'next' | 'resume';
+  reason: 'opening' | 'move' | 'next' | 'resume' | 'time-skip';
+  /** Linha de transição (ex.: relatório resumido de um avanço de tempo já confirmado pelo motor). */
+  transition?: string;
 }
 
 /** Lugares disponíveis agora (escola só em período letivo; casa só para quem mora com a família). */
@@ -54,6 +56,7 @@ export function buildScene(input: SceneInput): NarrativeScene {
   const k = `${s.campaignId}:${id}`;
   const blocks: DialogueBlock[] = [];
   const say = (text: string) => blocks.push({ id: `${id}-o${blocks.length}`, speakerKind: 'narrator', speakerId: null, speaker: 'Narrador', text: voice(text, v) });
+  if (input.transition) say(input.transition);
   say(pick(place.openings, `${k}:open`));
   opening?.lines.forEach((l) => say(l));
   if (input.customLocation) say(`O lugar: ${input.customLocation}.`);

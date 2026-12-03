@@ -24,6 +24,7 @@ import { normalizeText } from '@/engine/memory/normalize';
 import { ATTRIBUTE_INFO } from '@/data/creation/options';
 import { ATTRIBUTE_IDS } from '@/types/creationEnums';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
+import type { ChapterBody } from '@/services/validation/memorySchemas';
 import type { TimeAdvanceRequest } from '@/services/validation/timeSchemas';
 import {
   narrativePrefsSchema,
@@ -64,7 +65,7 @@ export interface TurnInput {
 export type TurnFollowUp = { kind: 'advance'; request: Omit<TimeAdvanceRequest, 'operationId'> } | null;
 
 export type TurnResult =
-  | { ok: true; campaign: CampaignRecord; interaction: Interaction; entries: EntryInput[]; bodies: { id: string; text: string }[]; followUp: TurnFollowUp }
+  | { ok: true; campaign: CampaignRecord; interaction: Interaction; entries: EntryInput[]; followUp: TurnFollowUp }
   | { ok: false; code: string; message: string };
 
 const ACTIVITY_FOR: Record<string, { activityId: string; category: 'training' | 'personal' | 'study' | 'social' | 'travel' }> = {
@@ -159,7 +160,7 @@ function findByName<T extends { id: string; name: string }>(list: T[], text: str
 }
 
 /** Destino de "ir embora": casa (se mora com a família), sala comunal no período letivo ou a rua. */
-function leaveDestination(s: NarrativeSubject, currentPlace: string): string {
+export function leaveDestination(s: NarrativeSubject, currentPlace: string): string {
   if (s.inSchoolTerm && currentPlace !== 'common-room') return 'common-room';
   if (s.livesWithFamily && !currentPlace.startsWith('home')) return 'home-living';
   return currentPlace === 'street' ? 'home-living' : 'street';
@@ -209,7 +210,6 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
   let c: CampaignRecord = campaign;
   let st: NarrativeState = st0;
   const entries: EntryInput[] = [];
-  const bodies: { id: string; text: string }[] = [];
   const outcomes: StepOutcome[] = [];
   let followUp: TurnFollowUp = null;
   let newScene: { placeId?: string; custom?: string } | null = null;
@@ -438,8 +438,7 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
   if (newScene) st = openScene(st, { ...narrativeSubject({ ...c, state: { ...c.state, narrative: st } }) }, { reason: 'move', stateRevision: input.stateRevision + 1, placeId: newScene.placeId, customLocation: newScene.custom });
   st = rememberProcessed(st, input.id);
   if (st.processed.length > NarrativeWindows.processed) st = { ...st, processed: st.processed.slice(-NarrativeWindows.processed) };
-  void bodies;
-  return { ok: true, campaign: { ...c, updatedAt: new Date().toISOString(), state: { ...c.state, narrative: st } }, interaction, entries, bodies, followUp };
+  return { ok: true, campaign: { ...c, updatedAt: new Date().toISOString(), state: { ...c.state, narrative: st } }, interaction, entries, followUp };
 }
 
 /** Começa a narrativa (primeira cena) numa campanha que ainda não tem estado narrativo. */
@@ -457,10 +456,45 @@ export function nextScene(campaign: CampaignRecord, stateRevision: number, place
 }
 
 /** Conclui o capítulo (nunca com decisão pendente) → memória + corpo integral. */
-export function finishChapter(campaign: CampaignRecord): { ok: true; campaign: CampaignRecord; entries: EntryInput[]; bodies: { id: string; text: string }[] } | { ok: false; message: string } {
+export function finishChapter(campaign: CampaignRecord): { ok: true; campaign: CampaignRecord; entries: EntryInput[]; bodies: Omit<ChapterBody, 'campaignId'>[] } | { ok: false; message: string } {
   const st = campaign.state.narrative;
   if (!st) return { ok: false, message: 'A narrativa ainda não começou.' };
   const r = completeChapter(st, campaign.state.time.clock.now, campaign.protagonistId);
   if ('error' in r) return { ok: false, message: r.error };
-  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: r.state } }, entries: [r.entry], bodies: [{ id: r.body.id, text: r.body.text }] };
+  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: r.state } }, entries: [r.entry], bodies: [r.body] };
+}
+
+/**
+ * Regenera SÓ o texto da última interação (§89): o resultado, os sorteios, o tempo e a memória
+ * ficam idênticos. A variação vem do contador de regenerações.
+ */
+export function regenerateNarration(campaign: CampaignRecord, interactionId: string): { ok: true; campaign: CampaignRecord } | { ok: false; message: string } {
+  const st = campaign.state.narrative;
+  const sc = st?.scene;
+  const it = sc?.interactions.at(-1);
+  if (!st || !sc || !it || it.id !== interactionId) return { ok: false, message: 'Só a descrição da última ação da cena atual pode ser regenerada.' };
+  const subject = narrativeSubject(campaign);
+  const regeneration = (it.narration?.regenerations ?? 0) + 1;
+  if (regeneration > NarrativeWindows.maxRegenerations) return { ok: false, message: 'Limite de regenerações desta descrição atingido.' };
+  const detailFor = (i: number) => pick(placeDetails(sc.placeId).length ? placeDetails(sc.placeId) : ['nada fora do comum.'], `${it.id}:d${i}`);
+  const narration = narrateLocal({ interaction: it, scene: sc, voice: { ...subject.voice, perspective: st.prefs.perspective }, prefs: st.prefs, protagonistId: subject.protagonistId, regeneration, detailFor });
+  const next: Interaction = { ...it, narration };
+  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: { ...st, scene: appendInteraction(sc, next) } } } };
+}
+
+/** Depois de um avanço do tempo CONFIRMADO pelo motor temporal: nova cena com transição honesta. */
+export function sceneAfterAdvance(campaign: CampaignRecord, stateRevision: number, summary: string): CampaignRecord {
+  const st = campaign.state.narrative;
+  if (!st?.scene) return campaign;
+  const subject = narrativeSubject(campaign);
+  const next = openScene(st, subject, { reason: 'time-skip', stateRevision, placeId: leaveDestination(subject, ''), transition: clip(`O tempo passou. ${summary}`, 600) });
+  return { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: next } };
+}
+
+/** "Outras opções" (§90): novas sugestões; nada acontece no mundo e o tempo não passa. */
+export function otherOptions(campaign: CampaignRecord): { ok: true; campaign: CampaignRecord } | { ok: false; message: string } {
+  const st = campaign.state.narrative;
+  if (!st?.scene) return { ok: false, message: 'A narrativa ainda não começou.' };
+  const next = regenerateChoices(st, narrativeSubject(campaign).scenarioId);
+  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: next } } };
 }

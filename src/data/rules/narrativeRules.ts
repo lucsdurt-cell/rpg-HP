@@ -62,7 +62,7 @@ export const ChoiceCountRules: Record<Exclude<NarrativePrefs['choiceMode'], 'cus
 export const ActionTiming = { minimumMinutes: 5, speech: 5, conversation: 15, observe: 10, wait: 15, defaultStudy: 120, defaultRest: 60, maxCustomMinutes: 16 * 60 } as const;
 
 /** Janelas do estado narrativo (o restante vai para a memória). */
-export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 400 } as const;
+export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 400, maxRegenerations: 20 } as const;
 
 /** Limites de respostas de IA (§106). */
 export const AiResponseLimits = { maxChars: 24_000, maxDepth: 6, maxBlocks: 40, maxChoices: 16, maxRepairAttempts: 1 } as const;

@@ -58,11 +58,11 @@ export function startNarrative(c: CampaignRecord, stateRevision: number): Narrat
 export function openScene(
   state: NarrativeState,
   subject: NarrativeSubject,
-  o: Pick<SceneInput, 'reason' | 'stateRevision' | 'placeId' | 'customLocation'>,
+  o: Pick<SceneInput, 'reason' | 'stateRevision' | 'placeId' | 'customLocation' | 'transition'>,
 ): NarrativeState {
   let st = closeScene(state, subject.now);
   const number = st.counters.scene + 1;
-  const draft = buildScene({ subject, prefs: st.prefs, chapterId: st.chapter?.id ?? `chp-${st.counters.chapter + 1}`, number, stateRevision: o.stateRevision, placeId: o.placeId, customLocation: o.customLocation, reason: o.reason });
+  const draft = buildScene({ subject, prefs: st.prefs, chapterId: st.chapter?.id ?? `chp-${st.counters.chapter + 1}`, number, stateRevision: o.stateRevision, placeId: o.placeId, customLocation: o.customLocation, reason: o.reason, transition: o.transition });
   if (!st.chapter) {
     const ch = newChapter(st, subject.now, draft.title);
     st = { ...st, chapter: ch, counters: { ...st.counters, chapter: ch.number }, arcs: st.arcs };
