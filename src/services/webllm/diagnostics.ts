@@ -109,3 +109,31 @@ export async function probeModelAccess(modelId: string, deps: ProbeDeps = {}): P
     stop();
   }
 }
+
+export interface ViewerEnvironment {
+  /** Página aberta dentro da visualização do Claude, cuja CSP bloqueia o download de modelos. */
+  restricted: boolean;
+  reason: string | null;
+}
+
+/**
+ * Detecta a visualização do Claude (artifact). A política de segurança desse ambiente pertence ao
+ * Claude, não ao RPG, e não deve ser contornada: o download só funciona na versão independente.
+ * Detecção pelo endereço e pelo build do artifact (rotas em memória); a sondagem de acesso
+ * continua sendo a prova final.
+ */
+export function detectViewerEnvironment(
+  hostname: string = typeof location !== 'undefined' ? location.hostname : '',
+  routerMode: string | undefined = import.meta.env.VITE_ROUTER,
+): ViewerEnvironment {
+  const h = hostname.toLowerCase();
+  const claudeHost = h === 'claude.ai' || h.endsWith('.claude.ai') || h.endsWith('.claudeusercontent.com') || h.endsWith('.claude.site');
+  if (!claudeHost && routerMode !== 'memory') return { restricted: false, reason: null };
+  return {
+    restricted: true,
+    reason:
+      'Você está na visualização do Claude. A política de segurança desse ambiente (definida pelo Claude, não pelo RPG) bloqueia huggingface.co e raw.githubusercontent.com, então o download de modelos não funciona aqui. ' +
+      'Abra a versão independente do RPG: rodando no seu computador (npm run dev, ou INICIAR-RPG.bat no Windows) ou publicada no GitHub Pages. ' +
+      'Para levar sua campanha, use Salvamentos → Exportar aqui e Importar salvamento lá.',
+  };
+}

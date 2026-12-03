@@ -1,6 +1,6 @@
 export const APP_NAME = 'Wizarding World RPG';
 export const APP_SUBTITLE = 'Simulador de vida bruxa';
-export const APP_VERSION = '0.7.1-alpha.3';
+export const APP_VERSION = '0.7.1-alpha.4';
 export const CURRENT_STAGE = 6;
 export const TOTAL_STAGES = 20;
 export const CURRENT_STAGE_TITLE = 'Mestre narrativo, capítulos e liberdade de ação';

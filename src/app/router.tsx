@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import { routerBasename } from './basePath';
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router-dom';
 import { GameLayout } from '@/components/layout/GameLayout';
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary';
@@ -79,4 +80,5 @@ export const routes: RouteObject[] = [
  * onde a URL não pode carregar caminhos): rotas em memória, iniciando no menu.
  */
 export const createAppRouter = () =>
-  import.meta.env.VITE_ROUTER === 'memory' ? createMemoryRouter(routes) : createBrowserRouter(routes);
+  import.meta.env.VITE_ROUTER === 'memory' ? createMemoryRouter(routes) : createBrowserRouter(routes, { basename: routerBasename(import.meta.env.BASE_URL) });
+

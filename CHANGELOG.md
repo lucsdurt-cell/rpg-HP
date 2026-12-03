@@ -2,7 +2,28 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.7.1-alpha.3] — 2026-12-03 — Etapa 07.1: correção do download de modelos WebLLM
+## [0.7.1-alpha.4] — 2026-12-03 — Etapa 07.1: versão independente (fora do Claude)
+
+A política de segurança que bloqueia o download é da visualização do Claude, não do RPG (que não
+define CSP). Sem mudança no formato das campanhas, da configuração ou do cache.
+
+### Adicionado
+- Aviso "Download de modelos só na versão independente" no gerenciador de modelos quando o jogo está
+  na visualização do Claude (detectada pelo endereço e pelo build do artifact), sem contornar a CSP.
+- `INICIAR-RPG.bat` (Windows: instala na primeira vez e abre http://localhost:5173) e `npm run local`.
+- GitHub Pages: `npm run build:pages` (`/rpg-HP/`), `404.html` para endereços diretos, `.nojekyll`
+  e workflow `.github/workflows/pages.yml` (manual ou em push na `main`).
+- Roteador com `basename` vindo do `--base` do Vite; workers e assets conferidos sob `/rpg-HP/`.
+- Exportação na visualização do Claude pela capacidade oficial `downloads` (arquivo `.json`, com
+  confirmação); na versão independente continua o download comum.
+- `docs/EXECUTAR_FORA_DO_CLAUDE.md`: Windows + Chrome, GitHub Pages, origens necessárias e como
+  levar campanhas entre os dois ambientes.
+
+### Corrigido
+- O teste do menu principal esperava a versão antiga depois da subida para 0.7.1-alpha.3 (a versão
+  alpha.3 foi enviada com esse teste falhando).
+
+ — 2026-12-03 — Etapa 07.1: correção do download de modelos WebLLM
 
 Causa do "Download indisponível": a política de segurança (CSP `connect-src`) do artifact do
 claude.ai bloqueia huggingface.co e raw.githubusercontent.com. Sem mudança no formato das

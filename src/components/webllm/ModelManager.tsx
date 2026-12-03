@@ -9,7 +9,7 @@ import { assessModel, formatBytes, VERDICT_LABEL, type CompatReport } from '@/en
 import { useWebLlmEngine } from '@/hooks/useWebLlmEngine';
 import { deleteCachedModel, isModelCached, sumManifestBytes } from '@/services/webllm/cache';
 import { detectCompatibility } from '@/services/webllm/compat';
-import { probeModelAccess, type AccessReport } from '@/services/webllm/diagnostics';
+import { detectViewerEnvironment, probeModelAccess, type AccessReport } from '@/services/webllm/diagnostics';
 import { getEngineClient } from '@/services/webllm/engineClient';
 
 const TONE = { likely: 'success', uncertain: 'warning', unlikely: 'danger' } as const;
@@ -172,6 +172,8 @@ export function ModelManager({ compat: given, onLoaded }: { compat?: CompatRepor
     );
   };
 
+  const viewer = detectViewerEnvironment();
+
   return (
     <Card>
       <h2 className="mb-1 font-display text-sm uppercase tracking-[0.18em] text-accent">Modelos</h2>
@@ -179,6 +181,13 @@ export function ModelManager({ compat: given, onLoaded }: { compat?: CompatRepor
         Os pesos vêm do Hugging Face e a biblioteca WebGPU do GitHub, pelas APIs oficiais do WebLLM, e ficam no cache do navegador (separados das campanhas).
         Nada é baixado sem você confirmar. Um modelo por vez fica na memória.
       </p>
+
+      {viewer.restricted && (
+        <div role="note" aria-label="Download indisponível neste ambiente" className="mb-3 rounded-md border border-line-control p-3">
+          <p className="text-sm font-semibold text-warning">Download de modelos só na versão independente</p>
+          <p className="mt-1 text-sm text-ink-secondary">{viewer.reason}</p>
+        </div>
+      )}
 
       <EngineStatusBar />
 

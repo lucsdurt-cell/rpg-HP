@@ -1,5 +1,23 @@
 # Testes
 
+## Etapa 7.1 (versão independente) — execução de 03/12/2026 (v0.7.1-alpha.4)
+
+- `npm run lint`: 0 erros, 0 avisos. `npm run test`: **634 testes passando em 44 arquivos**. Novo:
+  `standalone` (4: caminho-base das rotas, detecção da visualização do Claude, ausência de falso
+  alarme, entrega de arquivo pela capacidade `downloads`). Corrigido o teste do menu, que falhava
+  desde a subida para 0.7.1-alpha.3 (o registro da alpha.3 abaixo foi feito antes dessa subida).
+- `npm run build`, `npm run build:pages` e `npm run build:artifact`: concluídos.
+- Build do Pages servido em `/rpg-HP/` (Chromium): menu, navegação para Configurações, endereço
+  direto `/rpg-HP/laboratorio/webllm`, nenhuma resposta ≥ 400, nenhum erro no console, worker em
+  `/rpg-HP/assets/webllm.worker-*.js`; o WebLLM pediu a biblioteca `.wasm` oficial (respostas
+  simuladas). Aviso de ambiente restrito ausente fora do Claude.
+- Build do artifact no visualizador do Claude: o aviso "Download de modelos só na versão
+  independente" aparece no gerenciador de modelos.
+- Contraste: o aviso novo usa só tokens (`text-warning`, `text-ink-secondary`, `border-line-control`);
+  a auditoria automática roda em localhost, onde o aviso não aparece, então não o mediu.
+- Não executado: download real, inferência, salvar arquivo pela capacidade `downloads` no Claude
+  real e publicação no Pages (depende de ativar o Pages no repositório).
+
 ## Etapa 7.1 (correção do download) — execução de 03/12/2026 (v0.7.1-alpha.3)
 
 - `npm run lint`: 0 erros, 0 avisos. `npm run build`: concluído.

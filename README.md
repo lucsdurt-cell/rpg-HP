@@ -28,6 +28,8 @@ Abra o endereço exibido (normalmente http://localhost:5173).
 | Comando | Descrição |
 |---|---|
 | `npm run dev` | servidor de desenvolvimento |
+| `npm run local` | servidor de desenvolvimento abrindo o navegador (usado pelo `INICIAR-RPG.bat`) |
+| `npm run build:pages` | build para o GitHub Pages (`/rpg-HP/`, com `404.html`) |
 | `npm run build` | verificação de tipos + build de produção em `dist/` |
 | `npm run preview` | serve o build de produção |
 | `npm run test` | testes unitários e de componentes (Vitest) |
@@ -95,6 +97,11 @@ Abra o endereço exibido (normalmente http://localhost:5173).
    não precisa de internet; a IA externa é opcional e usa o proxy de `server/` (ver `server/README.md`).
 
 ## Narrador com IA local (WebLLM, etapa 7.1)
+
+> **Fora do Claude:** o download de modelos não funciona na visualização do Claude (a política de
+> segurança de lá bloqueia o Hugging Face). Instruções para Windows/Chrome e GitHub Pages em
+> [`docs/EXECUTAR_FORA_DO_CLAUDE.md`](docs/EXECUTAR_FORA_DO_CLAUDE.md). No Windows, basta dar dois
+> cliques em `INICIAR-RPG.bat`.
 
 O mestre pode usar um modelo de linguagem rodando **no seu navegador** (WebGPU), sem chave e sem
 custo. Nada é baixado sem confirmação.

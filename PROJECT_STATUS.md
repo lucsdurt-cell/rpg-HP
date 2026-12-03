@@ -1,6 +1,6 @@
 # Estado do projeto
 
-- **Versão:** 0.7.1-alpha.3 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento
+- **Versão:** 0.7.1-alpha.4 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento
 - **Próxima etapa:** 07 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
 - Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
@@ -312,6 +312,14 @@ Pendente:
   e raw.githubusercontent.com (causa real do "Download indisponível"). Usar `npm run dev` local.
 - Download e inferência reais ainda não testados (sem GPU e Hugging Face bloqueado no contêiner):
   roteiro em `docs/ETAPA_07_1.md` → "Testes a fazer no computador do usuário".
+
+### Versão independente (v0.7.1-alpha.4)
+A CSP que bloqueia o download é da visualização do Claude; o RPG não define CSP. Preparados: execução
+local no Windows (`INICIAR-RPG.bat`, `npm run local`), GitHub Pages (`npm run build:pages`, `404.html`,
+workflow manual), aviso de ambiente restrito no gerenciador de modelos e exportação pela capacidade
+`downloads` na visualização do Claude. Instruções: `docs/EXECUTAR_FORA_DO_CLAUDE.md`. Pendente:
+ativar o Pages (Settings → Pages → GitHub Actions) e rodar o workflow; testes reais de download e
+inferência no computador do usuário.
 
 ### Correção do download (v0.7.1-alpha.3)
 Sondagem dos arquivos oficiais antes do download, causa precisa (CSP, 403, 404, rede/CORS, falha no

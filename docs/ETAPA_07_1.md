@@ -51,7 +51,10 @@ versão (0.2.89) e os arquivos oficiais estão corretos. Detalhes e fluxo em
 
 ### Testes a fazer no computador do usuário
 
-1. `npm install` e `npm run dev`; abrir `http://localhost:5173` no Chrome ou Edge atualizado.
+Como abrir o RPG fora do Claude (Windows/Chrome e GitHub Pages): [`EXECUTAR_FORA_DO_CLAUDE.md`](EXECUTAR_FORA_DO_CLAUDE.md).
+
+
+1. Dois cliques em `INICIAR-RPG.bat` (ou `npm install` e `npm run local`); abrir `http://localhost:5173` no Chrome ou Edge atualizado.
 2. Configurações → provedor WebLLM → "Gerenciar modelos" → no Qwen3 4B, "Testar acesso e tamanho".
    Esperado: ✓ nos três arquivos e cerca de 2,3 GB.
 3. (Recomendado antes do 4B) Qwen3 0,6B: "Baixar e carregar…" → confirmar. Acompanhar a barra de
