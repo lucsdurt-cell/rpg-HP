@@ -282,3 +282,12 @@ escolhas, banco de lore, NPCs autônomos, economia, combate, IA.
   navegador, não é armadilha de foco).
 - Verificação com leitores de tela reais, Firefox e Safari ainda não foi feita.
 - O projeto não está sob controle de versão Git neste ambiente.
+
+## Etapa 7 (em andamento, pausada a pedido do usuário)
+
+- Último bloco concluído: 7A (esquemas `services/validation/loreSchemas.ts`, tipos `types/lore.ts`,
+  construtores `data/lore/build.ts`, fontes `data/lore/sources.ts`).
+- Em andamento: 7B — personagens em `data/lore/characters/` (students, staff, adults, others).
+  Arquivos ainda não ligados ao app nem testados (só verificação de tipos).
+- Pendente: 7C–7I (geografia, história, famílias, magia, integração narrativa, enciclopédia, testes, docs).
+- Próximo passo exato: criar `data/lore/characters/index.ts` + motor `engine/lore/*` e o teste de validação da biblioteca.
