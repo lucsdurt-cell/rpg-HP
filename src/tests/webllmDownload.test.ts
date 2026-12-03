@@ -79,6 +79,8 @@ describe('diagnóstico de acesso', () => {
     const abort = Object.assign(new Error("Failed to execute 'mapAsync' on 'GPUBuffer': Buffer was unmapped before mapping was resolved."), { name: 'AbortError' });
     expect(describeEngineError(abort)).toMatchObject({ deviceLost: true });
     expect(describeEngineError(abort).message).toMatch(/memória de vídeo/);
+    const notLoaded = Object.assign(new Error('Model not loaded before trying to complete ChatCompletionRequest.'), { name: 'ModelNotLoadedError' });
+    expect(describeEngineError(notLoaded)).toMatchObject({ deviceLost: true });
   });
 });
 

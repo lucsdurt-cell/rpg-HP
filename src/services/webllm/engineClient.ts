@@ -63,6 +63,14 @@ export function describeEngineError(e: unknown): { message: string; deviceLost: 
   const deviceLost = /DeviceLost|device (was )?lost/i.test(`${name} ${raw}`);
   // mapAsync abortado: o buffer foi destruído antes da leitura, o que acontece quando o dispositivo
   // WebGPU é perdido (memória de vídeo insuficiente ou o driver reiniciou a placa, por exemplo o TDR do Windows).
+  // O WebLLM descarrega o modelo sozinho quando perde a placa de vídeo; a próxima chamada recebe
+  // ModelNotLoadedError. Tratado como perda do dispositivo: o cliente volta a "nenhum modelo".
+  if (/ModelNotLoaded|Model not loaded/i.test(`${name} ${raw}`))
+    return {
+      deviceLost: true,
+      message:
+        'O modelo saiu da memória sem o jogo pedir: a biblioteca WebLLM o descarrega quando perde a placa de vídeo (falta de memória de vídeo ou driver reiniciado). Os arquivos continuam no cache; carregue de novo ou use um modelo menor (Qwen3 1,7B ou 0,6B).',
+    };
   if (/mapAsync|unmapped before mapping/i.test(raw))
     return {
       deviceLost: true,
