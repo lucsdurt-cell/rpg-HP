@@ -13,7 +13,7 @@ export const ROADMAP: readonly RoadmapStage[] = [
   { stage: 3, title: 'Atributos, ranks e progressão gradual', status: 'done' },
   { stage: 4, title: 'Calendário, passagem do tempo e rotinas permanentes', status: 'done' },
   { stage: 5, title: 'Salvamento, memória persistente e histórico', status: 'done' },
-  { stage: 6, title: 'Mestre de RPG, capítulos e escolhas personalizadas', status: 'planned' },
+  { stage: 6, title: 'Mestre de RPG, capítulos e escolhas personalizadas', status: 'done' },
   { stage: 7, title: 'Lore, personagens canônicos e personalidades', status: 'planned' },
   { stage: 8, title: 'Linha do tempo, efeito borboleta e consequências', status: 'planned' },
   { stage: 9, title: 'Autonomia dos NPCs, amizades e relacionamentos', status: 'planned' },

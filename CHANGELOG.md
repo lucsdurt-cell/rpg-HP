@@ -2,6 +2,45 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.6.0] — 2026-12-03 — Etapa 06: mestre narrativo, capítulos e liberdade de ação
+
+Regras narrativas `NARRATIVE_RULES_VERSION` 0.6.0, estado narrativo `NARRATIVE_SCHEMA_VERSION` 1,
+instruções do mestre 0.6.0-1. Campanha continua `schemaVersion` 3 (campo `state.narrative` opcional:
+saves antigos abrem sem migração). Regras de progressão, tempo e memória inalteradas.
+
+### Adicionado
+- História jogável na campanha real: começar a história, cena com local, data, presentes e
+  situação; narração, falas de NPC, falas do protagonista e avisos do mestre distinguidos; relatório
+  mecânico recolhível; regenerar descrição (resultado intacto); outras opções; próxima cena;
+  concluir capítulo (texto integral nas Memórias).
+- Escolhas variadas (6–12 por preferência, uma por abordagem, passiva garantida, humor e opções
+  incomuns, limitações de etapas futuras, riscos só quando conhecidos).
+- Ação livre com modos automático, ação, fala e pedido ao mestre; rascunho preservado por campanha.
+- Interpretação local: falas literais, ações compostas e condicionais, resultado declarado como
+  objetivo, declarações impossíveis, ambiguidade com pergunta, improviso.
+- Catálogo de ~50 ações; validação (presença, ocupação, decisão obrigatória, exaustão); testes de
+  capacidade pelo novo comando de motor `narrative-resolve` com resultados graduais.
+- Reações de NPCs por temperamento, recusas, consequências proporcionais; decisões, promessas,
+  notas e consequências futuras registradas na memória na mesma transação do estado.
+- Tempo pelo motor temporal (`occupyWith`), pausar/retomar rotinas e projetos, avanços longos pelo
+  avanço real com cena de transição.
+- Preferências narrativas por campanha em Configurações; seção do provedor (narrador local padrão;
+  IA externa opcional via proxy, sem chaves no navegador, limite por sessão, uso informado).
+- Camada de IA: pacote de contexto com dados não confiáveis separados, instruções versionadas,
+  esquemas com limites, validador de consistência e fallback local; proxy opcional em `server/`.
+- Documentos: NARRATIVE_SYSTEM, CHOICE_SYSTEM, ACTION_RESOLUTION, AI_INTEGRATION,
+  NARRATIVE_PROMPTS, NARRATIVE_CONSISTENCY; BALANCING §12.
+- 52 testes novos (motor, loja com IndexedDB, interface, IA simulada, aceitação e 200 turnos).
+
+### Alterado
+- Promessas: decisões registradas também valem como evidência de cumprimento.
+- "Inteligência artificial" saiu da lista "Em breve" das Configurações; módulo História disponível.
+- `.gitignore` ignora `.env`; ESLint ignora `server/`.
+
+### Não feito / limitações
+- Integração com modelo real não executada (sem credenciais); sem streaming de texto.
+- Arcos novos, eventos dramáticos e iniciativas espontâneas de NPCs: etapas 8 e 9.
+
 ## [0.5.0] — 2026-12-03 — Etapa 05: salvamento, memória persistente e histórico completo
 
 Banco IndexedDB `DB_SCHEMA_VERSION` 1, memória `MEMORY_SCHEMA_VERSION` 1, regras de memória

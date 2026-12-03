@@ -1,5 +1,33 @@
 # Testes
 
+## Etapa 6 — execução de 03/12/2026 (v0.6.0)
+
+Resultados reais sobre o código final:
+
+- `tsc -b`: sem erros.
+- `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **573 testes passando em 39 arquivos** (521 da etapa 5 + 52 novos). Testes
+  anteriores alterados de propósito: versão/etapa do menu principal (0.6.0, 06/20); "Inteligência
+  artificial" saiu da lista "Em breve" das Configurações; o fluxo de criação procura o link "Ver
+  ficha de personagem" na nova tela inicial da História.
+
+| Arquivo | Testes | Cobre |
+|---|---:|---|
+| narrativeEngine | 16 | primeira cena válida e determinística, saves antigos sem narrativa, falas literais, compostas, resultado declarado, pedido ao mestre, escolha com tempo pelo motor, reenvio recusado, determinismo, impossível, feitiço como tentativa, avanço como pedido ao motor temporal, promessa na memória, próxima cena e capítulo com corpo |
+| narrativeStore | 5 | IndexedDB: começar uma vez e recarregar mantendo a cena, promessa gravada junto com o estado sem duplicar no reenvio, avanço de tempo real + cena de transição, regenerar sem mudar resultado/relógio, capítulo com registro e corpo integral |
+| narrativeInterface | 3 | História pela interface (começar, escolher, fala literal, regenerar, concluir capítulo), rascunho preservado ao recarregar, preferências na campanha e provedor recusando chave |
+| narrativeAi | 8 | endereço com chave/credenciais/http externo recusado, configuração adulterada volta ao local, limites de JSON, pacote sem segredos e com dados não confiáveis separados, validador (fala inventada, NPC ausente, números, injeção), texto aceito muda só a narração, falha → `safe-local`, proxy (sucesso, HTTP, JSON inválido, tempo esgotado), loja com IA fora do ar |
+| narrativeAcceptance | 19 | 12 cenários iniciais (6–12 escolhas, ≥ 5 abordagens, passiva, sem repetição), ações bobas/absurdas sem punição, condicional, ocupado, estudo de 2 h = 120 min, pausar rotina, revisão antiga, serialização, 200 turnos |
+| savesInterface (+1) | 1 | promessa criada pelo formulário e cumprida só com decisão como evidência |
+
+- Desempenho medido (Node, jsdom): 200 turnos seguidos dentro do limite de 20 s do teste, com
+  janelas limitadas (≤ 40 interações na cena, ≤ 300 ids processados, ≤ 400 linhas de capítulo).
+- `npm run build`: concluído; chunk principal 345 kB (113 kB gzip). O motor narrativo fica em chunk
+  sob demanda (`turn` 92 kB / 31 kB gzip) e a página História em 31 kB / 10 kB.
+- **Não testado:** chamada real a um modelo de IA (sem credenciais); o proxy `server/` só teve a
+  sintaxe verificada (`node --check`). Navegadores além do Chromium.
+- `npm run audit:contrast`: ver resultado abaixo.
+
 ## Etapa 5 — execução de 03/12/2026 (v0.5.0)
 
 Resultados reais sobre o código final:

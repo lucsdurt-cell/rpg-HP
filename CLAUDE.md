@@ -103,6 +103,24 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   manuais. Mudança de formato = migração com backup e registro. Parâmetros em
   `data/rules/memoryRules.ts` (versionar). Detalhes: `docs/SAVE_SYSTEM.md`, `docs/MEMORY_SYSTEM.md`,
   `docs/DATA_SCHEMA.md`, `docs/CONTEXT_RETRIEVAL.md`.
+- **Mestre narrativo (etapa 6):** a narrativa nunca decide resultados: toda ação passa por
+  `runTurn` (`engine/narrative/turn.ts`) e só pela loja (`useCampaignStore.narrate`). Testes de
+  capacidade só pelo comando `narrative-resolve` (fluxo `narrative`, nunca o `mechanical`); tempo só
+  por `occupyWith`/`time-block` ou `advanceTime`; memória só por `executeMemoryCommand`. Estado em
+  `state.narrative` (opcional, `NARRATIVE_SCHEMA_VERSION` próprio); recarregar nunca cria cena.
+  Cada ação tem id único = `operationId` (reenvio não duplica). Intenção ≠ tentativa ≠ resultado:
+  resultados declarados pelo jogador viram objetivo. Falas do jogador são preservadas literalmente.
+  O protagonista nunca é controlado pelo mestre. Escolhas: 6–12, abordagens diferentes, sempre uma
+  passiva, humor permitido, nunca rotuladas como estúpidas. Mecânicas futuras são narradas como
+  tentativa com a etapa indicada. Consequências proporcionais (sem punir bobagens nem premiar
+  imprudência). Capítulos não terminam com decisão pendente. A IA é opcional: só reescreve o TEXTO
+  de um turno confirmado, passa por limites + Zod + `checkNarration` e cai no narrador local em
+  qualquer falha. Chaves de API só no proxy (`server/`, variáveis de ambiente), nunca no navegador
+  nem em `VITE_*`. Instruções do mestre versionadas em `data/narrative/masterInstructions.ts`
+  (atualizar `docs/NARRATIVE_PROMPTS.md`). Textos narrativos em `data/narrative/*`, neutros em
+  gênero quando o NPC é genérico. Parâmetros em `data/rules/narrativeRules.ts` (versionar e atualizar
+  `docs/BALANCING.md` §12). Integração com modelo real só é "concluída" depois de testada com
+  credenciais. Detalhes: `docs/NARRATIVE_SYSTEM.md` e afins.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;

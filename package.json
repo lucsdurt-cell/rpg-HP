@@ -1,7 +1,7 @@
 {
   "name": "wizarding-world-rpg",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Wizarding World RPG — simulador de vida bruxa (projeto de fã, sem fins comerciais).",
   "scripts": {

@@ -1,9 +1,48 @@
 # Estado do projeto
 
-- **Versão:** 0.5.0 — etapa 05/20 concluída (Salvamento, memória persistente e histórico completo)
-- **Próxima etapa:** 06 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
-- Requisitos da etapa 5: `docs/ETAPA_05.md`; salvamento: `docs/SAVE_SYSTEM.md`; memória:
-  `docs/MEMORY_SYSTEM.md`; formatos: `docs/DATA_SCHEMA.md`; contexto: `docs/CONTEXT_RETRIEVAL.md`
+- **Versão:** 0.6.0 — etapa 06/20 concluída (Mestre narrativo, capítulos e liberdade de ação)
+- **Próxima etapa:** 07 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
+- Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
+  `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
+  `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`
+- Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho da etapa no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 6 (concluída)
+
+### Implementado
+- **6A Estado e cenas:** `state.narrative` opcional e versionado; cenas com local, data, presentes,
+  situação e aberturas por cenário inicial; capítulos com corpo integral levado às Memórias; arco
+  inicial; recarregar nunca cria cena.
+- **6B Escolhas:** 6–12 por preferência, abordagens diferentes, passiva garantida, humor e opções
+  incomuns, limitações de etapas futuras, "outras opções".
+- **6C Ações:** interpretação local (falas literais, compostas, condicionais, resultado declarado,
+  impossíveis, ambíguas, improviso), catálogo de ~50 ações, validação, testes de capacidade pelo
+  comando `narrative-resolve` com resultados graduais.
+- **6D Reações e consequências:** NPCs por temperamento, recusas, consequências proporcionais,
+  decisões/promessas/notas/consequências futuras na memória (mesma transação).
+- **6E/6F IA:** contexto com dados não confiáveis separados, instruções versionadas, esquemas com
+  limites, validador de consistência e fallback local; proxy opcional (`server/`) sem chaves no
+  navegador; configuração e uso em Configurações.
+- **6G Tempo:** ações gastam tempo pelo motor temporal; rotinas/projetos pausados pelo comando
+  oficial; avanços longos pelo avanço real com cena de transição; idempotência por id de ação.
+- **6H Interface:** História jogável, ação livre com modos e rascunho, relatório recolhível,
+  regenerar, concluir capítulo; preferências da narrativa por campanha.
+- **6I:** 52 testes novos, documentação, versão 0.6.0.
+
+### Limitações e problemas conhecidos
+- A IA externa **nunca foi executada contra um modelo real** (sem credenciais); está testada só com
+  respostas simuladas. Sem streaming; o cancelamento é por tempo máximo.
+- O narrador local tem vocabulário limitado e lugares genéricos; personagens canônicos e lore
+  completa são da etapa 7.
+- Arcos novos, eventos dramáticos e iniciativas espontâneas de NPCs: etapas 8 e 9. Decisões
+  pendentes de cena existem no formato, mas o motor ainda não as cria sozinho.
+- O módulo "Conquistas" continua planejado (marcado para a etapa 6 no mapa antigo, fora do escopo
+  da especificação desta etapa).
+- Testado em Chromium (Playwright) e jsdom; Firefox, Safari e leitores de tela reais não verificados.
+
+### Ponto de retomada
+Etapa 6 concluída e com commits locais no ramo `claude/project-thread-qqlrud` (push/PR aguardam
+confirmação do usuário). A etapa 7 só começa com autorização explícita.
 
 ## Etapa 5 (concluída)
 
@@ -44,7 +83,6 @@ testes `persistence`, `persistenceAcceptance`, `memory`, `centuryAcceptance`, `s
   celular.
 - Testado só em Chromium (Playwright) e jsdom. Firefox, Safari, leitores de tela reais e
   aparelhos físicos não verificados.
-- Projeto não está em Git; existe apenas neste contêiner.
 
 ### Ponto de retomada
 Etapa 5 concluída; não há trabalho interrompido. A etapa 6 só começa com autorização explícita.
@@ -86,7 +124,6 @@ testes `src/tests/time*.test.ts(x)`.
   motor. Não há comando para apagar métodos nem para pausar uma sequência inteira de uma vez.
 - Salvamento continuava só no `localStorage` (resolvido na etapa 5).
 - Chunk principal: 315,46 kB (103,47 kB gzip); páginas e motor pesado do tempo sob demanda.
-- Projeto não está em Git; existe apenas neste contêiner.
 - Testado só em Chromium (360–1440 px). Firefox, Safari, leitores de tela reais e aparelhos
   fracos físicos não verificados; os tempos do benchmark são de um servidor Xeon, não de celular.
 
@@ -138,7 +175,6 @@ Etapa 4 concluída (a etapa 5 foi autorizada e concluída depois).
 - Requisitos qualitativos S+ dependem de evidências que só sistemas futuros registrarão.
 - Chunk principal subiu de 420 kB para 460 kB (147 kB gzip): a barra superior calcula rank e
   recursos com o núcleo do motor; comandos, laboratório e migração carregam sob demanda.
-- Projeto não está em Git; existe apenas neste contêiner.
 - Firefox, Safari, leitores de tela reais e aparelhos fracos físicos não verificados.
 
 ### O que a etapa 4 precisará
@@ -174,7 +210,6 @@ Etapa 4 concluída (a etapa 5 foi autorizada e concluída depois).
 - Sem efeito mecânico de talentos, afinidades, potencial e regras avançadas (etapas indicadas na UI).
 - Chunk principal subiu de 370 kB para 420 kB (134 kB gzip): schemas Zod e motor de exibição da
   campanha carregam no início para restaurar a última campanha.
-- Projeto não está em Git; existe apenas neste contêiner.
 - Firefox, Safari e leitores de tela reais não verificados.
 
 ### O que a etapa 3 precisará

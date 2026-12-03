@@ -253,3 +253,23 @@ programa acontecimentos — nunca altera atributos.
   repetitivas são agregadas ("Treino: 300×").
 - O futuro mestre narrativo (etapa 6) receberá só o contexto relevante e autorizado; textos
   guardados são tratados como dados, nunca como instruções.
+
+## Mestre narrativo, escolhas e ações (etapa 6)
+
+- O jogador controla só o protagonista; o mestre controla o mundo e os NPCs. Intenção ≠ tentativa ≠
+  resultado: escrever "convenço e ela aceita" registra um objetivo, não um fato.
+- Cada cena oferece 6–12 escolhas de abordagens diferentes (incluindo humor, opções incomuns e uma
+  passiva) e uma ação livre com modos automático, ação, fala e pedido ao mestre.
+- Falas entre aspas são preservadas literalmente. Ações compostas acontecem em ordem; condicionais
+  executam só o caminho válido; ambíguas pedem esclarecimento sem passar o tempo.
+- Ações incertas são resolvidas por teste de capacidade (atributos efetivos, dificuldade,
+  modificadores, sorteio determinístico) com resultados graduais. Muitas ações não têm teste.
+- Consequências são proporcionais; não há punição automática por ações bobas nem recompensa
+  sistemática por imprudência. Decisões relevantes e consequências futuras vão para a memória.
+- Tempo: ações gastam tempo pelo motor temporal (efeitos reais de fadiga e progresso); avançar dias
+  usa o avanço real com rotinas e interrupções. Ocupado ou com decisão obrigatória, ações longas
+  são recusadas.
+- Feitiços, duelos, poções, quadribol, comércio e transformações são narrados como tentativa, com
+  aviso da etapa em que o sistema completo chega.
+- Capítulos só terminam sem decisão pendente; o texto integral fica nas Memórias.
+- A IA externa é opcional e só melhora o texto; nunca decide resultados.

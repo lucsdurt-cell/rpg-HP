@@ -4,7 +4,7 @@
 Projeto de fã para uso pessoal, sem finalidade comercial. Não afiliado a J.K. Rowling ou
 Warner Bros.
 
-Versão **0.5.0** · Etapa **05/20** (salvamento, memória persistente e histórico completo).
+Versão **0.6.0** · Etapa **06/20** (mestre narrativo, capítulos e liberdade de ação).
 
 ## Requisitos
 
@@ -86,6 +86,14 @@ Abra o endereço exibido (normalmente http://localhost:5173).
 - Detalhes: `docs/SAVE_SYSTEM.md`, `docs/MEMORY_SYSTEM.md`, `docs/DATA_SCHEMA.md`,
   `docs/CONTEXT_RETRIEVAL.md`.
 
+## Jogando a história (etapa 6)
+
+1. Crie ou carregue uma campanha e abra **História** → "Começar a história".
+2. Escolha uma das opções ou escreva uma ação livre (automático, ação, fala ou pedido ao mestre).
+3. "Outras opções", "Regenerar descrição", "Próxima cena" e "Concluir capítulo" ficam abaixo das escolhas.
+4. Preferências da narrativa e o provedor do narrador ficam em **Configurações**. O narrador local
+   não precisa de internet; a IA externa é opcional e usa o proxy de `server/` (ver `server/README.md`).
+
 ## Estrutura
 
 ```
@@ -112,13 +120,13 @@ Detalhes em `docs/ARCHITECTURE.md`.
 
 - Salvamentos ficam no IndexedDB deste navegador; sem IndexedDB (alguns modos privados), nada é
   salvo e a interface avisa. Sincronização entre aparelhos só por exportação/importação manual.
-- Capítulos narrativos e memórias próprias de NPCs têm estrutura pronta, mas só serão gerados nas
-  etapas 6 e 9.
-- A campanha criada mostra só o prólogo baseado nos dados; capítulos jogáveis na etapa 6.
+- Memórias próprias de NPCs têm estrutura pronta, mas só serão geradas na etapa 9.
+- O narrador local usa frases curtas e lugares genéricos originais; a IA externa é opcional e não
+  foi testada contra um modelo real (exige credenciais no proxy).
 - A passagem do tempo é jogável (agenda, rotinas, projetos, avanços); NPCs em segundo plano
   ainda não (etapa 9) e não há envelhecimento biológico (etapa 19).
-- Escolhas e ações personalizadas só funcionam no modo demonstração, com confirmação local e
-  sem consequências (resolução na etapa 6).
+- Feitiços, duelos, poções, quadribol e comércio são narrados como tentativa; os sistemas completos
+  chegam nas etapas 11–16. NPCs ainda não tomam iniciativas próprias (etapa 9).
 - A Enciclopédia não tem verbetes (etapa 7).
 - Módulos da navegação marcados com "Etapa N" abrem apenas páginas informativas.
 - Testado em Chromium; Firefox, Safari e leitores de tela reais ainda não foram verificados.
