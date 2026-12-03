@@ -1,4 +1,4 @@
-import { Bot, FlaskConical, Gauge, HardDrive, Music, RotateCcw, Scale, BellRing } from 'lucide-react';
+import { FlaskConical, Gauge, HardDrive, Music, RotateCcw, Scale, BellRing } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
@@ -12,12 +12,13 @@ import { Switch } from '@/components/ui/Switch';
 import { THEMES, THEME_LABEL, type Preferences } from '@/services/validation/preferencesSchema';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
+import { AiProviderSection } from './AiProviderSection';
+import { NarrativePrefsSection } from './NarrativePrefsSection';
 
 const FUTURE = [
   { icon: <Gauge />, title: 'Dificuldade', stage: 2 },
   { icon: <Scale />, title: 'Regras da campanha', stage: 2 },
   { icon: <HardDrive />, title: 'Salvamento', stage: 5 },
-  { icon: <Bot />, title: 'Inteligência artificial', stage: 20 },
   { icon: <BellRing />, title: 'Notificações de acontecimentos', stage: 8 },
   { icon: <Music />, title: 'Áudio', stage: 20 },
 ];
@@ -160,6 +161,9 @@ export function SettingsPanel() {
           description="Outros idiomas não estão previstos no momento."
         />
       </Group>
+
+      <NarrativePrefsSection />
+      <AiProviderSection />
 
       <Card>
         <h2 className="mb-1 font-display text-sm uppercase tracking-[0.18em] text-accent">Em breve</h2>

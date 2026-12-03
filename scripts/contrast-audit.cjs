@@ -278,6 +278,11 @@ function focusCheck() {
       const finish = page.getByRole('button', { name: 'Concluir capítulo' });
       if (await finish.count() && await finish.isEnabled()) { await finish.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('história/concluir capítulo'), { root: '[role=dialog],[role=alertdialog]' }); await page.keyboard.press('Escape'); }
       if (SHOTS && w === 1440) await page.screenshot({ path: `${SHOTS}/${theme}-historia.png`, fullPage: true });
+      // Etapa 6 — Configurações: narrativa da campanha e provedor de IA (modo proxy com campos visíveis).
+      await go('/campanha/configuracoes');
+      await page.getByRole('combobox', { name: 'Provedor' }).selectOption('proxy').catch(() => {});
+      await page.waitForTimeout(150);
+      await scan(tag('configurações/narrativa e IA'));
       for (const mod of ['salvamentos', 'diario', 'memorias']) {
         await go('/campanha/' + mod);
         for (const t of await page.getByRole('tab').allTextContents()) {

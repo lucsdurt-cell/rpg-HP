@@ -45,6 +45,7 @@ export interface StoryView {
   finishBlocked: string | null;
   stateRevision: number;
   pastScenes: number;
+  reportsOpen: boolean;
 }
 
 function hhmm(m: number) {
@@ -52,13 +53,13 @@ function hhmm(m: number) {
   return `${formatGameDate(d)}, ${String(d.hour).padStart(2, '0')}h${String(d.minute).padStart(2, '0')}`;
 }
 
-export function choiceView(c: SceneChoice): NarrativeChoice {
+export function choiceView(c: SceneChoice, showCategory = true): NarrativeChoice {
   const notes = [c.riskNote, c.limitation].filter(Boolean).join(' ');
   return {
     id: c.id,
     title: c.text,
     description: notes || undefined,
-    category: APPROACH_LABEL[c.approach],
+    category: showCategory ? APPROACH_LABEL[c.approach] : undefined,
     available: c.available,
     unavailableReason: c.unavailableReason || undefined,
     knownRisk: c.knownRisk,
@@ -93,7 +94,8 @@ export function storyView(c: CampaignRecord): StoryView | null {
       report: it.outcomes.flatMap((o) => o.report).slice(0, 30),
       canRegenerate: it.id === last && !!it.narration,
     })),
-    choices: sc.choices.map(choiceView),
+    choices: sc.choices.map((x) => choiceView(x, st.prefs.showCategories)),
+    reportsOpen: !st.prefs.collapseReports,
     pendingDecision: sc.pendingDecision?.prompt ?? null,
     finishBlocked: finish.ok ? null : finish.message,
     stateRevision: sc.refs.stateRevision,

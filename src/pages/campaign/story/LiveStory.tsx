@@ -125,7 +125,7 @@ export function LiveStory({ intro }: { intro: Chapter }) {
       {view.olderCount > 0 && <p className="text-center text-xs text-ink-muted">{view.olderCount} ações anteriores desta cena estão no corpo do capítulo.</p>}
       <section aria-label="Ações desta cena" className="flex flex-col gap-4">
         {view.turns.map((t) => (
-          <StoryTurn key={t.id} turn={t} busy={busy || !!disabled} onRegenerate={(id) => void run({ kind: 'regenerate', interactionId: id })} />
+          <StoryTurn key={t.id} turn={t} reportOpen={view.reportsOpen} busy={busy || !!disabled} onRegenerate={(id) => void run({ kind: 'regenerate', interactionId: id })} />
         ))}
       </section>
 
