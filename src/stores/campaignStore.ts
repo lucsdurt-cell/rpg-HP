@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getCampaignRepository, type CampaignRepository, type SaveHint } from '@/services/storage/campaignRepository';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { InputMode } from '@/services/validation/narrativeSchemas';
+import type { WebLlmEngineClient } from '@/services/webllm/engineClient';
 // Esquemas temporais já fazem parte do pacote inicial (o esquema da campanha inclui o estado temporal).
 import { advanceRequestSchema, type TimeAdvanceRequest } from '@/services/validation/timeSchemas';
 import { AutoCheckpointRules } from '@/data/rules/memoryRules';
@@ -177,7 +178,16 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       import('@/engine/narrative/turn'),
     ]);
     const cfg = loadProviderConfig();
-    if (cfg.kind !== 'proxy') return null;
+    if (cfg.kind === 'local') return null;
+    // WebLLM (etapa 7.1): só usa um modelo que o usuário já carregou nesta aba. Nunca baixa,
+    // nunca carrega sozinho e nunca recorre a um provedor pago.
+    let webllm: { client: WebLlmEngineClient } | null = null;
+    if (cfg.kind === 'webllm') {
+      const { getEngineClient } = await import('@/services/webllm/engineClient');
+      const client = getEngineClient();
+      if (client.getStatus().phase !== 'ready') return null;
+      webllm = { client };
+    }
     if (aiCallsThisSession >= cfg.maxCallsPerSession) return 'Limite de chamadas à IA nesta sessão atingido: narração local mantida.';
     const before = get().campaign;
     const it = before?.state.narrative?.scene?.interactions.find((i) => i.id === interactionId);
@@ -185,7 +195,9 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     const req = buildNarrationRequest(before, it);
     if (!req) return null;
     aiCallsThisSession += 1;
-    const res = await requestNarration(cfg, req);
+    const res = webllm
+      ? await (await import('@/services/narrative/webllmProvider')).requestNarrationWebLlm(cfg.webllm, req, webllm.client)
+      : await requestNarration(cfg, req);
     const now = get().campaign;
     if (!now || now.id !== before.id) return null;
     const applied = eng.applyAiNarration(now, interactionId, res, estimateTokens(req));

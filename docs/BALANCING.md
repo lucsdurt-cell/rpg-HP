@@ -229,3 +229,20 @@ imprudência −8. Faixas descritas em `docs/ACTION_RESOLUTION.md`.
 Referências (A = D → 50 %): criança com A ≈ 3 contra tarefa fácil (D = 3) tem 50 %; contra difícil
 (D = 12) ≈ 28 %; adulto com A ≈ 12 contra moderada (D = 6) ≈ 64 % (sem modificadores nem Sorte). `k = 10` evita que valores baixos
 tornem tudo impossível. O sorteio usa o fluxo `narrative`, separado do treino (`mechanical`).
+
+## 13. Provedor WebLLM (etapa 7.1, `data/rules/webllmRules.ts`, versão 0.7.1-1)
+
+Parâmetros de contexto, não de mecânica (temas e provedores nunca alteram regras do jogo).
+
+| Consumo | Saída reservada (tokens) | Memórias | Resumo recente | Situação (caracteres) | Memória (caracteres) |
+|---|---:|---:|---:|---:|---:|
+| Econômico | 320 | 3 | 1 | 300 | 200 |
+| Equilibrado (padrão) | 520 | 6 | 3 | 500 | 280 |
+| Qualidade | 760 | 10 | 3 | 600 | 400 |
+
+- Janela dos candidatos: 4096 tokens; margem de segurança 0,85 (a tokenização real difere da
+  estimativa de 4 caracteres/token).
+- Reparo de JSON: 1 tentativa (igual a `AiResponseLimits.maxRepairAttempts`).
+- Temperaturas: narração 0,75; reparo 0,2. Repetição acima de 30 % de trigramas repetidos recusa
+  a resposta.
+- Valores iniciais, sem medição real; revisar com os relatórios exportados do protótipo.

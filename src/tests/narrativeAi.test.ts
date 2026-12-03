@@ -38,10 +38,34 @@ describe('configuração do provedor', () => {
     expect(validateEndpoint('http://localhost:8787/narrate').ok).toBe(true);
     expect(saveProviderConfig({ ...PROXY, acknowledgedCosts: false }).ok).toBe(false);
   });
-  it('padrão é o narrador local; configuração adulterada volta ao local', () => {
-    expect(loadProviderConfig().kind).toBe('local');
+  it('padrão é o WebLLM sem modelo (sem download nem chamadas pagas); configuração adulterada volta ao local', () => {
+    const d = loadProviderConfig();
+    expect(d.kind).toBe('webllm');
+    expect(d.webllm).toMatchObject({ modelId: null, detail: 'immersive', useMemory: true, useCanon: true, useNpcContext: true, consumption: 'balanced', paidAutoCalls: false, autoDownload: false });
     localStorage.setItem(PROVIDER_CONFIG_KEY, JSON.stringify({ ...PROXY, endpoint: 'http://malicioso.dev', apiKey: 'sk-xyz' }));
-    expect(loadProviderConfig().kind).toBe('local');
+    expect(loadProviderConfig()).toEqual(DEFAULT_PROVIDER_CONFIG); // esquema estrito: volta ao padrão seguro
+    localStorage.setItem(PROVIDER_CONFIG_KEY, JSON.stringify({ ...PROXY, endpoint: 'http://malicioso.dev' }));
+    expect(loadProviderConfig().kind).toBe('local'); // proxy com endereço inseguro nunca é usado
+  });
+});
+
+describe('migração da configuração do provedor (1 → 2)', () => {
+  afterEach(() => localStorage.clear());
+  const v1 = { version: 1, kind: 'proxy', endpoint: 'http://localhost:8787/narrate', timeoutMs: 5_000, maxCallsPerSession: 9, sendMemories: true, acknowledgedCosts: true };
+  it('preserva o proxy escolhido e mantém a cópia antiga como backup', () => {
+    localStorage.setItem('wwrpg:narrative-provider:v1', JSON.stringify(v1));
+    const c = loadProviderConfig();
+    expect(c).toMatchObject({ version: 2, kind: 'proxy', endpoint: v1.endpoint, timeoutMs: 5_000, maxCallsPerSession: 9, sendMemories: true });
+    expect(JSON.parse(localStorage.getItem(PROVIDER_CONFIG_KEY)!).version).toBe(2);
+    expect(JSON.parse(localStorage.getItem('wwrpg:narrative-provider:v1')!)).toEqual(v1);
+  });
+  it('narrador local antigo vira WebLLM sem modelo (mesmo comportamento)', () => {
+    localStorage.setItem('wwrpg:narrative-provider:v1', JSON.stringify({ ...v1, kind: 'local' }));
+    expect(loadProviderConfig()).toMatchObject({ kind: 'webllm', webllm: { modelId: null, autoDownload: false } });
+  });
+  it('recusa download automático e chamadas pagas automáticas', () => {
+    expect(saveProviderConfig({ ...DEFAULT_PROVIDER_CONFIG, webllm: { ...DEFAULT_PROVIDER_CONFIG.webllm, autoDownload: true as false } }).ok).toBe(false);
+    expect(saveProviderConfig({ ...DEFAULT_PROVIDER_CONFIG, webllm: { ...DEFAULT_PROVIDER_CONFIG.webllm, paidAutoCalls: true as false } }).ok).toBe(false);
   });
 });
 

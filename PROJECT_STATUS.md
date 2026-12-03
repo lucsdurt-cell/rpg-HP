@@ -291,3 +291,26 @@ escolhas, banco de lore, NPCs autônomos, economia, combate, IA.
   Arquivos ainda não ligados ao app nem testados (só verificação de tipos).
 - Pendente: 7C–7I (geografia, história, famílias, magia, integração narrativa, enciclopédia, testes, docs).
 - Próximo passo exato: criar `data/lore/characters/index.ts` + motor `engine/lore/*` e o teste de validação da biblioteca.
+
+## Etapa 7.1 — WebLLM como motor principal (parte 1, v0.7.1-alpha.1)
+
+Implementado: protótipo `/laboratorio/webllm` (compatibilidade, gerenciador de modelos, bateria de 7
+testes com relatório JSON), worker e cliente do motor, cache e exclusão de modelos, adaptador
+WebLLM no mestre narrativo com contexto compacto e reparo de JSON, configuração do provedor no
+formato 2 (padrão WebLLM sem modelo) com migração, gerenciador nas Configurações. Ver
+`docs/ETAPA_07_1.md`.
+
+Pendente:
+- O usuário rodar o protótipo no próprio navegador e exportar relatórios → relatório comparativo e
+  escolha dos modelos de cada perfil. Nenhum benchmark foi executado aqui (sem GPU; Hugging Face
+  bloqueado pela rede do contêiner).
+- Licenças dos modelos: conferir nos cartões do Hugging Face.
+- Ligar as preferências de memória e cânone ao contexto do WebLLM.
+- Provedores OpenAI, Gemini, Groq, OpenRouter, Ollama e modo manual: aguardam o texto original da
+  especificação da etapa 7.1 (só a "alteração oficial" foi recebida).
+- O protótipo não funciona dentro do Artifact do claude.ai; usar `npm run dev` local.
+
+Problemas conhecidos: um teste de interface da etapa 4 (`/demo/tempo`) falhou uma vez por tempo
+quando a suíte rodou junto com a auditoria de contraste; passa isolado e na suíte sozinha.
+
+A etapa 7 (biblioteca canônica) continua pausada no ponto descrito acima.

@@ -1,25 +1,44 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Select } from '@/components/ui/Select';
+import { buttonClasses } from '@/components/ui/buttonStyles';
+import { WEBLLM_CONSUMPTION_LABEL } from '@/data/rules/webllmRules';
+import { useWebLlmEngine } from '@/hooks/useWebLlmEngine';
 import { loadProviderConfig, saveProviderConfig } from '@/services/narrative/providerConfig';
-import type { ProviderConfig } from '@/services/validation/aiSchemas';
+import type { ProviderConfig, WebLlmSettings } from '@/services/validation/aiSchemas';
 import { useCampaignStore } from '@/stores/campaignStore';
 
+// O gerenciador só é carregado quando o usuário abre a seção (mantém as configurações leves).
+const ModelManager = lazy(() => import('@/components/webllm/ModelManager').then((m) => ({ default: m.ModelManager })));
+
+const DETAIL_LABEL: Record<WebLlmSettings['detail'], string> = { concise: 'Conciso', balanced: 'Equilibrado', immersive: 'Imersivo' };
+
 /**
- * Provedor do narrador (etapa 6, §97–§99, §112). Padrão: narrador local, sem rede. A opção de IA
+ * Provedor do narrador (etapa 6, §97–§99, §112; WebLLM preferido na etapa 7.1). Padrão: narrador local, sem rede. A opção de IA
  * externa usa um proxy próprio (ver server/README.md); a chave NUNCA é digitada aqui.
  */
 export function AiProviderSection() {
   const [cfg, setCfg] = useState<ProviderConfig>(() => loadProviderConfig());
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const usage = useCampaignStore((s) => s.campaign?.state.narrative?.usage ?? null);
+  const engine = useWebLlmEngine();
+  const [managerOpen, setManagerOpen] = useState(false);
+  const w = cfg.webllm;
+  const setW = (patch: Partial<WebLlmSettings>) => setCfg({ ...cfg, webllm: { ...w, ...patch } });
 
   const save = () => {
     const r = saveProviderConfig(cfg);
-    setMsg(r.ok ? { ok: true, text: cfg.kind === 'local' ? 'Narrador local ativo.' : 'Proxy configurado. Se ele falhar, o jogo continua com o narrador local.' } : { ok: false, text: r.error });
+    const okText =
+      cfg.kind === 'local'
+        ? 'Narrador local ativo.'
+        : cfg.kind === 'webllm'
+          ? 'WebLLM preferido. Enquanto nenhum modelo estiver carregado, o narrador local é usado.'
+          : 'Proxy configurado. Se ele falhar, o jogo continua com o narrador local.';
+    setMsg(r.ok ? { ok: true, text: okText } : { ok: false, text: r.error });
   };
 
   return (
@@ -37,10 +56,48 @@ export function AiProviderSection() {
           value={cfg.kind}
           onChange={(v) => setCfg({ ...cfg, kind: v })}
           options={[
-            { value: 'local', label: 'Narrador local (padrão)' },
+            { value: 'webllm', label: 'WebLLM no navegador (preferido, gratuito)' },
+            { value: 'local', label: 'Narrador local (sem IA)' },
             { value: 'proxy', label: 'IA externa via proxy próprio' },
           ]}
         />
+        {cfg.kind === 'webllm' && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-ink-secondary">
+              O modelo roda no seu computador (WebGPU), sem chaves e sem custos. Nada é baixado nem carregado automaticamente: escolha e carregue um modelo no
+              gerenciador. Sem modelo carregado, o narrador local continua funcionando.
+            </p>
+            <p className="text-sm text-ink" role="status">
+              Modelo na memória:{' '}
+              {engine.phase === 'ready' || engine.phase === 'generating' ? <code>{engine.modelId}</code> : engine.phase === 'loading' ? `carregando (${Math.round(engine.progress * 100)} %)` : 'nenhum'}
+            </p>
+            <Select label="Nível de detalhe" value={w.detail} onChange={(v) => setW({ detail: v })} options={(Object.keys(DETAIL_LABEL) as Array<WebLlmSettings['detail']>).map((v) => ({ value: v, label: DETAIL_LABEL[v] }))} />
+            <Select
+              label="Consumo"
+              value={w.consumption}
+              onChange={(v) => setW({ consumption: v })}
+              description="Define quanto contexto e quantas palavras o modelo usa por turno."
+              options={(Object.keys(WEBLLM_CONSUMPTION_LABEL) as Array<WebLlmSettings['consumption']>).map((v) => ({ value: v, label: WEBLLM_CONSUMPTION_LABEL[v] }))}
+            />
+            <Checkbox label="Usar contexto dos NPCs presentes" checked={w.useNpcContext} onChange={(v) => setW({ useNpcContext: v })} />
+            <Checkbox label="Usar memórias da campanha" description="Preferência guardada; a ligação com o sistema de memória entra na próxima parte da etapa 7.1." checked={w.useMemory} onChange={(v) => setW({ useMemory: v })} />
+            <Checkbox label="Usar o universo canônico" description="Preferência guardada; depende da biblioteca canônica da etapa 7 (pausada)." checked={w.useCanon} onChange={(v) => setW({ useCanon: v })} />
+            <p className="text-xs text-ink-secondary">Download automático de modelos e chamadas pagas automáticas estão sempre desligados.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setManagerOpen((o) => !o)} aria-expanded={managerOpen}>
+                {managerOpen ? 'Fechar gerenciador de modelos' : 'Gerenciar modelos'}
+              </Button>
+              <Link to="/laboratorio/webllm" className={buttonClasses('ghost', 'sm')}>
+                Testar modelos no protótipo
+              </Link>
+            </div>
+            {managerOpen && (
+              <Suspense fallback={<p className="text-sm text-ink-secondary">Carregando o gerenciador…</p>}>
+                <ModelManager />
+              </Suspense>
+            )}
+          </div>
+        )}
         {cfg.kind === 'proxy' && (
           <>
             <div className="flex flex-col gap-1.5">

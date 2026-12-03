@@ -22,6 +22,7 @@ const StoryPage = lazyNamed(() => import('@/pages/campaign/StoryPage'), 'StoryPa
 const SavesPage = lazyNamed(() => import('@/pages/saves/SavesPage'), 'SavesPage');
 const ModuleInfoPage = lazyNamed(() => import('@/pages/modules/ModuleInfoPage'), 'ModuleInfoPage');
 const LabPage = lazyNamed(() => import('@/pages/lab/LabPage'), 'LabPage');
+const WebLlmLabPage = lazyNamed(() => import('@/pages/lab/WebLlmLabPage'), 'WebLlmLabPage');
 const TimePage = lazyNamed(() => import('@/pages/time/TimePage'), 'TimePage');
 const CalendarPage = lazyNamed(() => import('@/pages/time/CalendarPage'), 'CalendarPage');
 const RoutinesPage = lazyNamed(() => import('@/pages/time/RoutinesPage'), 'RoutinesPage');
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
       { path: '/configuracoes', element: <SettingsPage /> },
       { path: '/creditos', element: <CreditsPage /> },
       { path: '/laboratorio', element: <LabPage /> },
+      { path: '/laboratorio/webllm', element: <WebLlmLabPage /> },
       // Demonstração: dados ilustrativos, nunca salvos.
       { path: '/demo', element: <GameLayout mode="demo" />, children: gameChildren },
       // Campanha real: dados do campaignStore; sem campanha, estados vazios.

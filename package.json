@@ -1,7 +1,7 @@
 {
   "name": "wizarding-world-rpg",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.1-alpha.1",
   "type": "module",
   "description": "Wizarding World RPG — simulador de vida bruxa (projeto de fã, sem fins comerciais).",
   "scripts": {
@@ -22,6 +22,7 @@
     "@fontsource/cormorant-garamond": "^5.2.6",
     "@fontsource/inter": "^5.2.6",
     "@fontsource/lora": "^5.2.6",
+    "@mlc-ai/web-llm": "0.2.89",
     "dexie": "^4.4.7",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",

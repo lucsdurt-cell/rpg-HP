@@ -1,5 +1,28 @@
 # Testes
 
+## Etapa 7.1 (parte 1) — execução de 03/12/2026 (v0.7.1-alpha.1)
+
+Resultados reais sobre o código desta entrega:
+
+- `tsc -b`: sem erros. `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **616 testes passando em 42 arquivos**. Novos: `webllm` (30), `webllmProvider` (8),
+  `webllmStore` (2), `narrativeAi` (+3 de migração/configuração). Alterados de propósito: padrão do
+  provedor agora é WebLLM sem modelo; versão do menu (0.7.1-alpha.1); a interface confere que nenhuma
+  das duas chaves de configuração é gravada com endereço inseguro.
+- Instabilidade observada: rodando junto com a auditoria de contraste (máquina sobrecarregada), um
+  teste de `/demo/tempo` e um de `narrativeInterface` falharam por tempo uma vez cada; passam isolados
+  e na execução completa final acima.
+- `npm run build`: concluído; chunk principal 346 kB (114 kB gzip). O WebLLM fica em chunk próprio
+  (`lib-*`, 6,2 MB) e no worker, carregados só sob demanda.
+- Navegador real (Chromium sem GPU, adaptador de software SwiftShader): `/laboratorio/webllm` abre,
+  mostra veredito "Incerto" com motivos, nenhum pedido externo ao abrir, sem erros no console; o menu
+  principal não carrega o chunk do WebLLM.
+- `npm run audit:contrast` (build servido em `vite preview --port 4173`): 4851 telas, 344188 elementos,
+  **0 problemas** (4 avisos em botões desabilitados já existentes, isentos).
+- **Não executado:** nenhum modelo foi baixado nem rodado (sem GPU e sem acesso ao Hugging Face no
+  contêiner). Desempenho e qualidade dos modelos dependem dos relatórios do protótipo no navegador do
+  usuário.
+
 ## Etapa 6 — execução de 03/12/2026 (v0.6.0)
 
 Resultados reais sobre o código final:

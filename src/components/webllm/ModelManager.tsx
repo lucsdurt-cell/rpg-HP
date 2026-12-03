@@ -1,0 +1,232 @@
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { WEBLLM_CANDIDATES, WEBLLM_PROFILE_DESCRIPTION, WEBLLM_PROFILE_LABEL, type WebLlmCandidate, type WebLlmProfileId } from '@/data/ai/webllmModels';
+import { assessModel, formatBytes, VERDICT_LABEL, type CompatReport } from '@/engine/ai/webllmAssess';
+import { useWebLlmEngine } from '@/hooks/useWebLlmEngine';
+import { detectCompatibility } from '@/services/webllm/compat';
+import { deleteCachedModel, fetchDownloadSize, isModelCached } from '@/services/webllm/cache';
+import { getEngineClient } from '@/services/webllm/engineClient';
+
+const TONE = { likely: 'success', uncertain: 'warning', unlikely: 'danger' } as const;
+const PROFILES: WebLlmProfileId[] = ['light', 'balanced', 'advanced'];
+
+type SizeState = number | 'loading' | 'failed' | null;
+
+export interface LoadInfo {
+  modelId: string;
+  loadMs: number;
+  fromCache: boolean;
+}
+
+/**
+ * Gerenciador de modelos do protótipo. Downloads só depois de confirmação explícita;
+ * excluir um modelo remove apenas o cache do WebLLM, nunca salvamentos do jogo.
+ */
+export function ModelManager({ compat: given, onLoaded }: { compat?: CompatReport | null; onLoaded?: (info: LoadInfo) => void }) {
+  const status = useWebLlmEngine();
+  const [detected, setDetected] = useState<CompatReport | null>(null);
+  const compat = given === undefined ? detected : given;
+  useEffect(() => {
+    if (given === undefined) void detectCompatibility().then(setDetected);
+  }, [given]);
+  const [cached, setCached] = useState<Record<string, boolean>>({});
+  const [sizes, setSizes] = useState<Record<string, SizeState>>({});
+  const [confirm, setConfirm] = useState<{ kind: 'download' | 'delete'; model: WebLlmCandidate } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const refreshCache = async () => {
+    const entries = await Promise.all(WEBLLM_CANDIDATES.map(async (c) => [c.id, await isModelCached(c.id)] as const));
+    setCached(Object.fromEntries(entries));
+  };
+  useEffect(() => {
+    void refreshCache();
+  }, []);
+
+  const querySize = async (id: string) => {
+    setSizes((s) => ({ ...s, [id]: 'loading' }));
+    const n = await fetchDownloadSize(id);
+    setSizes((s) => ({ ...s, [id]: n ?? 'failed' }));
+  };
+
+  const load = async (m: WebLlmCandidate) => {
+    setMsg(null);
+    const fromCache = cached[m.id] === true;
+    const r = await getEngineClient().load(m.id);
+    if (r.ok) {
+      setMsg({ ok: true, text: `${m.name} carregado em ${(r.loadMs / 1000).toFixed(1)} s${fromCache ? ' (do cache)' : ''}.` });
+      onLoaded?.({ modelId: m.id, loadMs: r.loadMs, fromCache });
+    } else setMsg({ ok: false, text: r.error });
+    await refreshCache();
+  };
+
+  const remove = async (m: WebLlmCandidate) => {
+    if (status.phase !== 'idle' && 'modelId' in status && status.modelId === m.id) await getEngineClient().release();
+    try {
+      await deleteCachedModel(m.id);
+      setMsg({ ok: true, text: `${m.name} removido do cache do navegador. Campanhas e salvamentos não foram tocados.` });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Falha ao excluir.' });
+    }
+    await refreshCache();
+  };
+
+  const busy = status.phase === 'loading' || status.phase === 'generating';
+  const sizeText = (id: string) => {
+    const s = sizes[id];
+    if (typeof s === 'number') return formatBytes(s);
+    if (s === 'loading') return 'consultando…';
+    if (s === 'failed') return 'indisponível';
+    return 'não consultado';
+  };
+
+  return (
+    <Card>
+      <h2 className="mb-1 font-display text-sm uppercase tracking-[0.18em] text-accent">Modelos</h2>
+      <p className="mb-3 text-sm text-ink-secondary">
+        Os pesos ficam no cache do navegador (Cache API do WebLLM), separados das campanhas. Nada é baixado sem você confirmar. Um modelo por vez fica na
+        memória.
+      </p>
+
+      <EngineStatusBar />
+
+      {msg && (
+        <p role="status" className={msg.ok ? 'mb-3 text-sm text-success' : 'mb-3 text-sm text-danger'}>
+          {msg.text}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-5">
+        {PROFILES.map((p) => (
+          <section key={p} aria-labelledby={`perfil-${p}`}>
+            <h3 id={`perfil-${p}`} className="font-display text-base text-heading">
+              Perfil {WEBLLM_PROFILE_LABEL[p]}
+            </h3>
+            <p className="mb-2 text-sm text-ink-muted">{WEBLLM_PROFILE_DESCRIPTION[p]}</p>
+            <ul className="flex flex-col gap-2">
+              {WEBLLM_CANDIDATES.filter((c) => c.profile === p).map((m) => {
+                const size = sizes[m.id];
+                const a = compat ? assessModel(compat, { id: m.id, vramMB: m.vramMB, lowResource: m.lowResource, needsShaderF16: m.needsShaderF16, downloadBytes: typeof size === 'number' ? size : null }) : null;
+                const isLoaded = status.phase !== 'idle' && 'modelId' in status && status.modelId === m.id && status.phase !== 'loading';
+                return (
+                  <li key={m.id} className="rounded-md border border-line p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-ink">{m.name}</span>
+                      <code className="text-xs text-ink-muted">{m.id}</code>
+                      {a && <Badge tone={TONE[a.verdict]}>Compatibilidade: {VERDICT_LABEL[a.verdict]}</Badge>}
+                      {cached[m.id] && <Badge tone="success">No cache</Badge>}
+                      {isLoaded && <Badge tone="accent">Carregado</Badge>}
+                    </div>
+                    <p className="mt-1 text-sm text-ink-secondary">
+                      Memória de vídeo pedida: ≈{formatBytes(m.vramMB * 1024 * 1024)} · Download: {sizeText(m.id)} · Contexto: {m.contextWindow} tokens · Licença: {m.license}
+                    </p>
+                    <p className="text-sm text-ink-muted">{m.notes}</p>
+                    {a && a.verdict !== 'likely' && (
+                      <details className="mt-1 text-sm text-ink-secondary">
+                        <summary className="cursor-pointer text-ink">Por que {VERDICT_LABEL[a.verdict].toLowerCase()}?</summary>
+                        <ul className="list-disc pl-5">
+                          {a.reasons.map((r) => (
+                            <li key={r}>{r}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => void querySize(m.id)} disabled={size === 'loading'}>
+                        Consultar tamanho
+                      </Button>
+                      {cached[m.id] ? (
+                        <Button size="sm" variant="primary" disabled={busy || isLoaded} onClick={() => void load(m)}>
+                          Carregar do cache
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="primary" disabled={busy} onClick={() => setConfirm({ kind: 'download', model: m })}>
+                          Baixar e carregar…
+                        </Button>
+                      )}
+                      {cached[m.id] && (
+                        <Button size="sm" variant="danger" disabled={busy} onClick={() => setConfirm({ kind: 'delete', model: m })}>
+                          Excluir do cache…
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      <ConfirmDialog
+        open={confirm?.kind === 'download'}
+        title={`Baixar ${confirm?.model.name ?? ''}?`}
+        description={
+          confirm && (
+            <span>
+              O navegador vai baixar os pesos de huggingface.co ({sizeText(confirm.model.id)}; consulte o tamanho antes se quiser) e ocupar cerca de{' '}
+              {formatBytes(confirm.model.vramMB * 1024 * 1024)} de memória de vídeo. Use de preferência uma rede sem franquia. Você pode cancelar a qualquer
+              momento; os arquivos já completos ficam no cache.
+            </span>
+          )
+        }
+        confirmLabel="Baixar e carregar"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          const m = confirm?.model;
+          setConfirm(null);
+          if (m) void load(m);
+        }}
+      />
+      <ConfirmDialog
+        open={confirm?.kind === 'delete'}
+        tone="danger"
+        title={`Excluir ${confirm?.model.name ?? ''} do cache?`}
+        description="Remove só os arquivos deste modelo do cache do navegador. Campanhas, memórias, salvamentos e configurações não são afetados. Para usar de novo será preciso baixar outra vez."
+        confirmLabel="Excluir modelo"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          const m = confirm?.model;
+          setConfirm(null);
+          if (m) void remove(m);
+        }}
+      />
+    </Card>
+  );
+}
+
+function EngineStatusBar() {
+  const status = useWebLlmEngine();
+  const client = getEngineClient();
+  if (status.phase === 'idle')
+    return (
+      <div className="mb-3 text-sm text-ink-secondary" role="status">
+        Nenhum modelo na memória.{status.lastError && <span className="block text-danger">Último erro: {status.lastError}</span>}
+      </div>
+    );
+  if (status.phase === 'loading')
+    return (
+      <div className="mb-3 flex flex-col gap-2">
+        <ProgressBar value={status.progress * 100} max={100} label={`Carregando ${status.modelId}`} valueText={`${Math.round(status.progress * 100)} %`} />
+        <p className="break-words text-xs text-ink-muted">{status.text}</p>
+        <div>
+          <Button size="sm" variant="secondary" onClick={() => client.cancelLoad()}>
+            Cancelar carga
+          </Button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="status">
+      <span className="text-ink">
+        {status.phase === 'generating' ? 'Gerando com' : 'Na memória:'} <code>{status.modelId}</code>
+      </span>
+      <Button size="sm" variant="secondary" disabled={status.phase === 'generating'} onClick={() => void client.release()}>
+        Liberar memória
+      </Button>
+    </div>
+  );
+}

@@ -110,5 +110,6 @@ describe('Etapa 6 — História jogável', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar provedor' }));
     expect(await screen.findByText(/parece conter uma chave/)).toBeInTheDocument();
     expect(localStorage.getItem('wwrpg:narrative-provider:v1')).toBeNull();
+    expect(localStorage.getItem('wwrpg:narrative-provider:v2')).toBeNull();
   });
 });

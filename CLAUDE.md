@@ -121,6 +121,18 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   gênero quando o NPC é genérico. Parâmetros em `data/rules/narrativeRules.ts` (versionar e atualizar
   `docs/BALANCING.md` §12). Integração com modelo real só é "concluída" depois de testada com
   credenciais. Detalhes: `docs/NARRATIVE_SYSTEM.md` e afins.
+- **WebLLM (etapa 7.1):** provedor preferido, nunca obrigatório. Pacote `@mlc-ai/web-llm` com versão
+  exata (atualizar `WEBLLM_PACKAGE_VERSION` junto). Ids de modelos só do `prebuiltAppConfig.model_list`
+  (teste confere); licenças marcadas como não verificadas até conferência. Nunca baixar nem carregar
+  modelo sem ação e confirmação do usuário; `autoDownload` e `paidAutoCalls` são sempre `false`; nunca
+  cair para provedor pago. A biblioteca só entra por `import()` (nunca no menu principal nem nas páginas
+  comuns). Um modelo por vez, no worker (`services/webllm/engineClient.ts`). O adaptador
+  (`services/narrative/webllmProvider.ts`) devolve só texto no contrato `ProxyResult`; a validação final é
+  o `checkNarration`. Compactação preserva sempre resultado, consequências, falas e presentes. Pesos só
+  no cache do navegador (nunca no bundle nem no repositório); excluir modelo nunca toca em saves.
+  Números de desempenho só de execuções reais exportadas pelo protótipo (`/laboratorio/webllm`).
+  Parâmetros em `data/rules/webllmRules.ts` (versionar; `docs/BALANCING.md` §13). Detalhes:
+  `docs/WEBLLM_INTEGRATION.md`.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;

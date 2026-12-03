@@ -94,6 +94,19 @@ Abra o endereço exibido (normalmente http://localhost:5173).
 4. Preferências da narrativa e o provedor do narrador ficam em **Configurações**. O narrador local
    não precisa de internet; a IA externa é opcional e usa o proxy de `server/` (ver `server/README.md`).
 
+## Narrador com IA local (WebLLM, etapa 7.1)
+
+O mestre pode usar um modelo de linguagem rodando **no seu navegador** (WebGPU), sem chave e sem
+custo. Nada é baixado sem confirmação.
+
+1. Rode o jogo localmente (`npm run dev`) e abra no Chrome ou Edge com WebGPU.
+2. Teste o computador em `/laboratorio/webllm` (compatibilidade, download autorizado, bateria de
+   testes e relatório exportável).
+3. Em Configurações → "Narrador e inteligência artificial", escolha WebLLM e carregue um modelo em
+   "Gerenciar modelos". Sem modelo carregado, o narrador local continua funcionando.
+
+Detalhes: `docs/WEBLLM_INTEGRATION.md`.
+
 ## Estrutura
 
 ```

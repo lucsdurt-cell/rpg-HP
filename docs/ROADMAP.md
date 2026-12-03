@@ -10,7 +10,8 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | 04 | Calendário, passagem do tempo e rotinas permanentes | ✅ Concluída (v0.4.0) |
 | 05 | Salvamento, memória persistente e histórico | ✅ Concluída (v0.5.0) |
 | 06 | Mestre de RPG, capítulos e escolhas personalizadas | ✅ Concluída (v0.6.0) |
-| 07 | Lore, personagens canônicos e personalidades | Planejada |
+| 07 | Lore, personagens canônicos e personalidades | ⏸️ Em andamento, pausada (biblioteca parcial) |
+| 07.1 | WebLLM como motor principal do mestre narrativo | 🔶 Parte 1 (v0.7.1-alpha.1): protótipo, gerenciador e adaptador; medições reais pendentes |
 | 08 | Linha do tempo, efeito borboleta e consequências | Planejada |
 | 09 | Autonomia dos NPCs, amizades e relacionamentos | Planejada |
 | 10 | Hogwarts, disciplinas, professores e vida escolar | Planejada |

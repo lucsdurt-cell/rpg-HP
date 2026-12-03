@@ -38,6 +38,7 @@ export function LabPage() {
         description="Ambiente isolado de desenvolvimento e balanceamento. Usa somente personagens fictícios de teste em memória; nada aqui altera campanhas." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Badge tone="demo" icon={<FlaskConical aria-hidden className="size-3.5" />}>Modo de teste — resultados não são salvos</Badge>
+        <Link to="/laboratorio/webllm" className={buttonClasses('ghost', 'sm')}>Protótipo WebLLM</Link>
         <Link to="/configuracoes" className={buttonClasses('ghost', 'sm')}>Voltar às configurações</Link>
       </div>
       <Tabs label="Ferramentas do laboratório" value={tab} onChange={setTab}

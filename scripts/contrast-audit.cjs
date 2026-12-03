@@ -316,6 +316,12 @@ function focusCheck() {
         }
         await scan(tag('lab/' + t));
       }
+      // Etapa 7.1 — Protótipo WebLLM: relatório de compatibilidade e diálogo de download (nunca confirmado).
+      await go('/laboratorio/webllm');
+      await page.waitForFunction(() => /Contexto seguro/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
+      await scan(tag('webllm'));
+      const dl = page.getByRole('button', { name: /Baixar e carregar/ }).first();
+      if (await dl.count()) { await dl.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('webllm/confirmar download'), { root: '[role=dialog]' }); await page.keyboard.press('Escape'); }
       // Etapa 4 — Passagem do tempo: prévia, avanço concluído, aviso, abas e confirmação longa.
       const pick = async (name) => { await page.getByRole('tab', { name, exact: true }).click().catch(() => {}); await page.waitForTimeout(120); };
       await go('/campanha/tempo');
@@ -437,7 +443,7 @@ function focusCheck() {
 
       // Estados interativos (hover) e foco por teclado: só na largura maior.
       if (w === 1440) {
-        for (const r of ['/', '/campanha', '/campanha/ficha', '/campanha/tempo', '/campanha/calendario', '/campanha/rotinas', '/campanha/salvamentos', '/campanha/diario', '/campanha/memorias', '/carregar', '/importar', '/configuracoes', '/laboratorio', '/nova-campanha/identidade']) {
+        for (const r of ['/', '/campanha', '/campanha/ficha', '/campanha/tempo', '/campanha/calendario', '/campanha/rotinas', '/campanha/salvamentos', '/campanha/diario', '/campanha/memorias', '/carregar', '/importar', '/configuracoes', '/laboratorio', '/laboratorio/webllm', '/nova-campanha/identidade']) {
           await go(r);
           const n = await page.$$eval('button,a[href],[role=tab],input,select,textarea', (es) => es.length);
           for (let i = 0; i < Math.min(n, 40); i++) {

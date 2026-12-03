@@ -2,6 +2,44 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.1-alpha.1] — 2026-12-03 — Etapa 07.1 (parte 1): WebLLM como motor principal
+
+Protótipo e integração inicial. Campanhas sem mudança de formato. Configuração do provedor no
+formato 2 (`wwrpg:narrative-provider:v2`, migrada do formato 1, que fica como backup). Regras de
+progressão, tempo, memória e narrativa inalteradas; novas regras de contexto em
+`WEBLLM_RULES_VERSION` 0.7.1-1.
+
+### Adicionado
+- Dependência `@mlc-ai/web-llm` 0.2.89 (versão exata), carregada só sob demanda em chunk próprio.
+- Protótipo isolado em `/laboratorio/webllm`: relatório de compatibilidade (WebGPU, contexto
+  seguro, adaptador, limites, shader-f16, memória e cota informadas pelo navegador, com veredito
+  e motivos), gerenciador de modelos e bateria de 7 testes com métricas reais do WebLLM, nota
+  humana e exportação do relatório em JSON.
+- Dez candidatos com ids reais do catálogo oficial, em perfis Leve, Equilibrado e Avançado;
+  licenças anotadas como "verificar no cartão do modelo".
+- Worker de inferência (`WebWorkerMLCEngineHandler`) e cliente com um modelo por vez, progresso,
+  cancelamento, fila de gerações, interrupção, liberação de memória e recuperação de perda do
+  dispositivo WebGPU.
+- Gerenciador de modelos (protótipo e Configurações): requisitos, tamanho real do download sob
+  pedido, download só com confirmação, progresso, cancelar, cache, excluir (sem tocar em saves),
+  trocar e liberar memória; pedido de armazenamento persistente.
+- `WebLLMProviderAdapter`: mesmo contrato do proxy, contexto compactado com fatos críticos
+  preservados, JSON mode com esquema, um reparo, recusa de respostas truncadas ou repetitivas;
+  validação final pelo `checkNarration` da etapa 6.
+- Configurações: WebLLM como opção preferida, detalhe, consumo, contexto de NPCs, preferências de
+  memória e cânone; download automático e chamadas pagas automáticas sempre desligados.
+- Documentação: `WEBLLM_INTEGRATION.md`, `ETAPA_07_1.md`, `AI_PROVIDERS.md`,
+  `AI_CONFIGURATION.md`, `AI_TESTING.md`; `BALANCING.md` §13.
+
+### Alterado
+- Provedor padrão: `webllm` sem modelo (comportamento idêntico ao narrador local até o jogador
+  carregar um modelo).
+
+### Pendente
+- Medições reais no navegador do usuário e relatório comparativo; escolha do modelo final.
+- Ligação das preferências de memória e cânone ao contexto; provedores OpenAI, Gemini, Groq,
+  OpenRouter, Ollama e modo manual (aguardam a especificação original da 7.1).
+
 ## [0.6.0] — 2026-12-03 — Etapa 06: mestre narrativo, capítulos e liberdade de ação
 
 Regras narrativas `NARRATIVE_RULES_VERSION` 0.6.0, estado narrativo `NARRATIVE_SCHEMA_VERSION` 1,

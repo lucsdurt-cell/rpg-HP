@@ -38,8 +38,8 @@ export const proxyEnvelopeSchema = z
   })
   .strict();
 
-/** Configuração do provedor (localStorage). NUNCA contém chave: a chave fica no servidor proxy. */
-export const providerConfigSchema = z
+/** Configuração do provedor, formato 1 (etapa 6). Mantida para migração. */
+export const providerConfigV1Schema = z
   .object({
     version: z.literal(1),
     kind: z.enum(['local', 'proxy']),
@@ -50,9 +50,74 @@ export const providerConfigSchema = z
     acknowledgedCosts: z.boolean(),
   })
   .strict();
+export type ProviderConfigV1 = z.infer<typeof providerConfigV1Schema>;
+
+/** Preferências do WebLLM (etapa 7.1, §2). Download e chamadas pagas automáticas são sempre proibidos. */
+export const webllmSettingsSchema = z
+  .object({
+    modelId: z.string().max(120).nullable(),
+    profile: z.enum(['light', 'balanced', 'advanced']),
+    detail: z.enum(['concise', 'balanced', 'immersive']),
+    useMemory: z.boolean(),
+    useCanon: z.boolean(),
+    useNpcContext: z.boolean(),
+    consumption: z.enum(['economy', 'balanced', 'quality']),
+    paidAutoCalls: z.literal(false),
+    autoDownload: z.literal(false),
+  })
+  .strict();
+export type WebLlmSettings = z.infer<typeof webllmSettingsSchema>;
+
+export const DEFAULT_WEBLLM_SETTINGS: WebLlmSettings = {
+  modelId: null,
+  profile: 'balanced',
+  detail: 'immersive',
+  useMemory: true,
+  useCanon: true,
+  useNpcContext: true,
+  consumption: 'balanced',
+  paidAutoCalls: false,
+  autoDownload: false,
+};
+
+/**
+ * Configuração do provedor (localStorage), formato 2 (etapa 7.1). NUNCA contém chave: a chave
+ * fica no servidor proxy. `webllm` é o provedor preferido, mas nunca obrigatório: sem modelo
+ * carregado, o narrador local continua sendo usado.
+ */
+export const providerConfigSchema = z
+  .object({
+    version: z.literal(2),
+    kind: z.enum(['local', 'webllm', 'proxy']),
+    endpoint: z.string().max(300),
+    timeoutMs: z.number().int().min(2_000).max(120_000),
+    maxCallsPerSession: z.number().int().min(1).max(500),
+    sendMemories: z.boolean(),
+    acknowledgedCosts: z.boolean(),
+    webllm: webllmSettingsSchema,
+  })
+  .strict();
 export type ProviderConfig = z.infer<typeof providerConfigSchema>;
 
-export const DEFAULT_PROVIDER_CONFIG: ProviderConfig = { version: 1, kind: 'local', endpoint: '', timeoutMs: 30_000, maxCallsPerSession: 60, sendMemories: false, acknowledgedCosts: false };
+export const DEFAULT_PROVIDER_CONFIG: ProviderConfig = {
+  version: 2,
+  kind: 'webllm',
+  endpoint: '',
+  timeoutMs: 30_000,
+  maxCallsPerSession: 60,
+  sendMemories: false,
+  acknowledgedCosts: false,
+  webllm: DEFAULT_WEBLLM_SETTINGS,
+};
+
+/**
+ * Migração 1 → 2. 'proxy' continua 'proxy' (escolha explícita do usuário). 'local' passa a
+ * 'webllm' sem modelo: o comportamento é idêntico (narrador local) até o usuário baixar e
+ * carregar um modelo por conta própria.
+ */
+export function migrateProviderConfigV1(v1: ProviderConfigV1): ProviderConfig {
+  return { ...v1, version: 2, kind: v1.kind === 'proxy' ? 'proxy' : 'webllm', webllm: DEFAULT_WEBLLM_SETTINGS };
+}
 
 /** Profundidade máxima de um valor JSON (antes de validar o esquema). */
 export function jsonDepth(v: unknown, limit = AiResponseLimits.maxDepth + 2): number {

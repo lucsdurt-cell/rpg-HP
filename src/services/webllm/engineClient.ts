@@ -1,0 +1,233 @@
+/**
+ * Cliente do motor WebLLM (etapa 7.1). Um único worker e um único modelo por vez.
+ *
+ * - Carga só por pedido explícito do usuário (nunca automática), com progresso real do WebLLM.
+ * - Cancelar a carga encerra o worker: o download para e os arquivos já completos ficam no
+ *   cache para a próxima tentativa (o WebLLM só grava arquivos inteiros).
+ * - Gerações entram numa fila (uma de cada vez); `interrupt()` interrompe a atual.
+ * - Perda do dispositivo WebGPU ou falha do worker: encerra tudo com segurança e volta a
+ *   "ocioso" com a mensagem do erro; o jogo segue com o narrador local.
+ */
+import type { ChatCompletionMessageParam, MLCEngineInterface, ResponseFormat } from '@mlc-ai/web-llm';
+import { findCandidate } from '@/data/ai/webllmModels';
+import { appConfig } from './cache';
+
+export type EngineStatus =
+  | { phase: 'idle'; lastError: string | null }
+  | { phase: 'loading'; modelId: string; progress: number; text: string; startedAt: number }
+  | { phase: 'ready'; modelId: string; loadMs: number }
+  | { phase: 'generating'; modelId: string };
+
+export interface GenerateOptions {
+  maxTokens: number;
+  temperature?: number;
+  /** JSON estruturado: `{ type: 'json_object', schema }` (schema em texto JSON Schema). */
+  responseFormat?: ResponseFormat;
+  onDelta?: (text: string) => void;
+}
+
+export interface GenerateMetrics {
+  promptTokens: number | null;
+  completionTokens: number | null;
+  /** Medido no navegador (relógio de parede). */
+  wallMs: number;
+  /** Medido no navegador: tempo até o primeiro trecho. */
+  firstTokenMs: number | null;
+  /** Fornecidos pelo WebLLM em `usage.extra`, quando existirem. */
+  prefillTokensPerSec: number | null;
+  decodeTokensPerSec: number | null;
+  finishReason: string | null;
+}
+
+export interface GenerateResult {
+  text: string;
+  metrics: GenerateMetrics;
+  interrupted: boolean;
+}
+
+type Listener = (s: EngineStatus) => void;
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export function describeEngineError(e: unknown): { message: string; deviceLost: boolean } {
+  const name = e instanceof Error ? e.name : '';
+  const raw = e instanceof Error ? e.message : String(e);
+  const deviceLost = /DeviceLost|device (was )?lost/i.test(`${name} ${raw}`);
+  if (deviceLost) return { deviceLost, message: 'A placa de vídeo foi reiniciada ou ficou sem memória (dispositivo WebGPU perdido). O modelo foi liberado; tente um modelo menor ou recarregue.' };
+  if (/WebGPUNotAvailable|WebGPUNotFound|navigator\.gpu/i.test(`${name} ${raw}`)) return { deviceLost, message: 'WebGPU indisponível neste navegador ou aparelho.' };
+  if (/ShaderF16/i.test(`${name} ${raw}`)) return { deviceLost, message: 'Este adaptador não suporta shader-f16, exigido por este modelo.' };
+  if (/QuotaExceeded|quota/i.test(`${name} ${raw}`)) return { deviceLost, message: 'Espaço de armazenamento insuficiente para o modelo.' };
+  if (/fetch|network|Failed to fetch|NetworkError/i.test(raw)) return { deviceLost, message: 'Falha de rede ao baixar o modelo. Os arquivos já completos ficam no cache; tente de novo.' };
+  return { deviceLost, message: `Falha do WebLLM: ${raw.slice(0, 240)}` };
+}
+
+export class WebLlmEngineClient {
+  private worker: Worker | null = null;
+  private engine: MLCEngineInterface | null = null;
+  private status: EngineStatus = { phase: 'idle', lastError: null };
+  private listeners = new Set<Listener>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private loadToken = 0;
+  private interrupted = false;
+  private loadMs = 0;
+
+  constructor(private readonly createWorker: () => Worker = () => new Worker(new URL('../../workers/webllm.worker.ts', import.meta.url), { type: 'module' })) {}
+
+  getStatus() {
+    return this.status;
+  }
+
+  subscribe(fn: Listener) {
+    this.listeners.add(fn);
+    fn(this.status);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  }
+
+  private set(s: EngineStatus) {
+    this.status = s;
+    for (const l of this.listeners) l(s);
+  }
+
+  /** Carrega (e baixa, se preciso) um modelo. Só chame após autorização explícita do usuário. */
+  async load(modelId: string): Promise<{ ok: true; loadMs: number } | { ok: false; error: string }> {
+    if (!findCandidate(modelId)) return { ok: false, error: 'Modelo fora da lista avaliada.' };
+    if (this.status.phase === 'generating') return { ok: false, error: 'Aguarde a geração atual terminar.' };
+    await this.release(); // nunca dois modelos ao mesmo tempo
+    const token = ++this.loadToken;
+    const startedAt = performance.now();
+    this.set({ phase: 'loading', modelId, progress: 0, text: 'Preparando…', startedAt });
+    try {
+      const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm');
+      this.worker = this.createWorker();
+      this.worker.onerror = () => this.fail(new Error('O worker de inferência parou inesperadamente.'));
+      const engine = await CreateWebWorkerMLCEngine(this.worker, modelId, {
+        appConfig: await appConfig(),
+        initProgressCallback: (r) => {
+          if (token === this.loadToken) this.set({ phase: 'loading', modelId, progress: Math.max(0, Math.min(1, r.progress)), text: r.text.slice(0, 200), startedAt });
+        },
+      });
+      if (token !== this.loadToken) {
+        await engine.unload().catch(() => undefined);
+        return { ok: false, error: 'Carga cancelada.' };
+      }
+      this.engine = engine;
+      const loadMs = Math.round(performance.now() - startedAt);
+      this.loadMs = loadMs;
+      this.set({ phase: 'ready', modelId, loadMs });
+      return { ok: true, loadMs };
+    } catch (e) {
+      if (token !== this.loadToken) return { ok: false, error: 'Carga cancelada.' };
+      const d = describeEngineError(e);
+      this.teardown(d.message);
+      return { ok: false, error: d.message };
+    }
+  }
+
+  /** Cancela uma carga em andamento encerrando o worker. */
+  cancelLoad() {
+    if (this.status.phase !== 'loading') return;
+    this.loadToken++;
+    this.teardown(null);
+  }
+
+  /** Enfileira uma geração. Nunca altera estado do jogo: devolve só texto e métricas. */
+  generate(messages: ChatCompletionMessageParam[], opts: GenerateOptions): Promise<{ ok: true; result: GenerateResult } | { ok: false; error: string }> {
+    const run = async () => {
+      const engine = this.engine;
+      if (!engine || this.status.phase !== 'ready') return { ok: false as const, error: 'Nenhum modelo carregado.' };
+      const modelId = this.status.modelId;
+      const candidate = findCandidate(modelId);
+      this.interrupted = false;
+      this.set({ phase: 'generating', modelId });
+      const t0 = performance.now();
+      let first: number | null = null;
+      let text = '';
+      let finishReason: string | null = null;
+      let usage: Record<string, unknown> | null = null;
+      try {
+        const stream = await engine.chat.completions.create({
+          messages,
+          stream: true,
+          stream_options: { include_usage: true },
+          max_tokens: opts.maxTokens,
+          temperature: opts.temperature ?? 0.8,
+          response_format: opts.responseFormat,
+          ...(candidate?.supportsThinkingToggle ? { extra_body: { enable_thinking: false } } : {}),
+        });
+        for await (const chunk of stream) {
+          const delta = chunk.choices[0]?.delta?.content ?? '';
+          if (delta) {
+            if (first === null) first = performance.now() - t0;
+            text += delta;
+            opts.onDelta?.(text);
+          }
+          finishReason = chunk.choices[0]?.finish_reason ?? finishReason;
+          if (chunk.usage) usage = chunk.usage as unknown as Record<string, unknown>;
+        }
+        const extra = (usage?.extra ?? {}) as Record<string, unknown>;
+        this.set({ phase: 'ready', modelId, loadMs: this.loadMs });
+        return {
+          ok: true as const,
+          result: {
+            text,
+            interrupted: this.interrupted,
+            metrics: {
+              promptTokens: num(usage?.prompt_tokens),
+              completionTokens: num(usage?.completion_tokens),
+              wallMs: Math.round(performance.now() - t0),
+              firstTokenMs: first === null ? null : Math.round(first),
+              prefillTokensPerSec: num(extra.prefill_tokens_per_s),
+              decodeTokensPerSec: num(extra.decode_tokens_per_s),
+              finishReason,
+            },
+          },
+        };
+      } catch (e) {
+        const d = describeEngineError(e);
+        if (d.deviceLost) this.teardown(d.message);
+        else this.set({ phase: 'ready', modelId, loadMs: this.loadMs });
+        return { ok: false as const, error: d.message };
+      }
+    };
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => undefined);
+    return p;
+  }
+
+  /** Interrompe a geração atual (o texto parcial é devolvido e marcado como interrompido). */
+  async interrupt() {
+    if (this.status.phase !== 'generating' || !this.engine) return;
+    this.interrupted = true;
+    await this.engine.interruptGenerate();
+  }
+
+  /** Libera o modelo da memória de vídeo. O cache em disco continua (use cache.ts para excluir). */
+  async release() {
+    this.loadToken++;
+    const engine = this.engine;
+    this.engine = null;
+    if (engine) await engine.unload().catch(() => undefined);
+    this.teardown(null);
+  }
+
+  private fail(e: unknown) {
+    this.loadToken++;
+    this.teardown(describeEngineError(e).message);
+  }
+
+  private teardown(lastError: string | null) {
+    this.engine = null;
+    this.worker?.terminate();
+    this.worker = null;
+    this.set({ phase: 'idle', lastError });
+  }
+}
+
+let shared: WebLlmEngineClient | null = null;
+/** Instância única: garante um só modelo na memória por padrão. */
+export function getEngineClient() {
+  shared ??= new WebLlmEngineClient();
+  return shared;
+}
