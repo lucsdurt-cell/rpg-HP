@@ -10,6 +10,8 @@
  */
 import { CAMPAIGN_SCHEMA_VERSION, campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
 import type { CampaignSummary } from '@/types/domain';
+import type { EntryInput } from '@/engine/memory/records';
+import type { ChapterBody } from '@/services/validation/memorySchemas';
 import { createIndexedDbRepository } from '@/services/persistence/idbRepository';
 
 export type RepositoryKind = 'indexeddb' | 'local' | 'unavailable';
@@ -20,6 +22,10 @@ export interface SaveHint {
   type?: string;
   /** `false` durante avanços em execução (o checkpoint pós-avanço cobre o período). */
   periodic?: boolean;
+  /** Registros de memória gravados na MESMA transação do estado (etapa 6: decisões da narrativa). */
+  entries?: EntryInput[];
+  /** Corpos integrais de capítulos concluídos (etapa 6). */
+  bodies?: Omit<ChapterBody, 'campaignId'>[];
 }
 
 export interface OpenResult {

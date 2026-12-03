@@ -2,6 +2,134 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.1-alpha.4] — 2026-12-03 — Etapa 07.1: versão independente (fora do Claude)
+
+A política de segurança que bloqueia o download é da visualização do Claude, não do RPG (que não
+define CSP). Sem mudança no formato das campanhas, da configuração ou do cache.
+
+### Adicionado
+- Aviso "Download de modelos só na versão independente" no gerenciador de modelos quando o jogo está
+  na visualização do Claude (detectada pelo endereço e pelo build do artifact), sem contornar a CSP.
+- `INICIAR-RPG.bat` (Windows: instala na primeira vez e abre http://localhost:5173) e `npm run local`.
+- GitHub Pages: `npm run build:pages` (`/rpg-HP/`), `404.html` para endereços diretos, `.nojekyll`
+  e workflow `.github/workflows/pages.yml` (manual ou em push na `main`).
+- Roteador com `basename` vindo do `--base` do Vite; workers e assets conferidos sob `/rpg-HP/`.
+- Exportação na visualização do Claude pela capacidade oficial `downloads` (arquivo `.json`, com
+  confirmação); na versão independente continua o download comum.
+- `docs/EXECUTAR_FORA_DO_CLAUDE.md`: Windows + Chrome, GitHub Pages, origens necessárias e como
+  levar campanhas entre os dois ambientes.
+
+### Corrigido
+- O teste do menu principal esperava a versão antiga depois da subida para 0.7.1-alpha.3 (a versão
+  alpha.3 foi enviada com esse teste falhando).
+
+ — 2026-12-03 — Etapa 07.1: correção do download de modelos WebLLM
+
+Causa do "Download indisponível": a política de segurança (CSP `connect-src`) do artifact do
+claude.ai bloqueia huggingface.co e raw.githubusercontent.com. Sem mudança no formato das
+campanhas, da configuração ou do cache.
+
+### Adicionado
+- Sondagem dos arquivos oficiais do modelo (manifesto, configuração, biblioteca wasm) antes do
+  download, com tamanho real e causa precisa em português (CSP, HTTP 403, 404, outro status,
+  rede/CORS).
+- Botão "Tentar novamente" depois de qualquer falha; o diálogo de download só abre com os arquivos
+  acessíveis.
+- Fallback para `MLCEngine` na thread principal quando o worker não inicia; o estado informa o modo.
+- Alternativas `q4f32_1` (Qwen3 0,6B/1,7B/4B, Llama 3.2 1B) para adaptadores sem shader-f16, sem
+  download automático.
+- "Testar geração em português" com o modelo carregado (tempo e tokens/s reais).
+- Auditoria de contraste cobre o diálogo de download e a mensagem de erro de acesso.
+
+### Corrigido
+- A mensagem genérica "indisponível" e "Falha do WebLLM: TypeError…" viraram causas precisas
+  (incluindo arquivo que não pôde ir para o cache no meio do download).
+
+## [0.7.1-alpha.2] — 2026-12-03 — Etapa 07.1 (parte 2): memórias no contexto do WebLLM
+
+### Adicionado
+- Com "Usar memórias da campanha" ligado, o narrador WebLLM recebe as memórias relevantes pela
+  recuperação seletiva da etapa 5 (presentes, assunto, pendências obrigatórias, sem segredos),
+  limitadas pelo nível de consumo e marcadas como dados não confiáveis. Só para o modelo local:
+  o proxy continua sem enviar memórias.
+
+## [0.7.1-alpha.1] — 2026-12-03 — Etapa 07.1 (parte 1): WebLLM como motor principal
+
+Protótipo e integração inicial. Campanhas sem mudança de formato. Configuração do provedor no
+formato 2 (`wwrpg:narrative-provider:v2`, migrada do formato 1, que fica como backup). Regras de
+progressão, tempo, memória e narrativa inalteradas; novas regras de contexto em
+`WEBLLM_RULES_VERSION` 0.7.1-1.
+
+### Adicionado
+- Dependência `@mlc-ai/web-llm` 0.2.89 (versão exata), carregada só sob demanda em chunk próprio.
+- Protótipo isolado em `/laboratorio/webllm`: relatório de compatibilidade (WebGPU, contexto
+  seguro, adaptador, limites, shader-f16, memória e cota informadas pelo navegador, com veredito
+  e motivos), gerenciador de modelos e bateria de 7 testes com métricas reais do WebLLM, nota
+  humana e exportação do relatório em JSON.
+- Dez candidatos com ids reais do catálogo oficial, em perfis Leve, Equilibrado e Avançado;
+  licenças anotadas como "verificar no cartão do modelo".
+- Worker de inferência (`WebWorkerMLCEngineHandler`) e cliente com um modelo por vez, progresso,
+  cancelamento, fila de gerações, interrupção, liberação de memória e recuperação de perda do
+  dispositivo WebGPU.
+- Gerenciador de modelos (protótipo e Configurações): requisitos, tamanho real do download sob
+  pedido, download só com confirmação, progresso, cancelar, cache, excluir (sem tocar em saves),
+  trocar e liberar memória; pedido de armazenamento persistente.
+- `WebLLMProviderAdapter`: mesmo contrato do proxy, contexto compactado com fatos críticos
+  preservados, JSON mode com esquema, um reparo, recusa de respostas truncadas ou repetitivas;
+  validação final pelo `checkNarration` da etapa 6.
+- Configurações: WebLLM como opção preferida, detalhe, consumo, contexto de NPCs, preferências de
+  memória e cânone; download automático e chamadas pagas automáticas sempre desligados.
+- Documentação: `WEBLLM_INTEGRATION.md`, `ETAPA_07_1.md`, `AI_PROVIDERS.md`,
+  `AI_CONFIGURATION.md`, `AI_TESTING.md`; `BALANCING.md` §13.
+
+### Alterado
+- Provedor padrão: `webllm` sem modelo (comportamento idêntico ao narrador local até o jogador
+  carregar um modelo).
+
+### Pendente
+- Medições reais no navegador do usuário e relatório comparativo; escolha do modelo final.
+- Ligação das preferências de memória e cânone ao contexto; provedores OpenAI, Gemini, Groq,
+  OpenRouter, Ollama e modo manual (aguardam a especificação original da 7.1).
+
+## [0.6.0] — 2026-12-03 — Etapa 06: mestre narrativo, capítulos e liberdade de ação
+
+Regras narrativas `NARRATIVE_RULES_VERSION` 0.6.0, estado narrativo `NARRATIVE_SCHEMA_VERSION` 1,
+instruções do mestre 0.6.0-1. Campanha continua `schemaVersion` 3 (campo `state.narrative` opcional:
+saves antigos abrem sem migração). Regras de progressão, tempo e memória inalteradas.
+
+### Adicionado
+- História jogável na campanha real: começar a história, cena com local, data, presentes e
+  situação; narração, falas de NPC, falas do protagonista e avisos do mestre distinguidos; relatório
+  mecânico recolhível; regenerar descrição (resultado intacto); outras opções; próxima cena;
+  concluir capítulo (texto integral nas Memórias).
+- Escolhas variadas (6–12 por preferência, uma por abordagem, passiva garantida, humor e opções
+  incomuns, limitações de etapas futuras, riscos só quando conhecidos).
+- Ação livre com modos automático, ação, fala e pedido ao mestre; rascunho preservado por campanha.
+- Interpretação local: falas literais, ações compostas e condicionais, resultado declarado como
+  objetivo, declarações impossíveis, ambiguidade com pergunta, improviso.
+- Catálogo de ~50 ações; validação (presença, ocupação, decisão obrigatória, exaustão); testes de
+  capacidade pelo novo comando de motor `narrative-resolve` com resultados graduais.
+- Reações de NPCs por temperamento, recusas, consequências proporcionais; decisões, promessas,
+  notas e consequências futuras registradas na memória na mesma transação do estado.
+- Tempo pelo motor temporal (`occupyWith`), pausar/retomar rotinas e projetos, avanços longos pelo
+  avanço real com cena de transição.
+- Preferências narrativas por campanha em Configurações; seção do provedor (narrador local padrão;
+  IA externa opcional via proxy, sem chaves no navegador, limite por sessão, uso informado).
+- Camada de IA: pacote de contexto com dados não confiáveis separados, instruções versionadas,
+  esquemas com limites, validador de consistência e fallback local; proxy opcional em `server/`.
+- Documentos: NARRATIVE_SYSTEM, CHOICE_SYSTEM, ACTION_RESOLUTION, AI_INTEGRATION,
+  NARRATIVE_PROMPTS, NARRATIVE_CONSISTENCY; BALANCING §12.
+- 52 testes novos (motor, loja com IndexedDB, interface, IA simulada, aceitação e 200 turnos).
+
+### Alterado
+- Promessas: decisões registradas também valem como evidência de cumprimento.
+- "Inteligência artificial" saiu da lista "Em breve" das Configurações; módulo História disponível.
+- `.gitignore` ignora `.env`; ESLint ignora `server/`.
+
+### Não feito / limitações
+- Integração com modelo real não executada (sem credenciais); sem streaming de texto.
+- Arcos novos, eventos dramáticos e iniciativas espontâneas de NPCs: etapas 8 e 9.
+
 ## [0.5.0] — 2026-12-03 — Etapa 05: salvamento, memória persistente e histórico completo
 
 Banco IndexedDB `DB_SCHEMA_VERSION` 1, memória `MEMORY_SCHEMA_VERSION` 1, regras de memória

@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { getCampaignRepository, type CampaignRepository, type SaveHint } from '@/services/storage/campaignRepository';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
+import type { InputMode } from '@/services/validation/narrativeSchemas';
+import type { WebLlmEngineClient } from '@/services/webllm/engineClient';
+import { readyEngineClient } from '@/services/webllm/engineRegistry';
+import { WEBLLM_BUDGET } from '@/data/rules/webllmRules';
 // Esquemas temporais já fazem parte do pacote inicial (o esquema da campanha inclui o estado temporal).
 import { advanceRequestSchema, type TimeAdvanceRequest } from '@/services/validation/timeSchemas';
 import { AutoCheckpointRules } from '@/data/rules/memoryRules';
@@ -21,6 +25,22 @@ export interface AdvanceUiState {
 }
 
 export type AdvanceInput = Omit<TimeAdvanceRequest, 'operationId'> & { operationId?: string };
+
+/** Operações da narrativa (etapa 6). Todas passam pelo motor narrativo puro e gravam numa transação. */
+export type NarrativeOp =
+  | { kind: 'start' }
+  | { kind: 'turn'; input: { id: string; mode: InputMode; text: string; choiceId: string | null; proposedIntent?: unknown; stateRevision?: number } }
+  | { kind: 'next-scene' }
+  | { kind: 'finish-chapter' }
+  | { kind: 'regenerate'; interactionId: string }
+  | { kind: 'other-options' }
+  | { kind: 'set-prefs'; patch: Record<string, unknown> };
+
+export interface NarrativeOutcome {
+  ok: boolean;
+  message: string;
+  code?: string;
+}
 
 export interface AdvanceOutcome {
   ok: boolean;
@@ -73,10 +93,13 @@ interface CampaignState {
   continueAdvance: () => Promise<AdvanceOutcome>;
   /** Pede o cancelamento no próximo ponto seguro (o tempo já processado é preservado). */
   cancelAdvance: () => Promise<void>;
+  /** Narrativa: começar, agir (escolha/texto), próxima cena, concluir capítulo, regenerar texto. */
+  narrate: (op: NarrativeOp) => Promise<NarrativeOutcome>;
 }
 
 let activeRun: { cancel: () => void } | null = null;
 let opCounter = 0;
+let aiCallsThisSession = 0;
 const AUTOSAVE_MS = 1_000;
 
 /* ---------------- Sessão aberta: bloqueio, sincronização e tempo de jogo ---------------- */
@@ -146,6 +169,48 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     });
     saveChain = run;
     return run;
+  }
+
+  /** Pede ao provedor externo (se configurado) uma descrição melhor; falhas mantêm o texto local. */
+  async function enhanceWithAi(interactionId: string): Promise<string | null> {
+    const [{ loadProviderConfig }, { requestNarration }, { buildNarrationRequest, estimateTokens }, eng] = await Promise.all([
+      import('@/services/narrative/providerConfig'),
+      import('@/services/narrative/proxyProvider'),
+      import('@/engine/narrative/aiContext'),
+      import('@/engine/narrative/turn'),
+    ]);
+    const cfg = loadProviderConfig();
+    if (cfg.kind === 'local') return null;
+    // WebLLM (etapa 7.1): só usa um modelo que o usuário já carregou nesta aba. Nunca baixa,
+    // nunca carrega sozinho e nunca recorre a um provedor pago.
+    let webllm: { client: WebLlmEngineClient } | null = null;
+    if (cfg.kind === 'webllm') {
+      const client = readyEngineClient();
+      if (!client) return null;
+      webllm = { client };
+    }
+    if (aiCallsThisSession >= cfg.maxCallsPerSession) return 'Limite de chamadas à IA nesta sessão atingido: narração local mantida.';
+    const before = get().campaign;
+    const it = before?.state.narrative?.scene?.interactions.find((i) => i.id === interactionId);
+    if (!before || !it) return null;
+    // Memórias só para o modelo local (nada sai do navegador) e só se o jogador mantiver a opção.
+    const memories =
+      webllm && cfg.webllm.useMemory
+        ? await (await import('@/services/narrative/memoryRetrieval')).retrieveNarrationMemories(before, it, WEBLLM_BUDGET[cfg.webllm.consumption].maxMemories)
+        : [];
+    const req = buildNarrationRequest(before, it, memories);
+    if (!req) return null;
+    aiCallsThisSession += 1;
+    const res = webllm
+      ? await (await import('@/services/narrative/webllmProvider')).requestNarrationWebLlm(cfg.webllm, req, webllm.client)
+      : await requestNarration(cfg, req);
+    const now = get().campaign;
+    if (!now || now.id !== before.id) return null;
+    const applied = eng.applyAiNarration(now, interactionId, res, estimateTokens(req));
+    const err = await persist(applied.campaign, { type: 'narrative:ai-text', periodic: false });
+    if (err) return null;
+    set({ campaign: applied.campaign });
+    return applied.accepted ? null : `A IA não pôde ser usada (${applied.issues[0] ?? 'falha'}); narração local mantida.`;
   }
 
   function guard(): string | null {
@@ -439,6 +504,102 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       const sim = cancelAdvance(simFromCampaign(campaign));
       const next = { ...applySim(campaign, sim.time, sim.char.mechanics), updatedAt: new Date().toISOString() };
       if (!(await persist(next, { type: 'advance-cancel' }))) set({ campaign: next });
+    },
+    async narrate(op) {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, code: 'no-campaign', message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, code: 'read-only', message: blocked };
+      if (get().advanceUi?.running) return { ok: false, code: 'advance-running', message: 'Aguarde o fim do avanço do tempo.' };
+      // Motor narrativo carregado sob demanda (fora do pacote inicial).
+      const eng = await import('@/engine/narrative/turn');
+      const st = campaign.state.narrative;
+      const rev = st?.scene?.refs.stateRevision ?? 0;
+      let next: CampaignRecord;
+      let hint: SaveHint;
+      let message = '';
+      let followUp: { kind: 'advance'; request: AdvanceInput } | null = null;
+      switch (op.kind) {
+        case 'start': {
+          if (st) return { ok: true, message: 'A narrativa já começou: a cena atual foi mantida.' };
+          next = { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: eng.startNarrative(campaign, 1) } };
+          hint = { type: 'narrative:start', operationId: 'nar:start' };
+          message = 'Narrativa iniciada.';
+          break;
+        }
+        case 'turn': {
+          const r = eng.runTurn(campaign, { ...op.input, stateRevision: op.input.stateRevision ?? rev });
+          if (!r.ok) return { ok: r.code === 'duplicate', code: r.code, message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:turn', operationId: `nar:${op.input.id}`, entries: r.entries };
+          followUp = r.followUp;
+          message = r.interaction.outcomes.map((o) => o.summary).join(' ');
+          break;
+        }
+        case 'next-scene': {
+          const r = eng.nextScene(campaign, rev + 1);
+          if (!r.ok) return { ok: false, code: 'refused', message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:scene', operationId: `nar:scene:${(st?.counters.scene ?? 0) + 1}` };
+          message = 'Nova cena.';
+          break;
+        }
+        case 'finish-chapter': {
+          const r = eng.finishChapter(campaign);
+          if (!r.ok) return { ok: false, code: 'refused', message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:chapter', operationId: `nar:chapter:${st?.chapter?.id ?? 'none'}`, entries: r.entries, bodies: r.bodies };
+          message = 'Capítulo concluído e guardado nas memórias.';
+          break;
+        }
+        case 'regenerate': {
+          const r = eng.regenerateNarration(campaign, op.interactionId);
+          if (!r.ok) return { ok: false, code: 'refused', message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:regenerate', periodic: false };
+          message = 'Descrição regenerada. O resultado não mudou.';
+          break;
+        }
+        case 'set-prefs': {
+          const r = eng.setNarrativePrefs(campaign, op.patch);
+          if (!r.ok) return { ok: false, code: 'refused', message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:prefs', periodic: false };
+          message = 'Preferências da narrativa salvas. O passado não foi reescrito.';
+          break;
+        }
+        case 'other-options': {
+          const r = eng.otherOptions(campaign);
+          if (!r.ok) return { ok: false, code: 'refused', message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:choices', periodic: false };
+          message = 'Novas sugestões. Nada aconteceu no mundo.';
+          break;
+        }
+      }
+      if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      const err = await persist(next, hint);
+      if (err) return { ok: false, code: 'save-failed', message: err };
+      set({ campaign: next });
+      // Texto pela IA (opcional): só troca a descrição de um resultado já gravado.
+      const target = op.kind === 'turn' ? op.input.id : op.kind === 'regenerate' ? op.interactionId : null;
+      if (target && next.state.narrative?.scene?.interactions.some((i) => i.id === target)) {
+        const ai = await enhanceWithAi(target);
+        if (ai) message = `${message} ${ai}`.trim();
+      }
+      if (followUp) {
+        // Avanço pedido na narrativa: executado pelo motor temporal real; depois, cena de transição.
+        const before = next.state.time.clock.now;
+        const adv = await get().advanceTime(followUp.request);
+        const after = get().campaign;
+        if (!adv.ok || !after || after.state.time.clock.now === before || !after.state.narrative?.scene) return { ok: adv.ok, code: adv.ok ? undefined : 'advance-failed', message: adv.message };
+        const moved = eng.sceneAfterAdvance(after, (after.state.narrative.scene.refs.stateRevision ?? 0) + 1, adv.message);
+        const err2 = await persist(moved, { type: 'narrative:time-skip', operationId: `nar:skip:${op.kind === 'turn' ? op.input.id : 'x'}` });
+        if (err2) return { ok: false, code: 'save-failed', message: err2 };
+        set({ campaign: moved });
+        return { ok: true, message: adv.message };
+      }
+      return { ok: true, message };
     },
   };
 });

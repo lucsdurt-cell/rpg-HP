@@ -214,6 +214,18 @@ function focusCheck() {
   await page.waitForTimeout(400);
   const stage5 = ['/importar', ...(campaignId ? [`/recuperacao/${campaignId}`] : [])];
 
+  // Etapa 6: História jogável — tela inicial, primeira cena, uma escolha e uma ação livre reais.
+  await go('/campanha');
+  await scan('arcane@1440 história/início');
+  await page.getByRole('button', { name: /Começar a história/ }).click().catch(() => {});
+  await page.getByRole('heading', { name: 'O que você faz?' }).waitFor({ timeout: 5000 }).catch(() => {});
+  await page.getByRole('list', { name: 'Escolhas disponíveis' }).getByRole('button').first().click().catch(() => {});
+  await page.waitForTimeout(400);
+  await page.getByRole('radio', { name: 'Fala' }).check({ force: true }).catch(() => {});
+  await page.getByRole('textbox', { name: /Exatamente o que o personagem diz/ }).fill('Posso me sentar aqui?').catch(() => {});
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click().catch(() => {});
+  await page.waitForTimeout(400);
+
   // Etapa 4: dados reais para as telas de tempo (modelo de rotinas, projeto, compromisso,
   // lembrete e uma semana vivida), criados pela própria interface.
   const dlg = () => page.getByRole('dialog');
@@ -259,6 +271,18 @@ function focusCheck() {
       for (const r of uniq) { await go(r); await scan(tag(r)); }
       // Etapa 5 — Salvamentos, Diário e Memórias: todas as abas; detalhe de registro; importação e recuperação.
       for (const r of stage5) { await go(r); await scan(tag(r)); }
+      // Etapa 6 — História: relatório mecânico aberto e confirmação de concluir capítulo.
+      await go('/campanha');
+      for (const d of await page.locator('details').all()) await d.evaluate((el) => { el.open = true; }).catch(() => {});
+      await scan(tag('história/cena com relatório'));
+      const finish = page.getByRole('button', { name: 'Concluir capítulo' });
+      if (await finish.count() && await finish.isEnabled()) { await finish.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('história/concluir capítulo'), { root: '[role=dialog],[role=alertdialog]' }); await page.keyboard.press('Escape'); }
+      if (SHOTS && w === 1440) await page.screenshot({ path: `${SHOTS}/${theme}-historia.png`, fullPage: true });
+      // Etapa 6 — Configurações: narrativa da campanha e provedor de IA (modo proxy com campos visíveis).
+      await go('/campanha/configuracoes');
+      await page.getByRole('combobox', { name: 'Provedor' }).selectOption('proxy').catch(() => {});
+      await page.waitForTimeout(150);
+      await scan(tag('configurações/narrativa e IA'));
       for (const mod of ['salvamentos', 'diario', 'memorias']) {
         await go('/campanha/' + mod);
         for (const t of await page.getByRole('tab').allTextContents()) {
@@ -291,6 +315,29 @@ function focusCheck() {
           if (await btn.count()) { await btn.first().click().catch(() => {}); await page.waitForTimeout(700); }
         }
         await scan(tag('lab/' + t));
+      }
+      // Etapa 7.1 — Protótipo WebLLM: relatório de compatibilidade e diálogo de download (nunca confirmado).
+      await go('/laboratorio/webllm');
+      await page.waitForFunction(() => /Contexto seguro/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
+      await scan(tag('webllm'));
+      const dl = page.getByRole('button', { name: /Baixar e carregar/ }).first();
+      if (await dl.count()) {
+        // Arquivos acessíveis (respostas simuladas, nada é baixado): sondagem ok → diálogo de confirmação.
+        const okBody = JSON.stringify({ records: [{ dataPath: 'p.bin', format: 'raw-shard', nbytes: 1048576, records: [] }] });
+        await page.route('https://huggingface.co/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: okBody }));
+        await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' } }));
+        await dl.click().catch(() => {});
+        await page.locator('[role=dialog],[role=alertdialog]').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await scan(tag('webllm/confirmar download'), { root: '[role=dialog],[role=alertdialog]' });
+        await page.keyboard.press('Escape');
+        // Servidor recusa (403): mensagem precisa e "Tentar novamente".
+        await page.unroute('https://huggingface.co/**');
+        await page.route('https://huggingface.co/**', (r) => r.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*' }, body: 'x' }));
+        await dl.click().catch(() => {});
+        await page.getByRole('button', { name: 'Tentar novamente' }).first().waitFor({ timeout: 5000 }).catch(() => {});
+        await scan(tag('webllm/erro de acesso'));
+        await page.unroute('https://huggingface.co/**');
+        await page.unroute('https://raw.githubusercontent.com/**');
       }
       // Etapa 4 — Passagem do tempo: prévia, avanço concluído, aviso, abas e confirmação longa.
       const pick = async (name) => { await page.getByRole('tab', { name, exact: true }).click().catch(() => {}); await page.waitForTimeout(120); };
@@ -413,7 +460,7 @@ function focusCheck() {
 
       // Estados interativos (hover) e foco por teclado: só na largura maior.
       if (w === 1440) {
-        for (const r of ['/', '/campanha', '/campanha/ficha', '/campanha/tempo', '/campanha/calendario', '/campanha/rotinas', '/campanha/salvamentos', '/campanha/diario', '/campanha/memorias', '/carregar', '/importar', '/configuracoes', '/laboratorio', '/nova-campanha/identidade']) {
+        for (const r of ['/', '/campanha', '/campanha/ficha', '/campanha/tempo', '/campanha/calendario', '/campanha/rotinas', '/campanha/salvamentos', '/campanha/diario', '/campanha/memorias', '/carregar', '/importar', '/configuracoes', '/laboratorio', '/laboratorio/webllm', '/nova-campanha/identidade']) {
           await go(r);
           const n = await page.$$eval('button,a[href],[role=tab],input,select,textarea', (es) => es.length);
           for (let i = 0; i < Math.min(n, 40); i++) {

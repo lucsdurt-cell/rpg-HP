@@ -4,7 +4,7 @@
 Projeto de fã para uso pessoal, sem finalidade comercial. Não afiliado a J.K. Rowling ou
 Warner Bros.
 
-Versão **0.5.0** · Etapa **05/20** (salvamento, memória persistente e histórico completo).
+Versão **0.6.0** · Etapa **06/20** (mestre narrativo, capítulos e liberdade de ação).
 
 ## Requisitos
 
@@ -28,6 +28,8 @@ Abra o endereço exibido (normalmente http://localhost:5173).
 | Comando | Descrição |
 |---|---|
 | `npm run dev` | servidor de desenvolvimento |
+| `npm run local` | servidor de desenvolvimento abrindo o navegador (usado pelo `INICIAR-RPG.bat`) |
+| `npm run build:pages` | build para o GitHub Pages (`/rpg-HP/`, com `404.html`) |
 | `npm run build` | verificação de tipos + build de produção em `dist/` |
 | `npm run preview` | serve o build de produção |
 | `npm run test` | testes unitários e de componentes (Vitest) |
@@ -86,6 +88,32 @@ Abra o endereço exibido (normalmente http://localhost:5173).
 - Detalhes: `docs/SAVE_SYSTEM.md`, `docs/MEMORY_SYSTEM.md`, `docs/DATA_SCHEMA.md`,
   `docs/CONTEXT_RETRIEVAL.md`.
 
+## Jogando a história (etapa 6)
+
+1. Crie ou carregue uma campanha e abra **História** → "Começar a história".
+2. Escolha uma das opções ou escreva uma ação livre (automático, ação, fala ou pedido ao mestre).
+3. "Outras opções", "Regenerar descrição", "Próxima cena" e "Concluir capítulo" ficam abaixo das escolhas.
+4. Preferências da narrativa e o provedor do narrador ficam em **Configurações**. O narrador local
+   não precisa de internet; a IA externa é opcional e usa o proxy de `server/` (ver `server/README.md`).
+
+## Narrador com IA local (WebLLM, etapa 7.1)
+
+> **Fora do Claude:** o download de modelos não funciona na visualização do Claude (a política de
+> segurança de lá bloqueia o Hugging Face). Instruções para Windows/Chrome e GitHub Pages em
+> [`docs/EXECUTAR_FORA_DO_CLAUDE.md`](docs/EXECUTAR_FORA_DO_CLAUDE.md). No Windows, basta dar dois
+> cliques em `INICIAR-RPG.bat`.
+
+O mestre pode usar um modelo de linguagem rodando **no seu navegador** (WebGPU), sem chave e sem
+custo. Nada é baixado sem confirmação.
+
+1. Rode o jogo localmente (`npm run dev`) e abra no Chrome ou Edge com WebGPU.
+2. Teste o computador em `/laboratorio/webllm` (compatibilidade, download autorizado, bateria de
+   testes e relatório exportável).
+3. Em Configurações → "Narrador e inteligência artificial", escolha WebLLM e carregue um modelo em
+   "Gerenciar modelos". Sem modelo carregado, o narrador local continua funcionando.
+
+Detalhes: `docs/WEBLLM_INTEGRATION.md`.
+
 ## Estrutura
 
 ```
@@ -112,13 +140,13 @@ Detalhes em `docs/ARCHITECTURE.md`.
 
 - Salvamentos ficam no IndexedDB deste navegador; sem IndexedDB (alguns modos privados), nada é
   salvo e a interface avisa. Sincronização entre aparelhos só por exportação/importação manual.
-- Capítulos narrativos e memórias próprias de NPCs têm estrutura pronta, mas só serão gerados nas
-  etapas 6 e 9.
-- A campanha criada mostra só o prólogo baseado nos dados; capítulos jogáveis na etapa 6.
+- Memórias próprias de NPCs têm estrutura pronta, mas só serão geradas na etapa 9.
+- O narrador local usa frases curtas e lugares genéricos originais; a IA externa é opcional e não
+  foi testada contra um modelo real (exige credenciais no proxy).
 - A passagem do tempo é jogável (agenda, rotinas, projetos, avanços); NPCs em segundo plano
   ainda não (etapa 9) e não há envelhecimento biológico (etapa 19).
-- Escolhas e ações personalizadas só funcionam no modo demonstração, com confirmação local e
-  sem consequências (resolução na etapa 6).
+- Feitiços, duelos, poções, quadribol e comércio são narrados como tentativa; os sistemas completos
+  chegam nas etapas 11–16. NPCs ainda não tomam iniciativas próprias (etapa 9).
 - A Enciclopédia não tem verbetes (etapa 7).
 - Módulos da navegação marcados com "Etapa N" abrem apenas páginas informativas.
 - Testado em Chromium; Firefox, Safari e leitores de tela reais ainda não foram verificados.

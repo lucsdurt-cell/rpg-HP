@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import { routerBasename } from './basePath';
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router-dom';
 import { GameLayout } from '@/components/layout/GameLayout';
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary';
@@ -22,6 +23,7 @@ const StoryPage = lazyNamed(() => import('@/pages/campaign/StoryPage'), 'StoryPa
 const SavesPage = lazyNamed(() => import('@/pages/saves/SavesPage'), 'SavesPage');
 const ModuleInfoPage = lazyNamed(() => import('@/pages/modules/ModuleInfoPage'), 'ModuleInfoPage');
 const LabPage = lazyNamed(() => import('@/pages/lab/LabPage'), 'LabPage');
+const WebLlmLabPage = lazyNamed(() => import('@/pages/lab/WebLlmLabPage'), 'WebLlmLabPage');
 const TimePage = lazyNamed(() => import('@/pages/time/TimePage'), 'TimePage');
 const CalendarPage = lazyNamed(() => import('@/pages/time/CalendarPage'), 'CalendarPage');
 const RoutinesPage = lazyNamed(() => import('@/pages/time/RoutinesPage'), 'RoutinesPage');
@@ -63,6 +65,7 @@ export const routes: RouteObject[] = [
       { path: '/configuracoes', element: <SettingsPage /> },
       { path: '/creditos', element: <CreditsPage /> },
       { path: '/laboratorio', element: <LabPage /> },
+      { path: '/laboratorio/webllm', element: <WebLlmLabPage /> },
       // Demonstração: dados ilustrativos, nunca salvos.
       { path: '/demo', element: <GameLayout mode="demo" />, children: gameChildren },
       // Campanha real: dados do campaignStore; sem campanha, estados vazios.
@@ -77,4 +80,5 @@ export const routes: RouteObject[] = [
  * onde a URL não pode carregar caminhos): rotas em memória, iniciando no menu.
  */
 export const createAppRouter = () =>
-  import.meta.env.VITE_ROUTER === 'memory' ? createMemoryRouter(routes) : createBrowserRouter(routes);
+  import.meta.env.VITE_ROUTER === 'memory' ? createMemoryRouter(routes) : createBrowserRouter(routes, { basename: routerBasename(import.meta.env.BASE_URL) });
+

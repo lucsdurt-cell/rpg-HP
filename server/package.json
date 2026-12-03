@@ -1,0 +1,16 @@
+{
+  "name": "wwrpg-narrative-proxy",
+  "private": true,
+  "version": "0.6.0",
+  "description": "Proxy opcional do mestre narrativo (etapa 6). Guarda a chave da API fora do navegador.",
+  "type": "module",
+  "scripts": {
+    "start": "node narrative-proxy.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

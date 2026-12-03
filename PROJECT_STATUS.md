@@ -1,9 +1,48 @@
 # Estado do projeto
 
-- **Versão:** 0.5.0 — etapa 05/20 concluída (Salvamento, memória persistente e histórico completo)
-- **Próxima etapa:** 06 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
-- Requisitos da etapa 5: `docs/ETAPA_05.md`; salvamento: `docs/SAVE_SYSTEM.md`; memória:
-  `docs/MEMORY_SYSTEM.md`; formatos: `docs/DATA_SCHEMA.md`; contexto: `docs/CONTEXT_RETRIEVAL.md`
+- **Versão:** 0.7.1-alpha.4 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento
+- **Próxima etapa:** 07 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
+- Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
+  `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
+  `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`
+- Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho da etapa no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 6 (concluída)
+
+### Implementado
+- **6A Estado e cenas:** `state.narrative` opcional e versionado; cenas com local, data, presentes,
+  situação e aberturas por cenário inicial; capítulos com corpo integral levado às Memórias; arco
+  inicial; recarregar nunca cria cena.
+- **6B Escolhas:** 6–12 por preferência, abordagens diferentes, passiva garantida, humor e opções
+  incomuns, limitações de etapas futuras, "outras opções".
+- **6C Ações:** interpretação local (falas literais, compostas, condicionais, resultado declarado,
+  impossíveis, ambíguas, improviso), catálogo de ~50 ações, validação, testes de capacidade pelo
+  comando `narrative-resolve` com resultados graduais.
+- **6D Reações e consequências:** NPCs por temperamento, recusas, consequências proporcionais,
+  decisões/promessas/notas/consequências futuras na memória (mesma transação).
+- **6E/6F IA:** contexto com dados não confiáveis separados, instruções versionadas, esquemas com
+  limites, validador de consistência e fallback local; proxy opcional (`server/`) sem chaves no
+  navegador; configuração e uso em Configurações.
+- **6G Tempo:** ações gastam tempo pelo motor temporal; rotinas/projetos pausados pelo comando
+  oficial; avanços longos pelo avanço real com cena de transição; idempotência por id de ação.
+- **6H Interface:** História jogável, ação livre com modos e rascunho, relatório recolhível,
+  regenerar, concluir capítulo; preferências da narrativa por campanha.
+- **6I:** 52 testes novos, documentação, versão 0.6.0.
+
+### Limitações e problemas conhecidos
+- A IA externa **nunca foi executada contra um modelo real** (sem credenciais); está testada só com
+  respostas simuladas. Sem streaming; o cancelamento é por tempo máximo.
+- O narrador local tem vocabulário limitado e lugares genéricos; personagens canônicos e lore
+  completa são da etapa 7.
+- Arcos novos, eventos dramáticos e iniciativas espontâneas de NPCs: etapas 8 e 9. Decisões
+  pendentes de cena existem no formato, mas o motor ainda não as cria sozinho.
+- O módulo "Conquistas" continua planejado (marcado para a etapa 6 no mapa antigo, fora do escopo
+  da especificação desta etapa).
+- Testado em Chromium (Playwright) e jsdom; Firefox, Safari e leitores de tela reais não verificados.
+
+### Ponto de retomada
+Etapa 6 concluída e com commits locais no ramo `claude/project-thread-qqlrud` (push/PR aguardam
+confirmação do usuário). A etapa 7 só começa com autorização explícita.
 
 ## Etapa 5 (concluída)
 
@@ -44,7 +83,6 @@ testes `persistence`, `persistenceAcceptance`, `memory`, `centuryAcceptance`, `s
   celular.
 - Testado só em Chromium (Playwright) e jsdom. Firefox, Safari, leitores de tela reais e
   aparelhos físicos não verificados.
-- Projeto não está em Git; existe apenas neste contêiner.
 
 ### Ponto de retomada
 Etapa 5 concluída; não há trabalho interrompido. A etapa 6 só começa com autorização explícita.
@@ -86,7 +124,6 @@ testes `src/tests/time*.test.ts(x)`.
   motor. Não há comando para apagar métodos nem para pausar uma sequência inteira de uma vez.
 - Salvamento continuava só no `localStorage` (resolvido na etapa 5).
 - Chunk principal: 315,46 kB (103,47 kB gzip); páginas e motor pesado do tempo sob demanda.
-- Projeto não está em Git; existe apenas neste contêiner.
 - Testado só em Chromium (360–1440 px). Firefox, Safari, leitores de tela reais e aparelhos
   fracos físicos não verificados; os tempos do benchmark são de um servidor Xeon, não de celular.
 
@@ -138,7 +175,6 @@ Etapa 4 concluída (a etapa 5 foi autorizada e concluída depois).
 - Requisitos qualitativos S+ dependem de evidências que só sistemas futuros registrarão.
 - Chunk principal subiu de 420 kB para 460 kB (147 kB gzip): a barra superior calcula rank e
   recursos com o núcleo do motor; comandos, laboratório e migração carregam sob demanda.
-- Projeto não está em Git; existe apenas neste contêiner.
 - Firefox, Safari, leitores de tela reais e aparelhos fracos físicos não verificados.
 
 ### O que a etapa 4 precisará
@@ -174,7 +210,6 @@ Etapa 4 concluída (a etapa 5 foi autorizada e concluída depois).
 - Sem efeito mecânico de talentos, afinidades, potencial e regras avançadas (etapas indicadas na UI).
 - Chunk principal subiu de 370 kB para 420 kB (134 kB gzip): schemas Zod e motor de exibição da
   campanha carregam no início para restaurar a última campanha.
-- Projeto não está em Git; existe apenas neste contêiner.
 - Firefox, Safari e leitores de tela reais não verificados.
 
 ### O que a etapa 3 precisará
@@ -247,3 +282,53 @@ escolhas, banco de lore, NPCs autônomos, economia, combate, IA.
   navegador, não é armadilha de foco).
 - Verificação com leitores de tela reais, Firefox e Safari ainda não foi feita.
 - O projeto não está sob controle de versão Git neste ambiente.
+
+## Etapa 7 (em andamento, pausada a pedido do usuário)
+
+- Último bloco concluído: 7A (esquemas `services/validation/loreSchemas.ts`, tipos `types/lore.ts`,
+  construtores `data/lore/build.ts`, fontes `data/lore/sources.ts`).
+- Em andamento: 7B — personagens em `data/lore/characters/` (students, staff, adults, others).
+  Arquivos ainda não ligados ao app nem testados (só verificação de tipos).
+- Pendente: 7C–7I (geografia, história, famílias, magia, integração narrativa, enciclopédia, testes, docs).
+- Próximo passo exato: criar `data/lore/characters/index.ts` + motor `engine/lore/*` e o teste de validação da biblioteca.
+
+## Etapa 7.1 — WebLLM como motor principal (v0.7.1-alpha.1 a alpha.3)
+
+Implementado: protótipo `/laboratorio/webllm` (compatibilidade, gerenciador de modelos, bateria de 7
+testes com relatório JSON), worker e cliente do motor, cache e exclusão de modelos, adaptador
+WebLLM no mestre narrativo com contexto compacto e reparo de JSON, configuração do provedor no
+formato 2 (padrão WebLLM sem modelo) com migração, gerenciador nas Configurações. Ver
+`docs/ETAPA_07_1.md`.
+
+Pendente:
+- O usuário rodar o protótipo no próprio navegador e exportar relatórios → relatório comparativo e
+  escolha dos modelos de cada perfil. Nenhum benchmark foi executado aqui (sem GPU; Hugging Face
+  bloqueado pela rede do contêiner).
+- Licenças dos modelos: conferir nos cartões do Hugging Face.
+- Ligar a preferência de cânone ao contexto do WebLLM (memória ligada em 0.7.1-alpha.2).
+- Provedores OpenAI, Gemini, Groq, OpenRouter, Ollama e modo manual: aguardam o texto original da
+  especificação da etapa 7.1 (só a "alteração oficial" foi recebida).
+- O download não funciona dentro do artifact do claude.ai: a CSP da página bloqueia huggingface.co
+  e raw.githubusercontent.com (causa real do "Download indisponível"). Usar `npm run dev` local.
+- Download e inferência reais ainda não testados (sem GPU e Hugging Face bloqueado no contêiner):
+  roteiro em `docs/ETAPA_07_1.md` → "Testes a fazer no computador do usuário".
+
+### Versão independente (v0.7.1-alpha.4)
+A CSP que bloqueia o download é da visualização do Claude; o RPG não define CSP. Preparados: execução
+local no Windows (`INICIAR-RPG.bat`, `npm run local`), GitHub Pages (`npm run build:pages`, `404.html`,
+workflow manual), aviso de ambiente restrito no gerenciador de modelos e exportação pela capacidade
+`downloads` na visualização do Claude. Instruções: `docs/EXECUTAR_FORA_DO_CLAUDE.md`. Pendente:
+ativar o Pages (Settings → Pages → GitHub Actions) e rodar o workflow; testes reais de download e
+inferência no computador do usuário.
+
+### Correção do download (v0.7.1-alpha.3)
+Sondagem dos arquivos oficiais antes do download, causa precisa (CSP, 403, 404, rede/CORS, falha no
+meio do download, cota, shader-f16, worker), "Tentar novamente", fallback do worker para a thread
+principal, alternativas q4f32_1 sem download automático e teste de geração em português. Saves e
+cache preservados; sem APIs pagas. A etapa 8 não foi iniciada.
+
+Problemas conhecidos: um teste de interface da etapa 4 (`/demo/tempo`) falhou uma vez por tempo
+quando a suíte rodou junto com a auditoria de contraste; passa isolado e na suíte sozinha. A
+instabilidade do teste da História (parte 1) foi corrigida na parte 2.
+
+A etapa 7 (biblioteca canônica) continua pausada no ponto descrito acima.

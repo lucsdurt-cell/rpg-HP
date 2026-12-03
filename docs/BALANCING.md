@@ -216,3 +216,33 @@ Equivalência: avanço único de 26 semanas (24 agrupadas) × 182 avanços de 1 
 máxima entre atributos **0,008 %** (limite 1 %), contagens de rotinas idênticas. Pico de memória
 do processo: 167 MB. Medido antes da inclusão de métodos/sequências (§32), que não alteram o laço
 de avanço. Aparelhos fracos físicos **não** foram testados.
+
+## 12. Testes de capacidade da narrativa (etapa 6, `data/rules/narrativeRules.ts`, versão 0.6.0)
+
+`p = 0,5 + 0,42 · tanh(1,1 · ln((A + 10)/(D + 10))) + Σ modificadores`, limitada a [0,03; 0,97];
+Sorte desloca até 4 p.p. (regra da etapa 3). `A` = média ponderada dos atributos efetivos do perfil
+(social, enganar, humor, percepção, investigação, conhecimento, físico, discrição, autocontrole,
+atuação). Dificuldades: 1 / 3 / 6 / 12 / 25 / 60 / 150. Modificadores: conhecimento consolidado
++8 p.p., teórico +4, preparo +5, ambiente favorável +4, adverso −6, cansaço −6, exaustão −15,
+imprudência −8. Faixas descritas em `docs/ACTION_RESOLUTION.md`.
+
+Referências (A = D → 50 %): criança com A ≈ 3 contra tarefa fácil (D = 3) tem 50 %; contra difícil
+(D = 12) ≈ 28 %; adulto com A ≈ 12 contra moderada (D = 6) ≈ 64 % (sem modificadores nem Sorte). `k = 10` evita que valores baixos
+tornem tudo impossível. O sorteio usa o fluxo `narrative`, separado do treino (`mechanical`).
+
+## 13. Provedor WebLLM (etapa 7.1, `data/rules/webllmRules.ts`, versão 0.7.1-1)
+
+Parâmetros de contexto, não de mecânica (temas e provedores nunca alteram regras do jogo).
+
+| Consumo | Saída reservada (tokens) | Memórias | Resumo recente | Situação (caracteres) | Memória (caracteres) |
+|---|---:|---:|---:|---:|---:|
+| Econômico | 320 | 3 | 1 | 300 | 200 |
+| Equilibrado (padrão) | 520 | 6 | 3 | 500 | 280 |
+| Qualidade | 760 | 10 | 3 | 600 | 400 |
+
+- Janela dos candidatos: 4096 tokens; margem de segurança 0,85 (a tokenização real difere da
+  estimativa de 4 caracteres/token).
+- Reparo de JSON: 1 tentativa (igual a `AiResponseLimits.maxRepairAttempts`).
+- Temperaturas: narração 0,75; reparo 0,2. Repetição acima de 30 % de trigramas repetidos recusa
+  a resposta.
+- Valores iniciais, sem medição real; revisar com os relatórios exportados do protótipo.

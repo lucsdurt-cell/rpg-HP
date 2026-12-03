@@ -318,6 +318,25 @@ páginas de memória/salvamentos → services/persistence/actions (fachada)
   certa (Ficha → Identidade; Atributos → Atributos).
 - Componentes nunca chamam o Dexie diretamente: sempre `actions.ts`.
 
+## Mestre narrativo (etapa 6)
+
+Detalhes: `docs/NARRATIVE_SYSTEM.md`, `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`,
+`docs/AI_INTEGRATION.md`, `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`.
+
+```
+História (pages/campaign/story/*) → campaignStore.narrate(op)
+   → engine/narrative/turn.ts (puro): interpretar → validar → narrative-resolve (motor)
+        → occupyWith/time-block (tempo) → executeTimeCommand / executeMemoryCommand
+        → reações, consequências, narração local, decisão/consequência para a memória
+   → saveState (MESMA transação: estado + registros de memória + corpo do capítulo)
+   → opcional: services/narrative/proxyProvider → proxy (server/) → consistência → só o texto muda
+   → pedido de avanço longo → advanceTime real → cena de transição
+```
+
+- Estado em `campaign.state.narrative` (opcional, versão própria); recarregar nunca cria cena.
+- A IA nunca altera mecânica, tempo ou memória; texto inconsistente é descartado.
+- Preferências narrativas ficam na campanha; configuração do provedor no localStorage, sem segredos.
+
 ## Onde os sistemas futuros serão implementados
 
 | Etapa | Local previsto |
@@ -326,7 +345,7 @@ páginas de memória/salvamentos → services/persistence/actions (fachada)
 | 3 Atributos e ranks | ✅ `engine/mechanics/`, `data/rules/`, `components/mechanics/`, `pages/lab/` |
 | 4 Calendário e rotinas | ✅ `engine/time/`, `engine/scheduler/`, `data/time/`, `data/rules/timeRules.ts`, `services/time/`, `pages/time/`, `components/time/` |
 | 5 Salvamento e memória | ✅ `services/persistence/`, `engine/memory/`, `data/rules/memoryRules.ts`, `pages/saves/`, `pages/records/`, `pages/menu/ImportPage`/`RecoveryPage` |
-| 6 Mestre de RPG | `engine/narrative/` (resolução de ações), `stores/campaignStore`, `PlayerAction` |
+| 6 Mestre de RPG | ✅ `engine/narrative/`, `data/narrative/`, `data/rules/narrativeRules.ts`, `services/narrative/`, `pages/campaign/story/`, `server/` (proxy opcional) |
 | 7 Lore | `data/canon/`, `data/characters/`, `data/locations/`, `data/creatures/` |
 | 8 Linha do tempo | `engine/world/`, `engine/events/`, `pages/timeline/` |
 | 9 NPCs | `engine/relationships/`, `engine/world/` |

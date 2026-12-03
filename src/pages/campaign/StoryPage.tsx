@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookMarked, CheckCircle2, Compass, Hourglass, Plus, ScrollText } from 'lucide-react';
+import { BookMarked, CheckCircle2, Compass, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { demoChoiceAcknowledgement, demoSubmitCustomAction, DEMO_RESOLUTION_NOTICE } from '@/data/demo/demoActions';
 import { useGameOutlet } from '@/components/layout/GameOutletContext';
@@ -10,6 +10,7 @@ import { NarrativeChapter } from '@/components/narrative/NarrativeChapter';
 import { buttonClasses } from '@/components/ui/buttonStyles';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import type { NarrativeChoice } from '@/types/domain';
+import { LiveStory } from './story/LiveStory';
 
 /** Painel narrativo central ("História"). */
 export function StoryPage() {
@@ -39,31 +40,8 @@ export function StoryPage() {
     );
   }
 
-  if (!view.isDemo) {
-    // Campanha real: apenas a apresentação inicial. Escolhas e ação livre: etapa 6.
-    return (
-      <NarrativeChapter
-        chapter={view.chapter}
-        footer={
-          <section aria-labelledby="next-title" className="flex flex-col items-center gap-3 text-center">
-            <h2 id="next-title" className="font-display text-sm uppercase tracking-[0.24em] text-accent">
-              Próximos passos
-            </h2>
-            <p className="flex max-w-prose items-start gap-2 text-sm text-ink-muted">
-              <Hourglass aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Sua campanha foi criada e salva neste navegador. O mestre de RPG, os capítulos jogáveis, as escolhas e as ações
-                personalizadas serão implementados na etapa 6. Nenhuma ação é simulada aqui.
-              </span>
-            </p>
-            <Link to="ficha" className={buttonClasses('secondary')}>
-              <ScrollText aria-hidden className="size-4" /> Ver ficha de personagem
-            </Link>
-          </section>
-        }
-      />
-    );
-  }
+  // Campanha real: mestre narrativo local (etapa 6).
+  if (!view.isDemo) return <LiveStory intro={view.chapter} />;
 
   // Demonstração: confirmações locais, sem consequências.
   const onChoose = (choice: NarrativeChoice, label: string) => {

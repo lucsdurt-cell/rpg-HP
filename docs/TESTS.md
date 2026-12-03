@@ -1,5 +1,106 @@
 # Testes
 
+## Etapa 7.1 (versão independente) — execução de 03/12/2026 (v0.7.1-alpha.4)
+
+- `npm run lint`: 0 erros, 0 avisos. `npm run test`: **634 testes passando em 44 arquivos**. Novo:
+  `standalone` (4: caminho-base das rotas, detecção da visualização do Claude, ausência de falso
+  alarme, entrega de arquivo pela capacidade `downloads`). Corrigido o teste do menu, que falhava
+  desde a subida para 0.7.1-alpha.3 (o registro da alpha.3 abaixo foi feito antes dessa subida).
+- `npm run build`, `npm run build:pages` e `npm run build:artifact`: concluídos.
+- Build do Pages servido em `/rpg-HP/` (Chromium): menu, navegação para Configurações, endereço
+  direto `/rpg-HP/laboratorio/webllm`, nenhuma resposta ≥ 400, nenhum erro no console, worker em
+  `/rpg-HP/assets/webllm.worker-*.js`; o WebLLM pediu a biblioteca `.wasm` oficial (respostas
+  simuladas). Aviso de ambiente restrito ausente fora do Claude.
+- Build do artifact no visualizador do Claude: o aviso "Download de modelos só na versão
+  independente" aparece no gerenciador de modelos.
+- Contraste: o aviso novo usa só tokens (`text-warning`, `text-ink-secondary`, `border-line-control`);
+  a auditoria automática roda em localhost, onde o aviso não aparece, então não o mediu.
+- Não executado: download real, inferência, salvar arquivo pela capacidade `downloads` no Claude
+  real e publicação no Pages (depende de ativar o Pages no repositório).
+
+## Etapa 7.1 (correção do download) — execução de 03/12/2026 (v0.7.1-alpha.3)
+
+- `npm run lint`: 0 erros, 0 avisos. `npm run build`: concluído.
+- `npm run test`: **630 testes passando em 43 arquivos**. Novo: `webllmDownload` (9: URLs
+  oficiais, alternativas q4f32_1, sondagem ok/CSP/rede/403/404/503, tradução de erros incluindo
+  falha do Cache no meio do download, fallback do worker para a thread principal, nova tentativa).
+- Navegador (Chromium + SwiftShader, `vite preview`, respostas simuladas por rota): CSP do
+  artifact, 403, sem rede e `.wasm` 404 durante o download real mostram a causa precisa e
+  "Tentar novamente". Detalhes em `AI_TESTING.md`.
+- `npm run audit:contrast`: 4901 telas, **0 problemas** (4 isentos em botões desabilitados, já
+  conhecidos). Agora cobre o diálogo de download e a mensagem de erro de acesso.
+- Não executado: download real dos pesos, carga em GPU e geração (sem GPU; Hugging Face
+  bloqueado no contêiner). Roteiro em `ETAPA_07_1.md`.
+
+## Etapa 7.1 (parte 2) — execução de 03/12/2026 (v0.7.1-alpha.2)
+
+- `tsc -b`: sem erros. `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **617 testes passando em 42 arquivos**, duas execuções completas seguidas.
+  Novo: `webllmStore` (+1: memória ativa entra no contexto com a opção ligada e não entra
+  desligada). `webllmStore` passou a espionar o cliente real em vez de simular o módulo.
+- Instabilidade corrigida: o teste de interface da História falhava na suíte completa porque a
+  loja importava o cliente WebLLM dinamicamente a cada turno. Agora consulta um registro mínimo
+  (`engineRegistry.ts`), sem importação dinâmica quando não há modelo.
+- `npm run build`: concluído; chunk principal 347 kB (114 kB gzip), sem referência ao chunk do
+  WebLLM.
+- Sem mudança visual além de um texto de ajuda nas Configurações; auditoria de contraste não
+  repetida (a última, da parte 1, teve 0 problemas).
+
+## Etapa 7.1 (parte 1) — execução de 03/12/2026 (v0.7.1-alpha.1)
+
+Resultados reais sobre o código desta entrega:
+
+- `tsc -b`: sem erros. `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **616 testes passando em 42 arquivos**. Novos: `webllm` (30), `webllmProvider` (8),
+  `webllmStore` (2), `narrativeAi` (+3 de migração/configuração). Alterados de propósito: padrão do
+  provedor agora é WebLLM sem modelo; versão do menu (0.7.1-alpha.1); a interface confere que nenhuma
+  das duas chaves de configuração é gravada com endereço inseguro.
+- Instabilidade observada: rodando junto com a auditoria de contraste (máquina sobrecarregada), um
+  teste de `/demo/tempo` e um de `narrativeInterface` falharam por tempo uma vez cada; passam isolados
+  e na execução completa final acima.
+- `npm run build`: concluído; chunk principal 346 kB (114 kB gzip). O WebLLM fica em chunk próprio
+  (`lib-*`, 6,2 MB) e no worker, carregados só sob demanda.
+- Navegador real (Chromium sem GPU, adaptador de software SwiftShader): `/laboratorio/webllm` abre,
+  mostra veredito "Incerto" com motivos, nenhum pedido externo ao abrir, sem erros no console; o menu
+  principal não carrega o chunk do WebLLM.
+- `npm run audit:contrast` (build servido em `vite preview --port 4173`): 4851 telas, 344188 elementos,
+  **0 problemas** (4 avisos em botões desabilitados já existentes, isentos).
+- **Não executado:** nenhum modelo foi baixado nem rodado (sem GPU e sem acesso ao Hugging Face no
+  contêiner). Desempenho e qualidade dos modelos dependem dos relatórios do protótipo no navegador do
+  usuário.
+
+## Etapa 6 — execução de 03/12/2026 (v0.6.0)
+
+Resultados reais sobre o código final:
+
+- `tsc -b`: sem erros.
+- `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **573 testes passando em 39 arquivos** (521 da etapa 5 + 52 novos). Testes
+  anteriores alterados de propósito: versão/etapa do menu principal (0.6.0, 06/20); "Inteligência
+  artificial" saiu da lista "Em breve" das Configurações; o fluxo de criação procura o link "Ver
+  ficha de personagem" na nova tela inicial da História.
+
+| Arquivo | Testes | Cobre |
+|---|---:|---|
+| narrativeEngine | 16 | primeira cena válida e determinística, saves antigos sem narrativa, falas literais, compostas, resultado declarado, pedido ao mestre, escolha com tempo pelo motor, reenvio recusado, determinismo, impossível, feitiço como tentativa, avanço como pedido ao motor temporal, promessa na memória, próxima cena e capítulo com corpo |
+| narrativeStore | 5 | IndexedDB: começar uma vez e recarregar mantendo a cena, promessa gravada junto com o estado sem duplicar no reenvio, avanço de tempo real + cena de transição, regenerar sem mudar resultado/relógio, capítulo com registro e corpo integral |
+| narrativeInterface | 3 | História pela interface (começar, escolher, fala literal, regenerar, concluir capítulo), rascunho preservado ao recarregar, preferências na campanha e provedor recusando chave |
+| narrativeAi | 8 | endereço com chave/credenciais/http externo recusado, configuração adulterada volta ao local, limites de JSON, pacote sem segredos e com dados não confiáveis separados, validador (fala inventada, NPC ausente, números, injeção), texto aceito muda só a narração, falha → `safe-local`, proxy (sucesso, HTTP, JSON inválido, tempo esgotado), loja com IA fora do ar |
+| narrativeAcceptance | 19 | 12 cenários iniciais (6–12 escolhas, ≥ 5 abordagens, passiva, sem repetição), ações bobas/absurdas sem punição, condicional, ocupado, estudo de 2 h = 120 min, pausar rotina, revisão antiga, serialização, 200 turnos |
+| savesInterface (+1) | 1 | promessa criada pelo formulário e cumprida só com decisão como evidência |
+
+- Desempenho medido (Node, jsdom): 200 turnos seguidos dentro do limite de 20 s do teste, com
+  janelas limitadas (≤ 40 interações na cena, ≤ 300 ids processados, ≤ 400 linhas de capítulo).
+- `npm run build`: concluído; chunk principal 345 kB (113 kB gzip). O motor narrativo fica em chunk
+  sob demanda (`turn` 92 kB / 31 kB gzip) e a página História em 31 kB / 10 kB.
+- **Não testado:** chamada real a um modelo de IA (sem credenciais); o proxy `server/` só teve a
+  sintaxe verificada (`node --check`). Navegadores além do Chromium.
+- `npm run audit:contrast` (Chromium headless, build final servido por `vite preview`, 4 larguras ×
+  5 temas, incluindo a tela inicial da História, a cena com escolha e fala reais, relatório mecânico
+  aberto, diálogo "Concluir capítulo" e Configurações com a narrativa e o provedor em modo proxy):
+  **4.600 telas, 342.768 elementos medidos, 0 problemas** (+4 ocorrências isentas já conhecidas da
+  etapa 5 em componentes desabilitados). Código de saída 0.
+
 ## Etapa 5 — execução de 03/12/2026 (v0.5.0)
 
 Resultados reais sobre o código final:

@@ -6,6 +6,10 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Versão independente: `npm run dev` abre em http://localhost:5173 (contexto seguro, exigido pelo
+  // WebGPU). O caminho-base vem de `--base` (GitHub Pages: `npm run build:pages`).
+  server: { port: 5173, strictPort: false },
+  preview: { port: 4173 },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

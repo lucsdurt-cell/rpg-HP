@@ -1171,12 +1171,21 @@ const diffRecord = <K extends string>(a: Partial<Record<K, number>>, b: Partial<
  * do mundo normalmente (sem relatório próprio). O efeito mecânico não é aplicado de novo.
  */
 export function occupyNow(sim: TimeSim, minutes: number, kind: 'training' | 'rest', label: string): TimeSim {
+  return occupyWith(sim, minutes, kind === 'training' ? 'direct-training' : 'direct-rest', kind === 'training' ? 'training' : 'personal', label);
+}
+
+/**
+ * Ocupa o relógio a partir de agora com uma atividade do catálogo (etapa 6: ações narrativas com
+ * duração). Diferente de `occupyNow`, os efeitos mecânicos da atividade (estudo, descanso, refeição…)
+ * são aplicados pelo próprio motor temporal via `time-block`, como em qualquer avanço.
+ */
+export function occupyWith(sim: TimeSim, minutes: number, activityId: string, category: 'training' | 'personal' | 'study' | 'social' | 'travel', label: string): TimeSim {
   const t = sim.time;
   const now = t.clock.now;
   const id = `ap-x${t.seq + 1}`;
   const appt = {
-    id, characterId: sim.tc.id, title: label.slice(0, 100) || 'Ação direta', category: kind === 'training' ? ('training' as const) : ('personal' as const),
-    activityId: kind === 'training' ? 'direct-training' : 'direct-rest', start: now, durationMinutes: Math.max(5, Math.min(24 * 60, Math.round(minutes))), locationId: null,
+    id, characterId: sim.tc.id, title: label.slice(0, 100) || 'Ação direta', category,
+    activityId, start: now, durationMinutes: Math.max(5, Math.min(24 * 60, Math.round(minutes))), locationId: null,
     priority: 'mandatory' as const, participants: [], requirements: [], status: 'confirmed' as const, statusReason: '', origin: 'engine' as const, fixed: true, secondary: false,
     execution: 'auto' as const, interruption: 'routine' as const, intensity: 'moderate' as const, notes: '', version: 1,
   };

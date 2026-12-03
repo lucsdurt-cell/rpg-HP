@@ -18,6 +18,7 @@ import * as recovery from './recovery';
 import * as storageInfo from './storageInfo';
 import * as memoryDb from './memoryDb';
 import type { IndexedDbRepository } from './idbRepository';
+import { deliverFile, inClaudeViewer } from './fileDelivery';
 
 export class StorageUnavailableError extends Error {
   constructor() {
@@ -100,8 +101,9 @@ export async function branch(id: string, cpId: string, name: string) {
 
 export async function exportToFile(id: string, o: transfer.ExportOptions) {
   await beforeRewrite(id);
-  const file = await transfer.exportCampaign(await getDb(), id, o);
-  downloadBlob(file.blob, file.filename);
+  // Na visualização do Claude só .json é aceito para download (sem .gz).
+  const file = await transfer.exportCampaign(await getDb(), id, inClaudeViewer() ? { ...o, compress: false } : o);
+  await deliverFile(file.blob, file.filename);
   return file;
 }
 export async function readImport(file: Blob, onStage?: (s: transfer.ImportStage) => void) {
@@ -125,7 +127,7 @@ export async function validate(id: string) {
 }
 export async function exportDiagnostic(id: string) {
   const f = await recovery.exportDiagnostic(await getDb(), id);
-  downloadBlob(f.blob, f.filename);
+  await deliverFile(f.blob, f.filename);
 }
 export async function retryMigration(id: string) {
   return recovery.retryMigration(await getDb(), id);
@@ -145,20 +147,6 @@ export async function memoryCommand(campaignId: string, command: unknown, source
 }
 
 /* ---------------- Utilidades ---------------- */
-
-/** Entrega o arquivo ao navegador. Em ambientes que bloqueiam downloads, o navegador ignora. */
-export function downloadBlob(blob: Blob, filename: string) {
-  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
 
 /** O que a exclusão removeria (mostrado na confirmação detalhada). */
 export async function footprint(id: string) {

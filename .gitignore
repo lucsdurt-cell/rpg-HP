@@ -5,3 +5,7 @@ coverage
 .DS_Store
 .vite
 dist-artifact
+.env
+.env.*
+!.env.example
+server/node_modules

@@ -9,8 +9,9 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | 03 | Atributos, ranks e progressão gradual | ✅ Concluída (v0.3.0) |
 | 04 | Calendário, passagem do tempo e rotinas permanentes | ✅ Concluída (v0.4.0) |
 | 05 | Salvamento, memória persistente e histórico | ✅ Concluída (v0.5.0) |
-| 06 | Mestre de RPG, capítulos e escolhas personalizadas | Planejada |
-| 07 | Lore, personagens canônicos e personalidades | Planejada |
+| 06 | Mestre de RPG, capítulos e escolhas personalizadas | ✅ Concluída (v0.6.0) |
+| 07 | Lore, personagens canônicos e personalidades | ⏸️ Em andamento, pausada (biblioteca parcial) |
+| 07.1 | WebLLM como motor principal do mestre narrativo | 🔶 Parte 1 (v0.7.1-alpha.1): protótipo, gerenciador e adaptador; medições reais pendentes |
 | 08 | Linha do tempo, efeito borboleta e consequências | Planejada |
 | 09 | Autonomia dos NPCs, amizades e relacionamentos | Planejada |
 | 10 | Hogwarts, disciplinas, professores e vida escolar | Planejada |
@@ -34,7 +35,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | Atributos | 3 ✅ | | Família | 18 |
 | Especializações, Talentos, Grimório, Treinamento | 11 | | Reputação, Profissões, Instituições, Mapa | 17 |
 | Equipamentos, Inventário | 12 | | Pesquisas, Alquimia, Invenções | 15 |
-| História (narrativa completa) | 6 | | Empresas, Finanças | 16 |
+| História (narrativa completa) | 6 ✅ | | Empresas, Finanças | 16 |
 | Hogwarts | 10 | | Diário, Memórias | 5 ✅ |
 | Quadribol | 14 | | Conquistas | 6 |
 | Criaturas, Enciclopédia (verbetes) | 7 | | Legado | 19 |

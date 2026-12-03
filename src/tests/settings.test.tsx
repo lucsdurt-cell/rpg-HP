@@ -55,7 +55,7 @@ describe('Configurações', () => {
   it('opções futuras aparecem apenas como indisponíveis', async () => {
     renderApp('/configuracoes');
     expect(await screen.findByText('Em breve')).toBeInTheDocument();
-    for (const label of ['Dificuldade', 'Regras da campanha', 'Inteligência artificial', 'Áudio', 'Salvamento', 'Notificações de acontecimentos']) {
+    for (const label of ['Dificuldade', 'Regras da campanha', 'Áudio', 'Salvamento', 'Notificações de acontecimentos']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     expect(screen.queryByRole('switch', { name: /Áudio/ })).not.toBeInTheDocument();

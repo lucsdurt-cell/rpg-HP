@@ -36,6 +36,8 @@ import { addModifier, removeModifier } from './modifiers';
 import { rankView } from './ranks';
 import { applyTraining, passTime, planTraining } from './training';
 import { performAction, releaseSustained } from './actions';
+import { runNarrativeResolution } from './abilityCheck';
+import { CHECK_PROFILES } from '@/data/rules/narrativeRules';
 import { applyBlock, timeBlockStepSchema } from '@/engine/time/apply';
 import {
   energyAvailable,
@@ -106,6 +108,22 @@ export const engineCommandSchema = z.discriminatedUnion('type', [
     capabilities: z.array(z.enum(Object.keys(DECONDITIONING_CAPABILITIES) as [DeconditioningCapability, ...DeconditioningCapability[]])).min(1),
   }),
   z.object({ type: z.literal('luck-event'), operationId: opId, amount: z.number().finite(), sourceRef: z.string().min(1).max(120) }),
+  /**
+   * Resolução de um passo narrativo (etapa 6): teste de capacidade opcional + sorteios de reação no
+   * fluxo `narrative`. Somente o motor (o mestre/IA nunca decide o resultado). Idempotente.
+   */
+  z.object({
+    type: z.literal('narrative-resolve'), operationId: opId,
+    check: z
+      .object({
+        profile: z.enum(Object.keys(CHECK_PROFILES) as [string, ...string[]]), label: z.string().min(1).max(120),
+        difficulty: z.number().finite().min(0).max(1000),
+        modifiers: z.array(z.object({ label: z.string().max(80), value: z.number().finite().min(-0.3).max(0.3) })).max(8),
+        risky: z.boolean(),
+      })
+      .nullable(),
+    rolls: z.number().int().min(0).max(8),
+  }),
   /**
    * Bloco de tempo do calendário (etapa 4): segmentos planejados pelo motor temporal e
    * fechamentos de dia. Com `repeatWeeks > 1`, os passos formam uma semana representativa
@@ -248,6 +266,10 @@ function handle(c: EngineCharacter, cmd: EngineCommand, ctx: EngineContext): Com
         ok: true, mechanics: out.mechanics, changed: true, result: out.result,
         events: minutes > 0 ? [{ type: 'training-completed', origin: 'calendario', after: { minutes }, reason: cmd.label }] : [],
       };
+    }
+    case 'narrative-resolve': {
+      const out = runNarrativeResolution(c, cmd.check, cmd.rolls);
+      return { ok: true, mechanics: out.mechanics, changed: true, result: { check: out.check, grade: out.grade, rolls: out.rolls }, events: [] };
     }
     case 'luck-event': {
       const out = shiftLuck(c, cmd.amount);

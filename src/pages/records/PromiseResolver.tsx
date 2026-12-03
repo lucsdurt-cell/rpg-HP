@@ -24,8 +24,10 @@ export function PromiseResolver({ ctx, promiseId, onDone }: { ctx: RecordsContex
   const [evidence, setEvidence] = useState('');
   const [correction, setCorrection] = useState(false);
   const [busy, setBusy] = useState(false);
-  const events = useAsync(() => actions.queryEntries(ctx.campaignId, ctx.viewer, { kinds: ['event'], limit: 40, sort: 'recent' }), [ctx.campaignId, ctx.version]);
+  // Evidência: acontecimentos ou decisões confirmados que o protagonista conhece (o serviço confere a existência).
+  const events = useAsync(() => actions.queryEntries(ctx.campaignId, ctx.viewer, { kinds: ['event', 'decision'], limit: 60, sort: 'recent' }), [ctx.campaignId, ctx.version]);
   const options = events.status === 'ready' ? events.data.items.map((v) => entryRow(v)) : [];
+  const evidenceRow = options.find((o) => o.id === evidence);
 
   async function submit() {
     setBusy(true);
@@ -36,7 +38,8 @@ export function PromiseResolver({ ctx, promiseId, onDone }: { ctx: RecordsContex
       to,
       at: ctx.campaign.state.time.clock.now,
       note: note.trim(),
-      evidence: evidence ? [{ kind: 'event', id: evidence, rel: 'resolves' }] : [],
+      // Só "Cumprida" leva evidência; outros estados não citam um registro como cumprimento.
+      evidence: to === 'fulfilled' && evidenceRow ? [{ kind: evidenceRow.kind === 'decision' ? 'decision' : 'event', id: evidenceRow.id, rel: 'resolves' }] : [],
       correction,
     });
     setBusy(false);
@@ -58,11 +61,11 @@ export function PromiseResolver({ ctx, promiseId, onDone }: { ctx: RecordsContex
       />
       {to === 'fulfilled' && (
         <Select<string>
-          label="Acontecimento que cumpre a promessa"
+          label="Acontecimento ou decisão que cumpre a promessa"
           value={evidence}
           onChange={setEvidence}
           description="Obrigatório, a menos que seja uma correção com motivo."
-          options={[{ value: '', label: '— nenhum selecionado —' }, ...options.map((o) => ({ value: o.id, label: `${o.date} — ${o.title}`.slice(0, 120) }))]}
+          options={[{ value: '', label: '— nenhum selecionado —' }, ...options.map((o) => ({ value: o.id, label: `${o.date} — ${o.kindLabel}: ${o.title}`.slice(0, 120) }))]}
         />
       )}
       <TextField label="O que aconteceu" value={note} onChange={setNote} maxLength={300} multiline />
