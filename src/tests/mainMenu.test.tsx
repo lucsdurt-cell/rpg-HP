@@ -8,7 +8,7 @@ describe('Menu principal', () => {
     renderApp('/');
     expect(screen.getByRole('heading', { level: 1, name: 'Wizarding World RPG' })).toBeInTheDocument();
     expect(screen.getByText('Simulador de vida bruxa')).toBeInTheDocument();
-    expect(screen.getByText(/Versão 0\.7\.1-alpha\.1/)).toBeInTheDocument();
+    expect(screen.getByText(/Versão 0\.7\.1-alpha\.2/)).toBeInTheDocument();
     expect(screen.getByText(/Etapa 06\/20/)).toBeInTheDocument();
   });
 

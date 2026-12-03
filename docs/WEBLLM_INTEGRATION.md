@@ -32,6 +32,8 @@ Pacote: `@mlc-ai/web-llm` **0.2.89** (versão exata, conferida em teste contra `
 | engine | `src/engine/ai/batteryScoring.ts` | Heurísticas objetivas (português, repetição, termos obrigatórios) |
 | services | `src/services/webllm/compat.ts` | Detecção: contexto seguro, `navigator.gpu`, adaptador, limites, shader-f16, cota de armazenamento |
 | services | `src/services/webllm/engineClient.ts` | Cliente do worker: um modelo por vez, progresso, cancelar, fila, interromper, liberar, perda de GPU |
+| services | `src/services/webllm/engineRegistry.ts` | Registro mínimo consultado pela loja: sem cliente criado, não há modelo e nada do WebLLM entra no pacote inicial |
+| services | `src/services/narrative/memoryRetrieval.ts` | Memórias relevantes (recuperação da etapa 5) para o contexto do modelo local |
 | services | `src/services/webllm/cache.ts` | Cache oficial (Cache API), tamanho real do download, excluir, armazenamento persistente |
 | services | `src/services/webllm/battery.ts`, `json.ts` | Execução da bateria; leitura de JSON com limites e recuperação de cercas |
 | services | `src/services/narrative/webllmProvider.ts` | **WebLLMProviderAdapter** (mesmo contrato `ProxyResult` do proxy) |
@@ -44,7 +46,10 @@ Pacote: `@mlc-ai/web-llm` **0.2.89** (versão exata, conferida em teste contra `
 1. O jogador age; `runTurn` decide tudo e grava o turno com a narração local.
 2. `enhanceWithAi` lê a configuração. Se o provedor é `webllm` **e** há modelo pronto nesta aba,
    continua; caso contrário, termina (narração local fica).
-3. `buildNarrationRequest` monta o pacote (fatos confirmados, cena, presentes, falas literais,
+3. Se `useMemory` está ligado, `retrieveNarrationMemories` usa a recuperação seletiva da etapa 5
+   (presentes, assunto, pendências obrigatórias, visibilidade do jogador, sem segredos) e limita
+   ao orçamento do nível de consumo. As memórias vão em `dados_nao_confiaveis.memorias`.
+   `buildNarrationRequest` monta o pacote (fatos confirmados, cena, presentes, falas literais,
    dados não confiáveis separados).
 4. `compactNarrationRequest` ajusta ao orçamento (ver abaixo). Se não couber, recusa.
 5. O adaptador envia `system` + tarefa + `DADOS:` (JSON), com `response_format: json_object` e o
@@ -89,6 +94,5 @@ truncada, repetição, esquema errado, contexto que não cabe, cancelamento.
 - O protótipo não roda dentro do Artifact do claude.ai (o sandbox pode bloquear WebGPU e
   downloads externos). Rode localmente (`npm run dev` ou `npm run build && npx vite preview`) num
   navegador com WebGPU (Chrome/Edge recentes).
-- Memórias e cânone: as preferências existem, mas a ligação com o sistema de memória e a
-  biblioteca canônica (etapa 7, pausada) ainda não está feita.
+- Cânone: a preferência existe, mas depende da biblioteca canônica (etapa 7, pausada).
 - Nenhum modelo final escolhido: depende dos testes reais no hardware do usuário.

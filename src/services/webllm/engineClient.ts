@@ -11,6 +11,7 @@
 import type { ChatCompletionMessageParam, MLCEngineInterface, ResponseFormat } from '@mlc-ai/web-llm';
 import { findCandidate } from '@/data/ai/webllmModels';
 import { appConfig } from './cache';
+import { registerEngineClient } from './engineRegistry';
 
 export type EngineStatus =
   | { phase: 'idle'; lastError: string | null }
@@ -228,6 +229,9 @@ export class WebLlmEngineClient {
 let shared: WebLlmEngineClient | null = null;
 /** Instância única: garante um só modelo na memória por padrão. */
 export function getEngineClient() {
-  shared ??= new WebLlmEngineClient();
+  if (!shared) {
+    shared = new WebLlmEngineClient();
+    registerEngineClient(shared);
+  }
   return shared;
 }

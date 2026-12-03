@@ -11,7 +11,7 @@ Guardada no localStorage em `wwrpg:narrative-provider:v2` (esquema `providerConf
 | `webllm.modelId` | `null` | Nenhum modelo pré-escolhido |
 | `webllm.profile` | `balanced` | Leve / Equilibrado / Avançado |
 | `webllm.detail` | `immersive` | Conciso / Equilibrado / Imersivo |
-| `webllm.useMemory` | `true` | Preferência guardada; ligação com a memória pendente |
+| `webllm.useMemory` | `true` | Memórias relevantes (recuperação seletiva da etapa 5) vão ao modelo local como dados |
 | `webllm.useCanon` | `true` | Depende da biblioteca canônica (etapa 7, pausada) |
 | `webllm.useNpcContext` | `true` | Envia papel e temperamento dos presentes |
 | `webllm.consumption` | `balanced` | Orçamentos em `data/rules/webllmRules.ts` |

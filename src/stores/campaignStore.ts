@@ -3,6 +3,8 @@ import { getCampaignRepository, type CampaignRepository, type SaveHint } from '@
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { InputMode } from '@/services/validation/narrativeSchemas';
 import type { WebLlmEngineClient } from '@/services/webllm/engineClient';
+import { readyEngineClient } from '@/services/webllm/engineRegistry';
+import { WEBLLM_BUDGET } from '@/data/rules/webllmRules';
 // Esquemas temporais já fazem parte do pacote inicial (o esquema da campanha inclui o estado temporal).
 import { advanceRequestSchema, type TimeAdvanceRequest } from '@/services/validation/timeSchemas';
 import { AutoCheckpointRules } from '@/data/rules/memoryRules';
@@ -183,16 +185,20 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     // nunca carrega sozinho e nunca recorre a um provedor pago.
     let webllm: { client: WebLlmEngineClient } | null = null;
     if (cfg.kind === 'webllm') {
-      const { getEngineClient } = await import('@/services/webllm/engineClient');
-      const client = getEngineClient();
-      if (client.getStatus().phase !== 'ready') return null;
+      const client = readyEngineClient();
+      if (!client) return null;
       webllm = { client };
     }
     if (aiCallsThisSession >= cfg.maxCallsPerSession) return 'Limite de chamadas à IA nesta sessão atingido: narração local mantida.';
     const before = get().campaign;
     const it = before?.state.narrative?.scene?.interactions.find((i) => i.id === interactionId);
     if (!before || !it) return null;
-    const req = buildNarrationRequest(before, it);
+    // Memórias só para o modelo local (nada sai do navegador) e só se o jogador mantiver a opção.
+    const memories =
+      webllm && cfg.webllm.useMemory
+        ? await (await import('@/services/narrative/memoryRetrieval')).retrieveNarrationMemories(before, it, WEBLLM_BUDGET[cfg.webllm.consumption].maxMemories)
+        : [];
+    const req = buildNarrationRequest(before, it, memories);
     if (!req) return null;
     aiCallsThisSession += 1;
     const res = webllm

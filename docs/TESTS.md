@@ -1,5 +1,19 @@
 # Testes
 
+## Etapa 7.1 (parte 2) — execução de 03/12/2026 (v0.7.1-alpha.2)
+
+- `tsc -b`: sem erros. `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **617 testes passando em 42 arquivos**, duas execuções completas seguidas.
+  Novo: `webllmStore` (+1: memória ativa entra no contexto com a opção ligada e não entra
+  desligada). `webllmStore` passou a espionar o cliente real em vez de simular o módulo.
+- Instabilidade corrigida: o teste de interface da História falhava na suíte completa porque a
+  loja importava o cliente WebLLM dinamicamente a cada turno. Agora consulta um registro mínimo
+  (`engineRegistry.ts`), sem importação dinâmica quando não há modelo.
+- `npm run build`: concluído; chunk principal 347 kB (114 kB gzip), sem referência ao chunk do
+  WebLLM.
+- Sem mudança visual além de um texto de ajuda nas Configurações; auditoria de contraste não
+  repetida (a última, da parte 1, teve 0 problemas).
+
 ## Etapa 7.1 (parte 1) — execução de 03/12/2026 (v0.7.1-alpha.1)
 
 Resultados reais sobre o código desta entrega:

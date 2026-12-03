@@ -21,7 +21,8 @@ mestre narrativo, com protótipo isolado antes da integração final. Detalhes t
 | JSON + validação + reparo (inválido, truncado, repetição; contradições e alucinações pelo validador da etapa 6) | ✅ |
 | Adaptador WebLLM no contrato existente, sem alterar estado | ✅ |
 | Configuração §2 (imersivo, memória, cânone, NPC, equilibrado, sem pagos/downloads automáticos) | ✅ formato 2 com migração do formato 1 |
-| Memória e cânone efetivamente no contexto | ⏳ preferências guardadas; ligação pendente |
+| Memória no contexto | ✅ recuperação seletiva da etapa 5 (v0.7.1-alpha.2) |
+| Cânone no contexto | ⏳ depende da biblioteca canônica (etapa 7, pausada) |
 | Provedores alternativos (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, modo manual) | ⏳ hoje: narrador local, WebLLM e proxy próprio (Anthropic). Os demais dependem da especificação original da 7.1 |
 | Relatório comparativo por modelo | ⏳ depende dos relatórios exportados pelo usuário |
 

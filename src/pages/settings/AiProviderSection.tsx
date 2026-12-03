@@ -80,7 +80,7 @@ export function AiProviderSection() {
               options={(Object.keys(WEBLLM_CONSUMPTION_LABEL) as Array<WebLlmSettings['consumption']>).map((v) => ({ value: v, label: WEBLLM_CONSUMPTION_LABEL[v] }))}
             />
             <Checkbox label="Usar contexto dos NPCs presentes" checked={w.useNpcContext} onChange={(v) => setW({ useNpcContext: v })} />
-            <Checkbox label="Usar memórias da campanha" description="Preferência guardada; a ligação com o sistema de memória entra na próxima parte da etapa 7.1." checked={w.useMemory} onChange={(v) => setW({ useMemory: v })} />
+            <Checkbox label="Usar memórias da campanha" description="Envia ao modelo local as memórias relevantes (promessas, decisões, pessoas presentes), respeitando segredos. Nada sai do navegador." checked={w.useMemory} onChange={(v) => setW({ useMemory: v })} />
             <Checkbox label="Usar o universo canônico" description="Preferência guardada; depende da biblioteca canônica da etapa 7 (pausada)." checked={w.useCanon} onChange={(v) => setW({ useCanon: v })} />
             <p className="text-xs text-ink-secondary">Download automático de modelos e chamadas pagas automáticas estão sempre desligados.</p>
             <div className="flex flex-wrap gap-2">

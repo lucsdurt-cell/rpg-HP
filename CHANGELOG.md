@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.1-alpha.2] — 2026-12-03 — Etapa 07.1 (parte 2): memórias no contexto do WebLLM
+
+### Adicionado
+- Com "Usar memórias da campanha" ligado, o narrador WebLLM recebe as memórias relevantes pela
+  recuperação seletiva da etapa 5 (presentes, assunto, pendências obrigatórias, sem segredos),
+  limitadas pelo nível de consumo e marcadas como dados não confiáveis. Só para o modelo local:
+  o proxy continua sem enviar memórias.
+
 ## [0.7.1-alpha.1] — 2026-12-03 — Etapa 07.1 (parte 1): WebLLM como motor principal
 
 Protótipo e integração inicial. Campanhas sem mudança de formato. Configuração do provedor no

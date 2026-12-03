@@ -305,12 +305,13 @@ Pendente:
   escolha dos modelos de cada perfil. Nenhum benchmark foi executado aqui (sem GPU; Hugging Face
   bloqueado pela rede do contêiner).
 - Licenças dos modelos: conferir nos cartões do Hugging Face.
-- Ligar as preferências de memória e cânone ao contexto do WebLLM.
+- Ligar a preferência de cânone ao contexto do WebLLM (memória ligada em 0.7.1-alpha.2).
 - Provedores OpenAI, Gemini, Groq, OpenRouter, Ollama e modo manual: aguardam o texto original da
   especificação da etapa 7.1 (só a "alteração oficial" foi recebida).
 - O protótipo não funciona dentro do Artifact do claude.ai; usar `npm run dev` local.
 
 Problemas conhecidos: um teste de interface da etapa 4 (`/demo/tempo`) falhou uma vez por tempo
-quando a suíte rodou junto com a auditoria de contraste; passa isolado e na suíte sozinha.
+quando a suíte rodou junto com a auditoria de contraste; passa isolado e na suíte sozinha. A
+instabilidade do teste da História (parte 1) foi corrigida na parte 2.
 
 A etapa 7 (biblioteca canônica) continua pausada no ponto descrito acima.
