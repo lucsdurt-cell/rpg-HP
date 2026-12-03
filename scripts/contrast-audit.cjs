@@ -321,7 +321,24 @@ function focusCheck() {
       await page.waitForFunction(() => /Contexto seguro/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
       await scan(tag('webllm'));
       const dl = page.getByRole('button', { name: /Baixar e carregar/ }).first();
-      if (await dl.count()) { await dl.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('webllm/confirmar download'), { root: '[role=dialog]' }); await page.keyboard.press('Escape'); }
+      if (await dl.count()) {
+        // Arquivos acessíveis (respostas simuladas, nada é baixado): sondagem ok → diálogo de confirmação.
+        const okBody = JSON.stringify({ records: [{ dataPath: 'p.bin', format: 'raw-shard', nbytes: 1048576, records: [] }] });
+        await page.route('https://huggingface.co/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: okBody }));
+        await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' } }));
+        await dl.click().catch(() => {});
+        await page.locator('[role=dialog],[role=alertdialog]').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await scan(tag('webllm/confirmar download'), { root: '[role=dialog],[role=alertdialog]' });
+        await page.keyboard.press('Escape');
+        // Servidor recusa (403): mensagem precisa e "Tentar novamente".
+        await page.unroute('https://huggingface.co/**');
+        await page.route('https://huggingface.co/**', (r) => r.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*' }, body: 'x' }));
+        await dl.click().catch(() => {});
+        await page.getByRole('button', { name: 'Tentar novamente' }).first().waitFor({ timeout: 5000 }).catch(() => {});
+        await scan(tag('webllm/erro de acesso'));
+        await page.unroute('https://huggingface.co/**');
+        await page.unroute('https://raw.githubusercontent.com/**');
+      }
       // Etapa 4 — Passagem do tempo: prévia, avanço concluído, aviso, abas e confirmação longa.
       const pick = async (name) => { await page.getByRole('tab', { name, exact: true }).click().catch(() => {}); await page.waitForTimeout(120); };
       await go('/campanha/tempo');

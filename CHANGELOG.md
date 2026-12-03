@@ -2,6 +2,28 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.1-alpha.3] — 2026-12-03 — Etapa 07.1: correção do download de modelos WebLLM
+
+Causa do "Download indisponível": a política de segurança (CSP `connect-src`) do artifact do
+claude.ai bloqueia huggingface.co e raw.githubusercontent.com. Sem mudança no formato das
+campanhas, da configuração ou do cache.
+
+### Adicionado
+- Sondagem dos arquivos oficiais do modelo (manifesto, configuração, biblioteca wasm) antes do
+  download, com tamanho real e causa precisa em português (CSP, HTTP 403, 404, outro status,
+  rede/CORS).
+- Botão "Tentar novamente" depois de qualquer falha; o diálogo de download só abre com os arquivos
+  acessíveis.
+- Fallback para `MLCEngine` na thread principal quando o worker não inicia; o estado informa o modo.
+- Alternativas `q4f32_1` (Qwen3 0,6B/1,7B/4B, Llama 3.2 1B) para adaptadores sem shader-f16, sem
+  download automático.
+- "Testar geração em português" com o modelo carregado (tempo e tokens/s reais).
+- Auditoria de contraste cobre o diálogo de download e a mensagem de erro de acesso.
+
+### Corrigido
+- A mensagem genérica "indisponível" e "Falha do WebLLM: TypeError…" viraram causas precisas
+  (incluindo arquivo que não pôde ir para o cache no meio do download).
+
 ## [0.7.1-alpha.2] — 2026-12-03 — Etapa 07.1 (parte 2): memórias no contexto do WebLLM
 
 ### Adicionado

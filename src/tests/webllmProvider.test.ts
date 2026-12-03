@@ -24,7 +24,7 @@ const req = (over: Partial<NarrationRequest['payload']['dados_nao_confiaveis']> 
 const metrics = (o: Partial<GenerateResult['metrics']> = {}): GenerateResult['metrics'] => ({ promptTokens: 100, completionTokens: 50, wallMs: 10, firstTokenMs: 1, prefillTokensPerSec: null, decodeTokensPerSec: 20, finishReason: 'stop', ...o });
 const okJson = JSON.stringify({ blocks: [{ speakerKind: 'narrator', speakerId: null, text: 'A poção borbulha, turva, e o cheiro de enxofre sobe.' }] });
 
-function fakeClient(outputs: Array<{ text: string; finishReason?: string }>, status: EngineStatus = { phase: 'ready', modelId: 'Qwen3-4B-q4f16_1-MLC', loadMs: 1 }) {
+function fakeClient(outputs: Array<{ text: string; finishReason?: string }>, status: EngineStatus = { phase: 'ready', modelId: 'Qwen3-4B-q4f16_1-MLC', loadMs: 1, mode: 'worker' }) {
   const generate = vi.fn(async () => {
     const o = outputs.shift()!;
     return { ok: true as const, result: { text: o.text, interrupted: false, metrics: metrics({ finishReason: o.finishReason ?? 'stop' }) } };

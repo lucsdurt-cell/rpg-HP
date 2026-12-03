@@ -1,5 +1,19 @@
 # Testes
 
+## Etapa 7.1 (correção do download) — execução de 03/12/2026 (v0.7.1-alpha.3)
+
+- `npm run lint`: 0 erros, 0 avisos. `npm run build`: concluído.
+- `npm run test`: **630 testes passando em 43 arquivos**. Novo: `webllmDownload` (9: URLs
+  oficiais, alternativas q4f32_1, sondagem ok/CSP/rede/403/404/503, tradução de erros incluindo
+  falha do Cache no meio do download, fallback do worker para a thread principal, nova tentativa).
+- Navegador (Chromium + SwiftShader, `vite preview`, respostas simuladas por rota): CSP do
+  artifact, 403, sem rede e `.wasm` 404 durante o download real mostram a causa precisa e
+  "Tentar novamente". Detalhes em `AI_TESTING.md`.
+- `npm run audit:contrast`: 4901 telas, **0 problemas** (4 isentos em botões desabilitados, já
+  conhecidos). Agora cobre o diálogo de download e a mensagem de erro de acesso.
+- Não executado: download real dos pesos, carga em GPU e geração (sem GPU; Hugging Face
+  bloqueado no contêiner). Roteiro em `ETAPA_07_1.md`.
+
 ## Etapa 7.1 (parte 2) — execução de 03/12/2026 (v0.7.1-alpha.2)
 
 - `tsc -b`: sem erros. `npm run lint`: 0 erros, 0 avisos.

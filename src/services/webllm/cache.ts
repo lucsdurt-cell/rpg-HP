@@ -37,25 +37,7 @@ export async function deleteCachedModel(modelId: string): Promise<void> {
   await deleteModelAllInfoInCache(modelId, await appConfig());
 }
 
-/**
- * Tamanho real do download: soma `records[].nbytes` do manifesto `tensor-cache.json`
- * publicado junto com os pesos. O manifesto tem poucos KB. Devolve null se falhar
- * (a interface mostra então só a estimativa pela memória de vídeo).
- */
-export async function fetchDownloadSize(modelId: string, fetchImpl: typeof fetch = fetch): Promise<number | null> {
-  const rec = await modelRecord(modelId);
-  if (!rec) return null;
-  const base = rec.model.endsWith('/') ? rec.model : `${rec.model}/`;
-  const url = new URL('tensor-cache.json', new URL('resolve/main/', base)).href;
-  try {
-    const res = await fetchImpl(url, { credentials: 'omit' });
-    if (!res.ok) return null;
-    return sumManifestBytes(await res.json());
-  } catch {
-    return null;
-  }
-}
-
+/** Tamanho real do download: soma `records[].nbytes` do manifesto oficial (lido por diagnostics.ts). */
 export function sumManifestBytes(manifest: unknown): number | null {
   if (!manifest || typeof manifest !== 'object') return null;
   const records = (manifest as { records?: unknown }).records;

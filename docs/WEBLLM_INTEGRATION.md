@@ -34,6 +34,7 @@ Pacote: `@mlc-ai/web-llm` **0.2.89** (versão exata, conferida em teste contra `
 | services | `src/services/webllm/engineClient.ts` | Cliente do worker: um modelo por vez, progresso, cancelar, fila, interromper, liberar, perda de GPU |
 | services | `src/services/webllm/engineRegistry.ts` | Registro mínimo consultado pela loja: sem cliente criado, não há modelo e nada do WebLLM entra no pacote inicial |
 | services | `src/services/narrative/memoryRetrieval.ts` | Memórias relevantes (recuperação da etapa 5) para o contexto do modelo local |
+| services | `src/services/webllm/diagnostics.ts` | Sondagem de acesso aos arquivos oficiais (manifesto, configuração, biblioteca wasm) e causa precisa em PT-BR (CSP, 403, 404, HTTP, rede/CORS) |
 | services | `src/services/webllm/cache.ts` | Cache oficial (Cache API), tamanho real do download, excluir, armazenamento persistente |
 | services | `src/services/webllm/battery.ts`, `json.ts` | Execução da bateria; leitura de JSON com limites e recuperação de cercas |
 | services | `src/services/narrative/webllmProvider.ts` | **WebLLMProviderAdapter** (mesmo contrato `ProxyResult` do proxy) |
@@ -78,7 +79,42 @@ devolvido em `meta.dropped`.
 - Espaço insuficiente: o erro de cota é traduzido; o protótipo mostra a cota estimada e permite
   pedir armazenamento persistente (`navigator.storage.persist()`) para reduzir despejos.
 - Tamanho real do download: soma de `records[].nbytes` em `tensor-cache.json` do repositório do
-  modelo (poucos KB, consultado só quando o usuário pede). Sem isso, mostra "não consultado".
+  modelo (≈ 180 KB, consultado só quando o usuário pede, na sondagem de acesso).
+
+## Download: diagnóstico e causa do "Download indisponível" (v0.7.1-alpha.3)
+
+**Causa real do erro relatado.** No artifact do claude.ai, a página roda com a política
+`connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com`. O navegador
+bloqueia qualquer conexão com `huggingface.co` (pesos e manifesto) e com
+`raw.githubusercontent.com` (biblioteca WebGPU `.wasm`). A consulta de tamanho falhava e a
+interface antiga mostrava só "Download: indisponível". Nenhum código consegue contornar essa
+política dentro do artifact: o download funciona rodando o jogo localmente ou num endereço HTTPS
+próprio. O id `Qwen3-4B-q4f16_1-MLC` está correto (catálogo da 0.2.89 e repositório oficial com
+`tensor-cache.json`, `mlc-chat-config.json`, tokenizador e 74 shards, ≈ 2,28 GB).
+
+**Fluxo atual.**
+1. "Testar acesso e tamanho" ou "Baixar e carregar…" primeiro sondam os três arquivos oficiais
+   (`GET tensor-cache.json`, `GET mlc-chat-config.json`, `HEAD` da biblioteca wasm), sem
+   credenciais e sem cache. Isso confirma o acesso e soma `records[].nbytes` para mostrar o tamanho.
+2. Se algum falhar, a interface mostra a causa exata (`role="alert"`) e o botão "Tentar novamente":
+   CSP (evento `securitypolicyviolation`), HTTP 403, HTTP 404, outro status HTTP, ou falha de
+   rede/CORS. O diálogo de confirmação só abre quando tudo está acessível.
+3. Confirmado, o download e a carga são do próprio WebLLM: `CreateWebWorkerMLCEngine` com
+   `initProgressCallback` e `appConfig` oficial (`prebuiltAppConfig`, `cacheBackend: 'cache'`).
+   Não há downloader próprio.
+4. Se o worker não iniciar (erro antes da resposta), o cliente cai para `MLCEngine` na thread
+   principal (mesma biblioteca, mesma configuração). O estado "pronto" informa o modo
+   (`worker` ou `main-thread`).
+5. Falha durante a carga: a mensagem é traduzida (CSP, 404, 403, arquivo que não pôde ir para o
+   cache, rede, cota, shader-f16, dispositivo perdido, worker) e a sondagem é refeita para apontar
+   o arquivo inacessível. Arquivos completos ficam no cache; "Tentar novamente" reaproveita.
+6. Com o modelo pronto, "Testar geração em português" gera um parágrafo com streaming e mostra
+   tempo e tokens/s reais.
+
+**Alternativas sem shader-f16.** Quando o adaptador não informa `shader-f16`, os modelos
+`q4f16_1` mostram um aviso e a seção "Alternativas sem shader-f16 (q4f32_1)" oferece
+Qwen3 0,6B/1,7B/4B e Llama 3.2 1B em `q4f32_1` (ids do catálogo oficial). Nada é baixado sem
+confirmação.
 
 ## Falhas tratadas
 
@@ -91,8 +127,8 @@ truncada, repetição, esquema errado, contexto que não cabe, cancelamento.
 
 - A memória de vídeo real não é exposta pelos navegadores: compatibilidade é sempre estimativa
   até a carga real.
-- O protótipo não roda dentro do Artifact do claude.ai (o sandbox pode bloquear WebGPU e
-  downloads externos). Rode localmente (`npm run dev` ou `npm run build && npx vite preview`) num
+- O download não funciona dentro do artifact do claude.ai: a CSP da página (`connect-src`)
+  bloqueia huggingface.co e raw.githubusercontent.com. A interface agora mostra essa causa. Rode localmente (`npm run dev` ou `npm run build && npx vite preview`) num
   navegador com WebGPU (Chrome/Edge recentes).
 - Cânone: a preferência existe, mas depende da biblioteca canônica (etapa 7, pausada).
 - Nenhum modelo final escolhido: depende dos testes reais no hardware do usuário.

@@ -13,10 +13,17 @@ import { findCandidate } from '@/data/ai/webllmModels';
 import { appConfig } from './cache';
 import { registerEngineClient } from './engineRegistry';
 
+/** Onde o modelo roda: no worker (padrão) ou na página, quando o navegador não inicia o worker. */
+export type EngineMode = 'worker' | 'main-thread';
+
+export class WorkerStartError extends Error {
+  override name = 'WorkerStartError';
+}
+
 export type EngineStatus =
   | { phase: 'idle'; lastError: string | null }
   | { phase: 'loading'; modelId: string; progress: number; text: string; startedAt: number }
-  | { phase: 'ready'; modelId: string; loadMs: number }
+  | { phase: 'ready'; modelId: string; loadMs: number; mode: EngineMode }
   | { phase: 'generating'; modelId: string };
 
 export interface GenerateOptions {
@@ -58,6 +65,11 @@ export function describeEngineError(e: unknown): { message: string; deviceLost: 
   if (/WebGPUNotAvailable|WebGPUNotFound|navigator\.gpu/i.test(`${name} ${raw}`)) return { deviceLost, message: 'WebGPU indisponível neste navegador ou aparelho.' };
   if (/ShaderF16/i.test(`${name} ${raw}`)) return { deviceLost, message: 'Este adaptador não suporta shader-f16, exigido por este modelo.' };
   if (/QuotaExceeded|quota/i.test(`${name} ${raw}`)) return { deviceLost, message: 'Espaço de armazenamento insuficiente para o modelo.' };
+  if (/Content Security Policy|violates the document/i.test(raw)) return { deviceLost, message: 'A política de segurança desta página bloqueou o download (CSP connect-src). Rode o jogo localmente ou num endereço HTTPS próprio.' };
+  if (/\b404\b/.test(raw)) return { deviceLost, message: 'Arquivo do modelo não encontrado no servidor (HTTP 404).' };
+  if (/\b403\b/.test(raw)) return { deviceLost, message: 'O servidor recusou o acesso aos arquivos do modelo (HTTP 403).' };
+  if (/WorkerStartError/.test(name)) return { deviceLost, message: `O navegador não iniciou o worker de inferência: ${raw.slice(0, 160)}` };
+  if (/on 'Cache'.*Request failed|Cache\.add/i.test(raw)) return { deviceLost, message: 'Um arquivo do modelo não pôde ser baixado: o servidor respondeu com erro (por exemplo HTTP 404 ou 5xx) ou a conexão caiu no meio do download. Os arquivos já completos ficam no cache; use "Tentar novamente".' };
   if (/fetch|network|Failed to fetch|NetworkError/i.test(raw)) return { deviceLost, message: 'Falha de rede ao baixar o modelo. Os arquivos já completos ficam no cache; tente de novo.' };
   return { deviceLost, message: `Falha do WebLLM: ${raw.slice(0, 240)}` };
 }
@@ -71,6 +83,8 @@ export class WebLlmEngineClient {
   private loadToken = 0;
   private interrupted = false;
   private loadMs = 0;
+  private mode: EngineMode = 'worker';
+  private mainEngine: MLCEngineInterface | null = null;
 
   constructor(private readonly createWorker: () => Worker = () => new Worker(new URL('../../workers/webllm.worker.ts', import.meta.url), { type: 'module' })) {}
 
@@ -99,16 +113,28 @@ export class WebLlmEngineClient {
     const token = ++this.loadToken;
     const startedAt = performance.now();
     this.set({ phase: 'loading', modelId, progress: 0, text: 'Preparando…', startedAt });
+    const onProgress = (r: { progress: number; text: string }) => {
+      if (token === this.loadToken) this.set({ phase: 'loading', modelId, progress: Math.max(0, Math.min(1, r.progress)), text: r.text.slice(0, 200), startedAt });
+    };
+    let mode: EngineMode = 'worker';
     try {
-      const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm');
-      this.worker = this.createWorker();
-      this.worker.onerror = () => this.fail(new Error('O worker de inferência parou inesperadamente.'));
-      const engine = await CreateWebWorkerMLCEngine(this.worker, modelId, {
-        appConfig: await appConfig(),
-        initProgressCallback: (r) => {
-          if (token === this.loadToken) this.set({ phase: 'loading', modelId, progress: Math.max(0, Math.min(1, r.progress)), text: r.text.slice(0, 200), startedAt });
-        },
-      });
+      const lib = await import('@mlc-ai/web-llm');
+      const engineConfig = { appConfig: await appConfig(), initProgressCallback: onProgress };
+      let engine: MLCEngineInterface;
+      try {
+        engine = await this.loadInWorker(lib.CreateWebWorkerMLCEngine, modelId, engineConfig);
+      } catch (e) {
+        if (!(e instanceof WorkerStartError) || token !== this.loadToken) throw e;
+        // O navegador não iniciou o worker: carrega pela API oficial na thread principal.
+        mode = 'main-thread';
+        this.worker?.terminate();
+        this.worker = null;
+        onProgress({ progress: 0, text: 'Worker indisponível neste navegador; carregando na página…' });
+        const main = new lib.MLCEngine(engineConfig);
+        this.mainEngine = main;
+        await main.reload(modelId);
+        engine = main;
+      }
       if (token !== this.loadToken) {
         await engine.unload().catch(() => undefined);
         return { ok: false, error: 'Carga cancelada.' };
@@ -116,7 +142,8 @@ export class WebLlmEngineClient {
       this.engine = engine;
       const loadMs = Math.round(performance.now() - startedAt);
       this.loadMs = loadMs;
-      this.set({ phase: 'ready', modelId, loadMs });
+      this.mode = mode;
+      this.set({ phase: 'ready', modelId, loadMs, mode });
       return { ok: true, loadMs };
     } catch (e) {
       if (token !== this.loadToken) return { ok: false, error: 'Carga cancelada.' };
@@ -126,10 +153,46 @@ export class WebLlmEngineClient {
     }
   }
 
+  /** Cria o worker e o motor; rejeita com WorkerStartError se o worker não iniciar. */
+  private loadInWorker(
+    create: (w: Worker, id: string, cfg: object) => Promise<MLCEngineInterface>,
+    modelId: string,
+    cfg: object,
+  ): Promise<MLCEngineInterface> {
+    let worker: Worker;
+    try {
+      worker = this.createWorker();
+    } catch (e) {
+      return Promise.reject(new WorkerStartError(e instanceof Error ? e.message : 'falha ao criar o worker'));
+    }
+    this.worker = worker;
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      worker.onerror = (ev) => {
+        ev.preventDefault?.();
+        if (!settled) {
+          settled = true;
+          reject(new WorkerStartError((ev as ErrorEvent).message || 'o worker não iniciou'));
+        } else this.fail(new Error('O worker de inferência parou inesperadamente.'));
+      };
+      create(worker, modelId, cfg).then(
+        (eng) => {
+          settled = true;
+          resolve(eng);
+        },
+        (err) => {
+          settled = true;
+          reject(err);
+        },
+      );
+    });
+  }
+
   /** Cancela uma carga em andamento encerrando o worker. */
   cancelLoad() {
     if (this.status.phase !== 'loading') return;
     this.loadToken++;
+    void this.mainEngine?.unload().catch(() => undefined); // interrompe o download na thread principal
     this.teardown(null);
   }
 
@@ -168,7 +231,7 @@ export class WebLlmEngineClient {
           if (chunk.usage) usage = chunk.usage as unknown as Record<string, unknown>;
         }
         const extra = (usage?.extra ?? {}) as Record<string, unknown>;
-        this.set({ phase: 'ready', modelId, loadMs: this.loadMs });
+        this.set({ phase: 'ready', modelId, loadMs: this.loadMs, mode: this.mode });
         return {
           ok: true as const,
           result: {
@@ -188,7 +251,7 @@ export class WebLlmEngineClient {
       } catch (e) {
         const d = describeEngineError(e);
         if (d.deviceLost) this.teardown(d.message);
-        else this.set({ phase: 'ready', modelId, loadMs: this.loadMs });
+        else this.set({ phase: 'ready', modelId, loadMs: this.loadMs, mode: this.mode });
         return { ok: false as const, error: d.message };
       }
     };
@@ -220,6 +283,7 @@ export class WebLlmEngineClient {
 
   private teardown(lastError: string | null) {
     this.engine = null;
+    this.mainEngine = null;
     this.worker?.terminate();
     this.worker = null;
     this.set({ phase: 'idle', lastError });

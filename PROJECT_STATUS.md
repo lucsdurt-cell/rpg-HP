@@ -1,6 +1,6 @@
 # Estado do projeto
 
-- **Versão:** 0.6.0 — etapa 06/20 concluída (Mestre narrativo, capítulos e liberdade de ação)
+- **Versão:** 0.7.1-alpha.3 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento
 - **Próxima etapa:** 07 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
 - Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
@@ -292,7 +292,7 @@ escolhas, banco de lore, NPCs autônomos, economia, combate, IA.
 - Pendente: 7C–7I (geografia, história, famílias, magia, integração narrativa, enciclopédia, testes, docs).
 - Próximo passo exato: criar `data/lore/characters/index.ts` + motor `engine/lore/*` e o teste de validação da biblioteca.
 
-## Etapa 7.1 — WebLLM como motor principal (parte 1, v0.7.1-alpha.1)
+## Etapa 7.1 — WebLLM como motor principal (v0.7.1-alpha.1 a alpha.3)
 
 Implementado: protótipo `/laboratorio/webllm` (compatibilidade, gerenciador de modelos, bateria de 7
 testes com relatório JSON), worker e cliente do motor, cache e exclusão de modelos, adaptador
@@ -308,7 +308,16 @@ Pendente:
 - Ligar a preferência de cânone ao contexto do WebLLM (memória ligada em 0.7.1-alpha.2).
 - Provedores OpenAI, Gemini, Groq, OpenRouter, Ollama e modo manual: aguardam o texto original da
   especificação da etapa 7.1 (só a "alteração oficial" foi recebida).
-- O protótipo não funciona dentro do Artifact do claude.ai; usar `npm run dev` local.
+- O download não funciona dentro do artifact do claude.ai: a CSP da página bloqueia huggingface.co
+  e raw.githubusercontent.com (causa real do "Download indisponível"). Usar `npm run dev` local.
+- Download e inferência reais ainda não testados (sem GPU e Hugging Face bloqueado no contêiner):
+  roteiro em `docs/ETAPA_07_1.md` → "Testes a fazer no computador do usuário".
+
+### Correção do download (v0.7.1-alpha.3)
+Sondagem dos arquivos oficiais antes do download, causa precisa (CSP, 403, 404, rede/CORS, falha no
+meio do download, cota, shader-f16, worker), "Tentar novamente", fallback do worker para a thread
+principal, alternativas q4f32_1 sem download automático e teste de geração em português. Saves e
+cache preservados; sem APIs pagas. A etapa 8 não foi iniciada.
 
 Problemas conhecidos: um teste de interface da etapa 4 (`/demo/tempo`) falhou uma vez por tempo
 quando a suíte rodou junto com a auditoria de contraste; passa isolado e na suíte sozinha. A
