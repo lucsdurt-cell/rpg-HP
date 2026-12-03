@@ -28,6 +28,8 @@ interface Rule {
 /** Regras em ordem de especificidade (a primeira que casar vence). Texto já normalizado. */
 const RULES: Rule[] = [
   { action: 'declare-reality', re: /\bdeclaro que (eu )?(sou|tenho|todos|ninguem)\b|\btodos (me obedecem|se curvam)\b|\bsou (o|a) (bruxa?|mais poderos\w*) (mais poderos\w* )?do mundo\b|\b(aparece|surge|materializ\w*|crio do nada)\b.*\b(na minha mao|do nada|magicamente)\b|\beu (ja )?(tenho|possuo) (uma?|o|a) .*(lendari|invencivel|infinit)|\b(meu|minha) (rank|atributo|forca|poder|nivel)\b.*\b(vira|passa a ser|agora e|e) (ex|maximo|infinit|\d+)/ },
+  { action: 'routine-status', re: /\b(paus\w*|retom\w*|suspend\w*)\b.*\brotina\b/ },
+  { action: 'project-status', re: /\b(paus\w*|retom\w*)\b.*\bprojeto\b/ },
   { action: 'quidditch', re: /\bquadribol\b/ },
   { action: 'duel', re: /\b(duel\w*|lut[ao]\w*|briga\w*|ataco|atacar|soco|socar)\b/ },
   { action: 'transform', re: /\b(animag\w*|me transformo|transformar-me|metamorfomag\w*)\b/ },
@@ -36,8 +38,6 @@ const RULES: Rule[] = [
   { action: 'trade', re: /\b(compr[oa]r?|vend[oe]r?|pago|pagar)\b/ },
   { action: 'promise', re: /\b(prometo|prometer|juro que)\b/ },
   { action: 'write-note', re: /\b(anoto|anotar|escrevo no diario|escrever no diario|registro no diario)\b/ },
-  { action: 'routine-status', re: /\b(paus\w*|retom\w*|suspend\w*)\b.*\brotina\b/ },
-  { action: 'project-status', re: /\b(paus\w*|retom\w*)\b.*\bprojeto\b/ },
   { action: 'project-work', re: /\btrabalh\w* (no|em|n[oa]) (meu )?projeto\b/ },
   { action: 'query', re: /\b(mostr\w*|consult\w*|ver|veja|quais sao|como esta|como estao)\b.*\b(atributos?|agenda|projetos?|rotinas?|energia|fadiga|ficha)\b/ },
   { action: 'advance-time', re: /\b(pul\w* para|avanc\w*|pass\w*|resum\w* o restante)\b.*\b(amanha|dia|dias|semana|semanas|mes|meses|ano|anos|horas?)\b/ },
@@ -227,7 +227,7 @@ export function interpretLocal(raw: string, mode: InputMode, ctx: InterpretConte
     return { ...empty('action'), clarification: 'É uma fala para alguém da cena ou uma correção ao mestre? Escolha o modo "Diálogo" ou "Instrução ao mestre" e envie de novo.' };
 
   // Condicional: "Se X estiver disponível, A. Caso contrário, B." (§38)
-  const cond = /^se (.+?)(?: estiver| estiverem| for| puder)? (?:disponivel|disponiveis|aqui|presente|livre)?,\s*(.+?)(?:[.;]?\s*(?:caso contrario|senao|se nao),?\s*(.+))?$/i.exec(original);
+  const cond = /^se (.+?)(?: estiver| estiverem| for| puder)? (?:dispon[ií]vel|dispon[ií]veis|aqui|presente|livre)?,\s*(.+?)(?:[.;]?\s*(?:caso contr[aá]rio|sen[aã]o|se n[aã]o),?\s*(.+))?$/i.exec(original);
   if (cond && /^se\b/.test(n)) {
     const who = cond[1] ?? '';
     const ifText = cond[2] ?? '';
