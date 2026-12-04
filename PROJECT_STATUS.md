@@ -1,13 +1,46 @@
 # Estado do projeto
 
-- **Versão:** 0.8.0 — etapa 08 implementada (aguardando revisão); etapa 7 (lore) em andamento com a
-  biblioteca dos sete livros entregue; etapa 7.1 (WebLLM) em andamento; etapa 7.2 implementada
-- **Próxima etapa:** 09 — **não iniciar sem autorização**
+- **Versão:** 0.9.0 — etapa 09 implementada (aguardando revisão); etapa 08 implementada (aguardando
+  revisão); etapa 7 (lore) em andamento com a biblioteca dos sete livros entregue; etapa 7.1 (WebLLM)
+  em andamento; etapa 7.2 implementada
+- **Próxima etapa:** 10 — **não iniciar sem autorização**
+- Etapa 9: `docs/ETAPA_09.md` (e guias `NPC_*`, `SOCIAL_GRAPH`, `RELATIONSHIP_SYSTEM`, `ROMANCE_SYSTEM`,
+  `SOCIAL_GROUPS`, `RUMOR_PROPAGATION`, `DIALOGUE_SYSTEM`)
 - Etapa 8: `docs/ETAPA_08.md` (e guias ligados)
 - Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
   `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`; lore: `docs/LORE.md`
 - Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 9 — Autonomia dos NPCs e vida social (v0.9.0)
+
+### Implementado (blocos 9A–9O)
+- NPCs com personalidade (24 traços, 15 valores, fases da vida), emoções com meia-vida, necessidades,
+  objetivos de esforço (22 modelos), rotinas, decisões por utilidade explicadas, memória e
+  conhecimento individual; progressão pelo mesmo motor do protagonista.
+- Relações direcionais com 14 dimensões e categorias derivadas, anti-"farm", esfriamento com vínculo
+  consolidado, promessas, reconciliação, rivalidade sem inimizade automática, grupos (6 canônicos +
+  formados na campanha), rumores com distorção e credibilidade, segredos.
+- Romance com bloqueios absolutos de idade, autoridade e família; consentimento pelos sentimentos de
+  quem recebe; NPCs podem recusar e o protagonista também.
+- Simulação adaptativa (40 detalhados, 400 intermediários, coortes agregadas), diária até 21 dias e
+  semanal com dias representativos depois; determinística.
+- Efeito borboleta: NPCs que sabem de algo podem agir sozinhos (`npc-action`) e a linha temporal
+  registra; campanhas só com o cânone mantêm 0 divergências.
+- Narrativa: iniciativas de NPCs viram cenas de aceitar/recusar; ações com alvo mudam relações; o
+  narrador recebe só o que o protagonista percebe; falas compostas por voz, humor e relação.
+- Página **Relacionamentos** (Pessoas com ficha e ações, Grupos, Promessas, Diário social,
+  Configuração) com `?aba=`.
+
+### Limitações e problemas conhecidos
+- Só 24 perfis escritos; os demais são estimados. Colegas de turma gerados (3 por casa/ano) são não
+  canônicos. A população agregada é só contagem.
+- Só três tipos de iniciativa são criados hoje (convite, pedido de ajuda, cobrança); só duas ações
+  históricas autônomas.
+- Fora da escola só a família está por perto (cartas e visitas: etapas futuras).
+- Falas curtas compostas; conversas longas entre NPCs aparecem como acontecimentos.
+- 10 000 NPCs sintéticos geram 12 MB de estado (instâncias completas); o jogo real usa ~240 KB por ano.
+- Desempenho medido só em Node (testes sintéticos); sem medição em navegador nem em aparelho modesto.
 
 ## Etapa 8 — Linha temporal dinâmica (v0.8.0)
 

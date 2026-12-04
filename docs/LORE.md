@@ -85,3 +85,14 @@ Código: `src/data/lore/` (dados), `src/engine/lore/` (regras puras), `src/engin
   importados pelo jogador nunca entram nas definições.
 - A biblioteca de lore continua descrevendo o cânone; o estado da campanha (quem vive, o que foi
   destruído) fica em `state.history` e aparece no módulo Linha do tempo.
+
+## Personalidades e relações canônicas (etapa 9, v0.9.0)
+
+- 24 perfis de personalidade e voz escritos como **estimativas originais** (traços, valores, assuntos,
+  hábitos verbais descritos — nunca falas dos livros). Os demais personagens da biblioteca ganham um
+  perfil básico estimado a partir dos dados de lore, marcado como tal.
+- Relações semeadas só quando já existem antes da campanha (famílias, equipe de Hogwarts, Draco e
+  amigos de infância, gêmeas Patil, time da Grifinória). Amizades que nascem nos livros (o trio, por
+  exemplo) não são semeadas: precisam surgir da convivência.
+- Seis segredos sociais e duas ações históricas autônomas (Hermione e Rony sobre o rato), em resumos
+  originais; no cânone ninguém sabe dessas coisas nessas datas, então nada muda sem intervenção.

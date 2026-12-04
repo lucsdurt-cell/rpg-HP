@@ -11,6 +11,7 @@ import type { Interaction } from '@/services/validation/narrativeSchemas';
 import { LORE_ENTITIES } from '@/data/lore';
 import { epochFor } from '@/engine/lore/canon';
 import { historyNarratorContext } from '@/engine/history/narrative';
+import { socialNarratorContext } from '@/engine/npc/narrative';
 import { continuityFor } from './continuity';
 import { narrativeSubject } from './subject';
 import { clip } from './text';
@@ -53,6 +54,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
   const s = narrativeSubject(c);
   const cont = continuityFor(c);
   const history = historyNarratorContext(c).map((x) => clip(x, 300));
+  const social = socialNarratorContext(c, sc.present.map((p) => p.id)).map((x) => clip(x, 240));
   return {
     instructionsVersion: MASTER_INSTRUCTIONS_VERSION,
     system: MASTER_INSTRUCTIONS,
@@ -75,6 +77,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
         resumo_hierarquico: cont.resumo,
         nao_repetir: cont.naoRepetir,
         ...(history.length ? { historia_da_campanha: history } : {}),
+        ...(social.length ? { relacoes_percebidas: social } : {}),
         ...(excerpts.length ? { trechos_de_referencia: excerpts.slice(0, 3).map((x) => clip(x, 800)) } : {}),
       },
     },

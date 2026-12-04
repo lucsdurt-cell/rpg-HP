@@ -297,3 +297,19 @@ programa acontecimentos — nunca altera atributos.
 - Modos: cânone rígido, dinâmico (padrão), história alternativa, sandbox e personalizado; modo e
   conhecimento prévio só mudam antes do primeiro acontecimento vivido.
 - A comparação com os livros é opcional, desligada por padrão e só exibe.
+
+## Autonomia dos NPCs e vida social (etapa 9)
+
+- As pessoas vivem sozinhas: rotina (aulas, refeições, trabalho), tempo livre escolhido pela
+  personalidade, objetivos e necessidades, emoções, memórias e progressão pelas mesmas regras do
+  protagonista.
+- Relações são de mão dupla e diferentes em cada sentido (14 dimensões). Categorias (amigo, rival,
+  inimigo…) são derivadas, nunca escolhidas.
+- Repetir a mesma ação com a mesma pessoa rende cada vez menos; há um teto semanal de aproximação.
+- Promessas não expiram sozinhas; só quem prometeu as resolve. Quebrar pesa proporcionalmente; pedir
+  desculpas repara em parte, nunca de imediato.
+- Romance só entre pessoas de idade compatível, nunca entre adulto e menor, nem com relação de
+  autoridade ou família; quem recebe decide pelos próprios sentimentos. Sem conteúdo sexual.
+- O protagonista só conta o que sabe; quem ouve decide o que fazer. Um NPC que sabe de algo importante
+  pode agir por conta própria e mudar a história (ações autônomas da linha temporal).
+- Números ocultos e conhecimento privado só aparecem com opções explícitas na Configuração.

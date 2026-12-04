@@ -43,6 +43,7 @@ import { appendBody, appendReading, readingFrom } from './chapters';
 import { resolveSorting } from './decisions';
 import { naturalAdvance } from './timeCommands';
 import { consequencesOf, isMemorableDecision } from './consequences';
+import { applySceneSocial, resolveSocialChoice } from '@/engine/npc/narrative';
 import { npcReactions } from './dialogue';
 import { interpretLocal } from './interpreter';
 import { narrateLocal } from './narrator';
@@ -282,6 +283,16 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     outcomes.push({ ...blank(null, undefined, grade, summary), actionId: act ? 'observe' : 'wait', approach: choice.approach, report: r.check ? [`Teste: ${r.check.label}; dificuldade ${r.check.difficulty}; chance ${Math.round(r.check.chance * 100)} %; sorteio ${Math.round(r.check.roll * 100)}.`] : [] });
     decisionBlocks = [{ id: `${input.id}-h0`, speakerKind: 'narrator', speakerId: null, speaker: 'Narrador', text: summary }];
     resolvedDecision = true;
+  } else if (pending?.kind === 'social' && choice && pending.choiceIds.includes(choice.id)) {
+    // Iniciativa de um NPC (etapa 9): a reação vem da personalidade e da relação, pelo comando social.
+    const accept = choice.id.endsWith('-accept');
+    const r = resolveSocialChoice(c, pending.beatId, accept, `${input.id}:soc`);
+    if ('error' in r) return { ok: false, code: 'refused', message: r.error };
+    c = r.campaign;
+    const summary = r.text;
+    outcomes.push({ ...blank(null, undefined, 'automatic', summary), actionId: accept ? 'accept' : 'refuse', approach: choice.approach });
+    decisionBlocks = [{ id: `${input.id}-s0`, speakerKind: 'narrator', speakerId: null, speaker: 'Narrador', text: summary }];
+    resolvedDecision = true;
   } else if (intent.steps.length === 0) {
     outcomes.push(blank(null, undefined, 'clarification', intent.clarification || 'Ação não interpretada.', intent.clarification));
   } else {
@@ -395,6 +406,8 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
       const report = [...mechanicalReport(mechBefore, c.state.mechanics, minutes), ...extraReport];
       if (check) report.unshift(`Teste: ${check.label} — chance ${Math.round(check.chance * 100)} %.`);
       const reactions = npcReactions(def.id, grade, sceneNow.present, step.targetIds, rolls, `${input.id}:${i}`);
+      // Vida social (etapa 9): ações dirigidas a NPCs da biblioteca mudam a relação pelo comando social.
+      c = applySceneSocial(c, def.id, step.targetIds, opId, ['exceptional', 'complete', 'success', 'partial', 'success-at-cost'].includes(grade));
       const consequences = consequencesOf(def.id, grade, reactions, sceneNow.present);
       if ((def.id === 'observe' || def.id === 'investigate') && ['exceptional', 'complete', 'success'].includes(grade)) observedOk = true;
       if (!summary)
@@ -432,6 +445,12 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     : narrateLocal({ interaction, scene: scene0, voice: { ...subject.voice, perspective: st.prefs.perspective }, prefs: st.prefs, protagonistId: subject.protagonistId, regeneration: 0, detailFor });
   // Decisão comum (7.2 §8): qualquer ação real responde a ela; consultas e dúvidas não.
   if (pending?.kind === 'meaningful' && main0(outcomes) && intent.mode !== 'master') resolvedDecision = true;
+  // Ação livre diante de uma iniciativa social = não aceitar (sem punição: é só uma oportunidade).
+  if (pending?.kind === 'social' && !resolvedDecision && main0(outcomes) && intent.mode !== 'master') {
+    const r = resolveSocialChoice(c, pending.beatId, false, `${input.id}:soc`);
+    if (!('error' in r)) c = r.campaign;
+    resolvedDecision = true;
+  }
   // Ação livre diante de uma oportunidade histórica = deixar passar (volta mais tarde, se ainda valer).
   if (pending?.kind === 'historical' && !resolvedDecision && main0(outcomes) && intent.mode !== 'master') {
     const r = resolveHistoricalChoice(c, pending.beatId, false, `${input.id}:hist`);

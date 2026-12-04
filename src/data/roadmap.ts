@@ -16,7 +16,7 @@ export const ROADMAP: readonly RoadmapStage[] = [
   { stage: 6, title: 'Mestre de RPG, capítulos e escolhas personalizadas', status: 'done' },
   { stage: 7, title: 'Lore, personagens canônicos e personalidades', status: 'in_progress' },
   { stage: 8, title: 'Linha do tempo, efeito borboleta e consequências', status: 'in_progress' },
-  { stage: 9, title: 'Autonomia dos NPCs, amizades e relacionamentos', status: 'planned' },
+  { stage: 9, title: 'Autonomia dos NPCs, amizades e relacionamentos', status: 'in_progress' },
   { stage: 10, title: 'Hogwarts, disciplinas, professores e vida escolar', status: 'planned' },
   { stage: 11, title: 'Especializações, treinamento e grimório', status: 'planned' },
   { stage: 12, title: 'Combate, duelos, equipamentos e varinhas', status: 'planned' },

@@ -8,8 +8,8 @@ describe('Menu principal', () => {
     renderApp('/');
     expect(screen.getByRole('heading', { level: 1, name: 'Wizarding World RPG' })).toBeInTheDocument();
     expect(screen.getByText('Simulador de vida bruxa')).toBeInTheDocument();
-    expect(screen.getByText(/Versão 0\.8\.0/)).toBeInTheDocument();
-    expect(screen.getByText(/Etapa 08\/20/)).toBeInTheDocument();
+    expect(screen.getByText(/Versão 0\.9\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Etapa 09\/20/)).toBeInTheDocument();
   });
 
   it('lista todas as opções do menu e o botão de demonstração', () => {

@@ -28,6 +28,8 @@ import { openScene, rememberProcessed } from './state';
 import { narrativeSubject } from './subject';
 import { HistoryRules } from '@/data/rules/historyRules';
 import { historicalBeat, markNarrated, newsBeat, newsEntry, nextNews, opportunityFor, syncCampaignHistory } from '@/engine/history/narrative';
+import { syncCampaignSocial } from '@/engine/npc/context';
+import { socialBeat, socialProposalFor } from '@/engine/npc/narrative';
 
 /** Acontecimentos sintéticos da linha temporal (etapa 8): notícia e oportunidade histórica. */
 const isHistoryBeat = (id: string) => id.startsWith('news:') || id.startsWith('hist:');
@@ -136,6 +138,8 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
     // Linha temporal (etapa 8): o mundo anda com o relógio; notícias entregues e oportunidades
     // históricas reais viram cenas antes do cotidiano (uma oportunidade por continuação).
     c = syncCampaignHistory(c).campaign;
+    // Vida social (etapa 9): os NPCs vivem até o relógio; iniciativas deles podem virar cenas.
+    c = syncCampaignSocial(c).campaign;
     st = c.state.narrative as NarrativeState;
     const subject = narrativeSubject(c);
     const now = c.state.time.clock.now;
@@ -146,7 +150,14 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
     const quiet = !regular || regular.beat.kind === 'daily';
     const news = quiet && newsShown < HistoryRules.newsPerPassage ? nextNews(c.state.history) : null;
     const opp = quiet && !news ? opportunityFor(c) : null;
-    const found: BeatPick | null = news ? { beat: newsBeat(news, here, ctxKind), at: now } : opp ? { beat: historicalBeat(opp, here, ctxKind), at: now } : regular;
+    const proposal = quiet && !news && !opp ? socialProposalFor(c) : null;
+    const found: BeatPick | null = news
+      ? { beat: newsBeat(news, here, ctxKind), at: now }
+      : opp
+        ? { beat: historicalBeat(opp, here, ctxKind), at: now }
+        : proposal
+          ? { beat: socialBeat(c, proposal, here, ctxKind), at: now }
+          : regular;
     if (news) {
       c = markNarrated(c, news.id);
       entries.push(...newsEntry(c, news, now));
@@ -200,7 +211,7 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       stateRevision: rev,
       placeId: b.placeId,
       chapterTitle,
-      shape: (draft) => shapeBeatScene(draft, b, { subject: sub2, prefs: st.prefs, house, transition, cast: canonCast(LORE_ENTITIES, c, draft.startAt) }),
+      shape: (draft) => shapeBeatScene(draft, b, { subject: sub2, prefs: st.prefs, house, transition, cast: { ...canonCast(LORE_ENTITIES, c, draft.startAt), ...(b.cast ?? {}) } }),
     });
     const day = dayIndexOf(c.state.time.clock.now);
     st = {

@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { narrativeStateSchema } from './narrativeSchemas';
+import { socialStateSchema } from './socialSchemas';
 import { historyStateSchema } from './historySchemas';
 import * as E from '@/types/creationEnums';
 import { gameDateSchema } from './dateSchema';
@@ -421,6 +422,11 @@ export const campaignSchema = z.object({
      * ausente = inicializada na primeira sincronização pela data de início, sem migração.
      */
     history: historyStateSchema.optional(),
+    /**
+     * Vida social e autonomia dos NPCs (etapa 9). OPCIONAL e versionada à parte
+     * (`SOCIAL_SCHEMA_VERSION`): ausente = criada na primeira sincronização, sem migração.
+     */
+    social: socialStateSchema.optional(),
   }),
   initialContext: initialContextSchema,
   /** Cópia imutável do estado de criação (histórico; nunca é a fonte do estado atual). */

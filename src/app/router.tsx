@@ -33,6 +33,7 @@ const MemoriesPage = lazyNamed(() => import('@/pages/records/MemoriesPage'), 'Me
 const ImportPage = lazyNamed(() => import('@/pages/menu/ImportPage'), 'ImportPage');
 const RecoveryPage = lazyNamed(() => import('@/pages/menu/RecoveryPage'), 'RecoveryPage');
 const TimelinePage = lazyNamed(() => import('@/pages/world/TimelinePage'), 'TimelinePage');
+const RelationshipsPage = lazyNamed(() => import('@/pages/social/RelationshipsPage'), 'RelationshipsPage');
 const NotFoundPage = lazyNamed(() => import('@/pages/NotFoundPage'), 'NotFoundPage');
 
 const gameChildren: RouteObject[] = [
@@ -45,6 +46,7 @@ const gameChildren: RouteObject[] = [
   { path: 'projetos', element: <ProjectsPage /> },
   { path: 'enciclopedia', element: <InGameEncyclopediaPage /> },
   { path: 'linha-do-tempo', element: <TimelinePage /> },
+  { path: 'relacionamentos', element: <RelationshipsPage /> },
   { path: 'diario', element: <JournalPage /> },
   { path: 'memorias', element: <MemoriesPage /> },
   { path: 'salvamentos', element: <SavesPage /> },

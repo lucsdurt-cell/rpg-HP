@@ -2,6 +2,36 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.9.0] — 2026-12-04 — Etapa 09: autonomia dos NPCs, personalidades, vida social e relacionamentos dinâmicos
+
+Campanhas anteriores abrem sem migração: a vida social é criada na primeira sincronização, na data
+atual, sem passado inventado. Novo campo opcional `state.social` (versão própria 1); a decisão
+narrativa ganhou o tipo `social` e a linha temporal o comando `npc-action` (aditivos).
+
+### Adicionado
+- Vocabulário e perfis: 24 traços, 15 valores, 16 emoções, 10 necessidades, 14 dimensões de relação,
+  15 categorias; 24 perfis de personalidade e voz escritos e perfil básico estimado para os demais.
+- Motor social puro (`src/engine/npc/`): personalidade por fase da vida, emoções, necessidades,
+  decisões por utilidade com sorteio entre as melhores e explicação, objetivos de esforço, rotinas,
+  progressão pelo motor das etapas 3/4, relações direcionais, romance com bloqueios absolutos,
+  memória, conhecimento individual, rumores, segredos, promessas, grupos e simulação adaptativa.
+- Comandos sociais (`executeSocialCommand`) idempotentes e validados; a IA só consulta.
+- Ações históricas autônomas de NPCs (`npc-action`) ligadas ao conhecimento individual.
+- Narrativa: iniciativas de NPCs como cenas de aceitar/recusar, ações com alvo mudam relações,
+  falas compostas (`composeLine`) e contexto percebido para o narrador (`relacoes_percebidas`).
+- Módulo **Relacionamentos** (Pessoas com ficha e ações, Grupos, Promessas, Diário social, Configuração).
+- Documentação: `ETAPA_09`, `NPC_AUTONOMY`, `NPC_PERSONALITY`, `NPC_DECISION_ENGINE`, `NPC_GOALS`,
+  `NPC_SIMULATION`, `NPC_MEMORY`, `NPC_KNOWLEDGE`, `SOCIAL_GRAPH`, `RELATIONSHIP_SYSTEM`,
+  `ROMANCE_SYSTEM`, `SOCIAL_GROUPS`, `RUMOR_PROPAGATION`, `DIALOGUE_SYSTEM`, `NPC_PROGRESSION`;
+  `BALANCING` §16.
+- Testes: `socialAcceptance` (32), `socialInterface` (5), `socialPerformance` (6).
+
+### Alterado
+- A loja sincroniza a vida social depois da história (`withHistory`); `dispatchSocial` grava ações sociais.
+- Passagens oferecem iniciativas sociais depois de notícias e oportunidades históricas; elenco de cena
+  aceita pessoas fora da lista fixa (`cast`).
+- Módulo "Relacionamentos" deixa de ser planejado; auditoria de contraste cobre a nova página.
+
 ## [0.8.0] — 2026-12-04 — Etapa 08: linha temporal dinâmica, efeito borboleta e história alternativa
 
 Campanhas anteriores abrem sem migração: a história é criada na primeira sincronização, pela data de

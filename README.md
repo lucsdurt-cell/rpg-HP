@@ -4,7 +4,7 @@
 Projeto de fã para uso pessoal, sem finalidade comercial. Não afiliado a J.K. Rowling ou
 Warner Bros.
 
-Versão **0.6.0** · Etapa **06/20** (mestre narrativo, capítulos e liberdade de ação).
+Versão **0.9.0** · Etapa **09/20** (autonomia dos NPCs, vida social e relacionamentos dinâmicos).
 
 ## Requisitos
 
@@ -140,14 +140,14 @@ Detalhes em `docs/ARCHITECTURE.md`.
 
 - Salvamentos ficam no IndexedDB deste navegador; sem IndexedDB (alguns modos privados), nada é
   salvo e a interface avisa. Sincronização entre aparelhos só por exportação/importação manual.
-- Memórias próprias de NPCs têm estrutura pronta, mas só serão geradas na etapa 9.
+- NPCs têm memória, conhecimento e objetivos próprios (etapa 9); cartas e visitas fora da escola
+  ainda não existem, então fora de Hogwarts só a família está por perto.
 - O narrador local usa frases curtas e lugares genéricos originais; a IA externa é opcional e não
   foi testada contra um modelo real (exige credenciais no proxy).
-- A passagem do tempo é jogável (agenda, rotinas, projetos, avanços); NPCs em segundo plano
-  ainda não (etapa 9) e não há envelhecimento biológico (etapa 19).
+- A passagem do tempo é jogável (agenda, rotinas, projetos, avanços) e os NPCs vivem em segundo
+  plano (etapa 9); não há envelhecimento biológico (etapa 19).
 - Feitiços, duelos, poções, quadribol e comércio são narrados como tentativa; os sistemas completos
-  chegam nas etapas 11–16. NPCs ainda não tomam iniciativas próprias (etapa 9).
-- A Enciclopédia não tem verbetes (etapa 7).
+  chegam nas etapas 11–16.
 - Módulos da navegação marcados com "Etapa N" abrem apenas páginas informativas.
 - Testado em Chromium; Firefox, Safari e leitores de tela reais ainda não foram verificados.
 
@@ -165,3 +165,13 @@ natural ("pule para as férias de Natal"). "Modo leitura" recolhe os painéis. G
   fica desligada até você ligar em **Configuração** (contém spoilers).
 - Na história, notícias aparecem como cenas e oportunidades reais viram decisões ("agir" ou
   "deixar para lá"). Testes: `npx vitest run src/tests/history`.
+
+## Vida social e relacionamentos (etapa 9)
+
+- Na campanha, **Vida social → Relacionamentos** lista quem você conhece e quem está por perto. A
+  ficha mostra como a pessoa vê você (em faixas; números só com a opção na Configuração) e permite
+  conversar, estudar junto, ajudar, provocar, pedir desculpas, prometer, contar algo que você sabe ou
+  convidar para sair (sempre respeitando idade e autoridade).
+- As pessoas vivem sozinhas: estudam, fazem amigos, brigam, espalham boatos e às vezes tomam a
+  iniciativa com você (vira uma cena na História, que você aceita ou recusa).
+- Testes: `npx vitest run src/tests/social`. Guias: `docs/ETAPA_09.md` e `docs/NPC_*.md`.

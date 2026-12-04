@@ -34,3 +34,12 @@ próxima edição a partir da data real da última.
 iniciais nas datas delas) e marca tudo como `preCampaign` (referência, não vivido): sem notícias e
 sem conhecimento do protagonista. Mortes de referência anteriores ao início de pessoas acompanhadas
 são aplicadas. Nada depois do início é decidido na inicialização.
+
+## Ações autônomas de NPCs (etapa 9)
+
+O comando `npc-action` (só motor, narrativa ou teste) registra uma ação histórica tomada por um NPC
+**por conta própria** (`src/data/history/npcActions.ts`). Ela só dispara se o NPC realmente sabe da
+informação (`beliefOf` no nível mínimo), está vivo, na escola e na janela de datas, tem motivo pela
+personalidade e passa num teste com os próprios atributos estimados. Fica registrada como
+intervenção `npc:<id>`, com efeitos aplicados e cascatas reavaliadas pela sincronização. Sem
+conhecimento fora do cânone, nenhuma dispara (0 divergências).

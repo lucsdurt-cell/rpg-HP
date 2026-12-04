@@ -61,7 +61,7 @@ export type InputMode = (typeof INPUT_MODE_IDS)[number];
 
 /** Tipos de ponto de decisão (7.2 §8). */
 /** `historical` (etapa 8): oportunidade de agir na linha temporal (agir × deixar passar). */
-export const DECISION_KIND_IDS = ['meaningful', 'sorting', 'historical'] as const;
+export const DECISION_KIND_IDS = ['meaningful', 'sorting', 'historical', 'social'] as const;
 export type DecisionKind = (typeof DECISION_KIND_IDS)[number];
 
 /** Blocos do texto corrido do capítulo (leitura como livro, 7.2 §33). */
