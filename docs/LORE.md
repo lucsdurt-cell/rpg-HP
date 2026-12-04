@@ -75,3 +75,13 @@ Código: `src/data/lore/` (dados), `src/engine/lore/` (regras puras), `src/engin
   como dado não confiável, e apenas de livros cujo ano letivo já começou na data da campanha
   (sem spoilers). O proxy pago nunca recebe trechos. Sandbox não recebe nenhum.
 - Remover um livro (ou todos) nunca toca em campanhas.
+
+## Linha temporal histórica (etapa 8, v0.8.0)
+
+- Os acontecimentos com data ficam em `src/data/history/events.ts` (72, de 980 a 2017), ligados à
+  biblioteca por `loreId` e `locationId` quando existe verbete. Pessoas acompanhadas usam os ids da
+  biblioteca (`char.*`, `ind.nagini`); nascimentos e mortes de referência vêm dos verbetes.
+- Textos são resumos originais com proveniência (`books`, `supplement`, `rpg-original`); os livros
+  importados pelo jogador nunca entram nas definições.
+- A biblioteca de lore continua descrevendo o cânone; o estado da campanha (quem vive, o que foi
+  destruído) fica em `state.history` e aparece no módulo Linha do tempo.

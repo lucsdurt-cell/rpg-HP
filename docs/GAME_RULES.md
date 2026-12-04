@@ -283,3 +283,17 @@ programa acontecimentos — nunca altera atributos.
 - O tempo passa pelo motor temporal; pedidos como "pule para as férias de Natal" ou "avance até o fim
   do semestre sem rotinas" são entendidos (`NARRATIVE_PACING.md`).
 - Decisões comuns podem surgir no cotidiano (sorteadas pelo motor) e têm consequências na memória.
+
+## Linha temporal e história alternativa (etapa 8)
+
+- O mundo continua sem o protagonista: os acontecimentos dos livros acontecem nas datas de
+  referência **se** as condições valerem. Nenhum acontecimento é forçado nem refeito.
+- Mortos não voltam; objetos destruídos não voltam; datas passadas não voltam.
+- O protagonista só sabe o que viveu, leu ou ouviu. Notícias chegam com atraso e como testemunho,
+  nunca como prova; contar a alguém passa a informação adiante mais fraca.
+- Oportunidades históricas aparecem na história como decisão: agir (teste pelo motor com os
+  atributos efetivos) ou deixar para lá (a oportunidade pode voltar depois de 30 dias, se ainda
+  valer). Nenhuma escolha diz se mantém ou muda os livros.
+- Modos: cânone rígido, dinâmico (padrão), história alternativa, sandbox e personalizado; modo e
+  conhecimento prévio só mudam antes do primeiro acontecimento vivido.
+- A comparação com os livros é opcional, desligada por padrão e só exibe.

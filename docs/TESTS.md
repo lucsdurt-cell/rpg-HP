@@ -1,5 +1,26 @@
 # Testes
 
+## Etapa 8 — execução de 04/12/2026 (v0.8.0)
+
+- `npm run lint`: sem erros nem avisos.
+- `npm run test`: 58 arquivos, 725 testes, todos passando.
+- `npm run build`: concluído; o motor e a biblioteca da história ficam num pedaço carregado sob
+  demanda (fora do pacote inicial).
+- `npm run audit:contrast`: 5166 telas (140 a mais que na etapa 7, das abas da Linha do tempo e da comparação ligada), 395 675 elementos medidos, 0 problemas (4 isentos em componentes desabilitados, já existentes).
+- Novos testes:
+  - `historyTimeline` (29): biblioteca válida e imutável, dependências inválidas detectadas, cânone
+    preservado sem intervenção (0 divergências até 2020), variação natural determinística, pequena
+    mudança, Sirius inocentado e a cascata, fuga do rato, diário destruído, Cedrico sobrevive, morte
+    alternativa de Dumbledore, protagonista ausente, conhecimento e spoilers, conhecimento prévio,
+    contar a alguém, isolamento e ramificação, determinismo e sincronização incremental,
+    idempotência, limites da IA, correção, modos e alterações iniciais.
+  - `historyPerformance` (1): um ano 0,9 ms; um século 3,8 ms (100 passos anuais: 30,6 ms); estado
+    de um século 85,1 KiB (medido nesta máquina).
+  - `historyNarrative` (5): história criada na primeira continuação, Seleção antes, oportunidade
+    histórica como decisão neutra, agir × deixar passar, notícias como cena e memória.
+  - `historyInterface` (3): menu lateral → aba Acontecimentos sem segredos, comparação desligada
+    até ser ligada (com aviso), demonstração sem dados inventados.
+
 ## Etapa 7 (lore) — execução de 04/12/2026 (v0.7.3-alpha.1)
 
 - `npm run lint`: 0 erros, 0 avisos (3 erros corrigidos antes: import de tipo e variáveis não usadas).

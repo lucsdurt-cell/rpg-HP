@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { narrativeStateSchema } from './narrativeSchemas';
+import { historyStateSchema } from './historySchemas';
 import * as E from '@/types/creationEnums';
 import { gameDateSchema } from './dateSchema';
 import { characterMechanicsSchema } from './mechanicsSchemas';
@@ -415,6 +416,11 @@ export const campaignSchema = z.object({
      * continuam válidas sem migração (ausente = narrativa ainda não iniciada).
      */
     narrative: narrativeStateSchema.optional(),
+    /**
+     * Linha temporal da campanha (etapa 8). OPCIONAL e versionada à parte (`HISTORY_SCHEMA_VERSION`):
+     * ausente = inicializada na primeira sincronização pela data de início, sem migração.
+     */
+    history: historyStateSchema.optional(),
   }),
   initialContext: initialContextSchema,
   /** Cópia imutável do estado de criação (histórico; nunca é a fonte do estado atual). */

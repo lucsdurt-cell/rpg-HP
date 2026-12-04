@@ -26,6 +26,11 @@ import { shapeBeatScene, nextBeat, type BeatPick } from './beats';
 import { completeChapter } from './chapters';
 import { openScene, rememberProcessed } from './state';
 import { narrativeSubject } from './subject';
+import { HistoryRules } from '@/data/rules/historyRules';
+import { historicalBeat, markNarrated, newsBeat, newsEntry, nextNews, opportunityFor, syncCampaignHistory } from '@/engine/history/narrative';
+
+/** Acontecimentos sintéticos da linha temporal (etapa 8): notícia e oportunidade histórica. */
+const isHistoryBeat = (id: string) => id.startsWith('news:') || id.startsWith('hist:');
 
 export type PassageStop = 'decision' | 'required-decision' | 'pause' | 'limit' | 'no-beat' | 'far';
 
@@ -118,6 +123,7 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
   const beats: string[] = [];
   const skipped = new Set<string>();
   let stop: PassageStop = 'limit';
+  let newsShown = 0;
 
   for (let k = 0; beats.length < limit && k < limit * 4; k++) {
     let st = c.state.narrative as NarrativeState;
@@ -127,9 +133,25 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       stop = 'required-decision';
       break;
     }
+    // Linha temporal (etapa 8): o mundo anda com o relógio; notícias entregues e oportunidades
+    // históricas reais viram cenas antes do cotidiano (uma oportunidade por continuação).
+    c = syncCampaignHistory(c).campaign;
+    st = c.state.narrative as NarrativeState;
     const subject = narrativeSubject(c);
     const now = c.state.time.clock.now;
-    const found: BeatPick | null = nextBeat(subject, st, now, skipped);
+    const here = st.scene?.placeId ?? '';
+    const ctxKind = subject.inSchoolTerm ? 'school' : 'home';
+    const regular: BeatPick | null = nextBeat(subject, st, now, skipped);
+    // A história principal (chegada, Seleção…) vem antes: o mundo só entra entre acontecimentos do cotidiano.
+    const quiet = !regular || regular.beat.kind === 'daily';
+    const news = quiet && newsShown < HistoryRules.newsPerPassage ? nextNews(c.state.history) : null;
+    const opp = quiet && !news ? opportunityFor(c) : null;
+    const found: BeatPick | null = news ? { beat: newsBeat(news, here, ctxKind), at: now } : opp ? { beat: historicalBeat(opp, here, ctxKind), at: now } : regular;
+    if (news) {
+      c = markNarrated(c, news.id);
+      entries.push(...newsEntry(c, news, now));
+      newsShown += 1;
+    }
     if (!found) {
       stop = 'no-beat';
       break;
@@ -183,7 +205,7 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
     const day = dayIndexOf(c.state.time.clock.now);
     st = {
       ...st,
-      flags: [...new Set([...st.flags, ...(b.kind === 'story' ? [`beat:${b.id}`] : []), ...(b.sets ?? [])])].slice(-NarrativeWindows.flags),
+      flags: [...new Set([...st.flags, ...(b.kind === 'story' && !isHistoryBeat(b.id) ? [`beat:${b.id}`] : []), ...(b.sets ?? [])])].slice(-NarrativeWindows.flags),
       recentBeats: b.kind === 'daily' ? [...st.recentBeats, { beatId: b.id, day }].slice(-NarrativeWindows.recentBeats) : st.recentBeats,
     };
     c = withState(c, st);
@@ -196,7 +218,7 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       const s3 = c.state.narrative as NarrativeState;
       if (s3.scene) c = withState(c, { ...s3, scene: { ...s3.scene, refs: { stateRevision: rev, clockAt: c.state.time.clock.now } } });
     }
-    if (b.decision && (b.decision.critical || prefs.stopOnDecision || b.decision.kind === 'sorting')) {
+    if (b.decision && (b.decision.critical || prefs.stopOnDecision || b.decision.kind === 'sorting' || b.decision.kind === 'historical')) {
       stop = 'decision';
       break;
     }

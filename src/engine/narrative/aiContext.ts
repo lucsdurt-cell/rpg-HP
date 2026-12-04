@@ -10,6 +10,7 @@ import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { Interaction } from '@/services/validation/narrativeSchemas';
 import { LORE_ENTITIES } from '@/data/lore';
 import { epochFor } from '@/engine/lore/canon';
+import { historyNarratorContext } from '@/engine/history/narrative';
 import { continuityFor } from './continuity';
 import { narrativeSubject } from './subject';
 import { clip } from './text';
@@ -37,6 +38,8 @@ export interface NarrationRequest {
       resumo_hierarquico?: string[];
       /** Começos de narrações recentes que não devem ser repetidos. */
       nao_repetir?: string[];
+      /** Linha temporal DA CAMPANHA que o protagonista conhece (etapa 8): vale mais que a época canônica. */
+      historia_da_campanha?: string[];
       /** Trechos dos livros importados pelo jogador (só no navegador dele; só livros já "alcançados" pela data). */
       trechos_de_referencia?: string[];
     };
@@ -49,6 +52,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
   if (!st || !sc) return null;
   const s = narrativeSubject(c);
   const cont = continuityFor(c);
+  const history = historyNarratorContext(c).map((x) => clip(x, 300));
   return {
     instructionsVersion: MASTER_INSTRUCTIONS_VERSION,
     system: MASTER_INSTRUCTIONS,
@@ -70,6 +74,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
         resumo_recente: sc.interactions.slice(-4, -1).flatMap((x) => x.outcomes.map((o) => clip(o.summary, 200))),
         resumo_hierarquico: cont.resumo,
         nao_repetir: cont.naoRepetir,
+        ...(history.length ? { historia_da_campanha: history } : {}),
         ...(excerpts.length ? { trechos_de_referencia: excerpts.slice(0, 3).map((x) => clip(x, 800)) } : {}),
       },
     },

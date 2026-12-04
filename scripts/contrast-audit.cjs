@@ -294,7 +294,7 @@ function focusCheck() {
       await page.getByRole('combobox', { name: 'Provedor' }).selectOption('proxy').catch(() => {});
       await page.waitForTimeout(150);
       await scan(tag('configurações/narrativa e IA'));
-      for (const mod of ['salvamentos', 'diario', 'memorias']) {
+      for (const mod of ['salvamentos', 'diario', 'memorias', 'linha-do-tempo']) {
         await go('/campanha/' + mod);
         for (const t of await page.getByRole('tab').allTextContents()) {
           await page.getByRole('tab', { name: t, exact: true }).click().catch(() => {});
@@ -304,6 +304,14 @@ function focusCheck() {
           if (SHOTS && w === 1440) await page.screenshot({ path: `${SHOTS}/${theme}-${mod}-${t.replace(/[^a-z]/gi, '')}.png` });
         }
       }
+      // Etapa 8 — Linha do tempo: comparação com os livros ligada (tabela com spoilers e selos).
+      await go('/campanha/linha-do-tempo?aba=configuracao');
+      const cmp = page.getByRole('switch', { name: 'Comparar com os livros' });
+      if (await cmp.count() && (await cmp.getAttribute('aria-checked')) !== 'true') { await cmp.click().catch(() => {}); await page.waitForTimeout(300); }
+      await scan(tag('linha do tempo/configuração ligada'));
+      await page.getByRole('tab', { name: 'Comparar com os livros', exact: true }).click().catch(() => {});
+      await page.waitForTimeout(200);
+      await scan(tag('linha do tempo/comparação'));
       await go('/campanha/diario?aba=notas');
       const entry = page.getByRole('button', { name: /Suspeita sobre o zelador/ }).first();
       if (await entry.count()) { await entry.click().catch(() => {}); await page.waitForTimeout(250); await scan(tag('diário/detalhe'), { root: '[role=dialog]' }); await page.keyboard.press('Escape'); }

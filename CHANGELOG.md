@@ -2,6 +2,34 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.8.0] — 2026-12-04 — Etapa 08: linha temporal dinâmica, efeito borboleta e história alternativa
+
+Campanhas anteriores abrem sem migração: a história é criada na primeira sincronização, pela data de
+início, sem inventar nada. Novo campo opcional `state.history` (versão própria 1); a decisão
+narrativa ganhou o tipo `historical` (aditivo).
+
+### Adicionado
+- Biblioteca histórica com 72 acontecimentos de 980 a 2017 (63 dos livros, 2 complementares, 7
+  originais), 51 pessoas acompanhadas, 9 objetos únicos, 5 objetivos persistentes, 8 intervenções e
+  4 alterações iniciais, em resumos originais (`src/data/history/`).
+- Motor causal puro (`src/engine/history/`): condições com permanência, índice de dependências
+  (385 ligações), fila de reavaliação, sorteios determinísticos, consequências atrasadas, notícias
+  com atraso por canal, divergências e memória causal, validação das definições.
+- Comandos da linha temporal com idempotência, validação de esquema e limites para a IA.
+- Notícias viram cenas e memória histórica; oportunidades reais viram decisões "agir × deixar
+  passar" resolvidas pelo motor; o narrador com IA recebe só a história conhecida.
+- Módulo **Linha do tempo**: acontecimentos (filtros, paginação), mudanças, causas, comparação com
+  os livros (desligada por padrão, com aviso de spoiler) e configuração (modo, conhecimento prévio,
+  variação natural, acontecimentos originais, alterações iniciais).
+- Documentação: `ETAPA_08`, `HISTORICAL_TIMELINE`, `HISTORICAL_EVENT_SCHEMA`, `CAUSALITY_ENGINE`,
+  `BUTTERFLY_EFFECT`, `TIMELINE_DIVERGENCE`, `ALTERNATE_HISTORY`, `HISTORICAL_VISIBILITY`,
+  `HISTORICAL_SIMULATION`; `BALANCING` §15.
+- Testes: `historyTimeline` (29), `historyPerformance` (1), `historyNarrative` (5), `historyInterface` (3).
+
+### Alterado
+- A loja sincroniza a história depois de turnos, continuações, treino/descanso diretos e avanços.
+- Menu principal: etapa 08/20.
+
 ## [0.7.3-alpha.1] — 2026-12-04 — Etapa 07 (lore): biblioteca dos sete livros
 
 Nenhum formato de campanha mudou; saves antigos abrem sem migração.
