@@ -96,3 +96,12 @@ Código: `src/data/lore/` (dados), `src/engine/lore/` (regras puras), `src/engin
   exemplo) não são semeadas: precisam surgir da convivência.
 - Seis segredos sociais e duas ações históricas autônomas (Hermione e Rony sobre o rato), em resumos
   originais; no cânone ninguém sabe dessas coisas nessas datas, então nada muda sem intervenção.
+
+## Hogwarts (etapa 10, v0.10.0)
+
+- Disciplinas, salas, professores por época, regulamento, lugares, livros e clubes em `src/data/school/*`.
+  Nomes da tradução brasileira; descrições são resumos originais (nenhum trecho dos livros).
+- Perfis de ensino dos professores são estimativas de design a partir do retrato dos livros, com
+  referências marcadas como explícitas, inferência ou design.
+- Clubes canônicos só existem nos anos em que existiram; o grupo secreto de defesa só existe se a história
+  da campanha o produzir.

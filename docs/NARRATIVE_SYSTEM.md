@@ -87,3 +87,12 @@ de `data/narrative/storyBeats.ts` até um ponto de decisão. Estado novo em `sta
 - O narrador com IA recebe `relacoes_percebidas`: categoria, tom, humor visível e o que a pessoa
   fazia — nunca números, segredos ou memórias privadas.
 - Falas de NPCs são compostas por `composeLine` (ver `docs/DIALOGUE_SYSTEM.md`).
+
+## Etapa 10 — escola na narrativa
+
+- Cenas de aula usam a disciplina, a sala e o professor reais da grade (`schoolClassFor`) e passam o
+  tempo pelas rotinas: a aula narrada é a mesma registrada na frequência. Sem aula real naquele horário,
+  a cena de aula genérica não é usada para quem está matriculado.
+- Esperas que cobrem uma aula também passam pelas rotinas (`classDuring`).
+- Ações escritas escolares (`engine/school/intent.ts`) são resolvidas pelos motores ou geram pedido de
+  esclarecimento; nenhuma concede nota, ponto ou conhecimento por texto.

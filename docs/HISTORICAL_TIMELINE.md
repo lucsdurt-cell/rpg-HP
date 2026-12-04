@@ -43,3 +43,9 @@ informação (`beliefOf` no nível mínimo), está vivo, na escola e na janela d
 personalidade e passa num teste com os próprios atributos estimados. Fica registrada como
 intervenção `npc:<id>`, com efeitos aplicados e cascatas reavaliadas pela sincronização. Sem
 conhecimento fora do cânone, nenhuma dispara (0 divergências).
+
+## Escola e linha temporal (etapa 10)
+
+- `institutionAt` lê a linha temporal da campanha: mortes tiram professores do cargo (substituto
+  genérico), Dumbledore vivo depois de junho de 1997 continua diretor, fatos ligam medidas (dementadores,
+  decretos, escoltas) e o fechamento da escola. Nada é forçado de volta ao cânone.

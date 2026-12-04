@@ -299,3 +299,33 @@ Parâmetros de contexto, não de mecânica (temas e provedores nunca alteram reg
 Medições reais (Node/Vitest, sintético): 1000 decisões 17–26 ms; 7 dias com 100/1 000/10 000 NPCs
 sintéticos 316–505 / 263–481 / 371–435 ms; um ano da campanha de Nico 0,7–0,9 s (241 KB); dez anos
 4,1–5,6 s, estado estável em ~758 KB.
+
+## 17. Vida acadêmica (etapa 10, `data/rules/schoolRules.ts`, versão 0.10.0-1)
+
+| Parâmetro | Valor | Motivo |
+|-----------|------:|--------|
+| Grade | 6 períodos de 60 min (9h–16h50), 2 sessões/semana por disciplina; Astronomia 22h30 (70 min); voo até 20/12 | Semana parecida com a dos livros, sem lotar o dia |
+| Esforço de referência | 0,81 por hora de aula (medido: 69 aulas de Feitiços → teoria 20,0 e prática 28,4 pontos) | Exigências calculadas do motor da etapa 3, não arbitradas |
+| Fator de exigência | 1,1 × (ganho de quem assiste a todas as aulas) / unidades do ano | Só a aula fica perto de "proficiente"; estudo leva além |
+| Estados | introduzido 5 % · compreendido/praticado 50 % · proficiente 100 % · avançado 180 % | Teoria e prática separadas |
+| Estudo antecipado | pré-requisitos com teoria ≥ 50 % | Sem pular etapas |
+| Deveres | 1 por disciplina por semana; 30 + 10 × ano minutos; prazo 7 dias | Esforço moderado; progresso só por estudo real |
+| Frequência | aviso após 3 faltas; carta após 6 | Consequência proporcional |
+| Prova | domínio 0,70 · experiência 0,08 · atributos 0,12 (teto 0,15) · preparação 0,10 · fadiga até −0,15 · variação ±0,06 | Nenhum atributo aprova sozinho |
+| Conceitos | O ≥ 1,1 · E ≥ 0,9 · A ≥ 0,7 · P ≥ 0,5 · D ≥ 0,3 · T | Escala oficial; O, E e A aprovam |
+| Provas | teórica 9h30 (120 min), prática 14h (60 min); resultados 25/7 | Calendário de junho |
+| Pontos | aula: prêmio 12 %, perda 10 %; 5–10 pontos; favoritismo ×1,5 (prêmio) / ×0,4 e ×1,3 (perda); protagonista 18 %; livro limitado a 400 lançamentos | Pontos vivos sem inflar o save (349 → 185 KB em sete anos) |
+| Disciplina | descoberta-base 15/25/35/50/65 % por gravidade; furtividade reduz até 50 %; testemunhas +25 %; pontos 5/10/20/50/100; detenção ≥ 2; carta e advertência ≥ 3; 3 advertências = período de prova | Proporcional; suspensão/expulsão nunca automáticas |
+| Biblioteca | 14 dias, até 4 livros, 8 resultados | Simples |
+| Vira-Tempo | a partir do 3º ano; média ≥ 1,0; nenhuma infração descoberta | Nunca automático |
+| NPCs | 2–3 optativas; aula de NPC detalhado 3 h + 2 h por dia útil na grade real; intermediário 15 h + 10 h por semana nas aulas reais da semana; nota pelo conhecimento desde o início da escola na campanha | Mesma régua do protagonista, sem passado inventado |
+| Sincronização | até 4000 dias; 400 eventos, 200 cartas, 40 boletins, 400 marcas | Saves estáveis |
+
+Medições reais (Node 22, 4 núcleos, Vitest, sintético): grade 6–10 ms na primeira vez, ~0 ms em cache;
+escola criada em 53–57 ms; uma semana de aulas 43–51 ms; aba (view model) 2,6–3,2 ms; sete anos completos
+(sem vida social) 1,45–1,62 s com estado final de 181–185 KB; um mês com vida social 135–205 ms; um ano
+letivo com vida social 0,9–1,1 s.
+
+Resultado de calibração (Nico, 1º ano, só aulas, sem estudo): 0 faltas; finais E em quatro
+disciplinas, A em duas e P em Defesa; deveres não entregues. Colegas do 1º ano ficam entre A e E na maioria das
+disciplinas; quem é simulado em detalhe e estuda sozinho fica mais alto.

@@ -14,7 +14,9 @@ import type { HouseId } from '@/data/narrative/storyBeats';
 import { executeCommand } from '@/engine/mechanics/commands';
 import { campaignContext, engineCharacterFromCampaign } from '@/engine/mechanics/factory';
 import type { EntryInput } from '@/engine/memory/records';
-import { occupyWith, openRequiredDecision } from '@/engine/time/advance';
+import { occupyWith, openRequiredDecision, runAdvance } from '@/engine/time/advance';
+import { classDuring, schoolClassFor } from '@/engine/school/narrative';
+import { syncCampaignSchool } from '@/engine/school/context';
 import { applySim, simFromCampaign } from '@/engine/time/campaignTime';
 import { dayIndexOf, fromWorldMinute, minuteOfDay, weekdayOf } from '@/engine/time/calendar';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
@@ -54,7 +56,13 @@ function withState(c: CampaignRecord, st: NarrativeState): CampaignRecord {
 }
 
 /** Passa a espera até o próximo acontecimento: tempo livre e, se cruzar a noite, sono. */
-function waitUntil(c: CampaignRecord, at: number): CampaignRecord {
+function waitUntil(c: CampaignRecord, at: number, opId: string): CampaignRecord {
+  // Etapa 10: estudante matriculado espera VIVENDO as rotinas (aulas, planos de estudo, sono): o
+  // intervalo entre cenas nunca vira "tempo livre" por cima de uma aula.
+  if (at - c.state.time.clock.now >= 5 && classDuring(c, c.state.time.clock.now, at)) {
+    const r = runAdvance(simFromCampaign(c), { operationId: opId, target: { kind: 'until', at }, policy: 'balanced', stopOn: [], keepRoutines: true, report: 'summary' });
+    if (r.ok && r.sim.time.clock.now > c.state.time.clock.now) return applySim(c, r.sim.time, r.sim.char.mechanics);
+  }
   let cur = c;
   for (let guard = 0; guard < 6; guard++) {
     const now = cur.state.time.clock.now;
@@ -140,6 +148,8 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
     c = syncCampaignHistory(c).campaign;
     // Vida social (etapa 9): os NPCs vivem até o relógio; iniciativas deles podem virar cenas.
     c = syncCampaignSocial(c).campaign;
+    // Vida escolar (etapa 10): matrícula, rotinas de aula e provas acompanham o relógio.
+    c = syncCampaignSchool(c).campaign;
     st = c.state.narrative as NarrativeState;
     const subject = narrativeSubject(c);
     const now = c.state.time.clock.now;
@@ -172,6 +182,13 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       break;
     }
     const b = found.beat;
+    // Etapa 10: estudante matriculado sem aula da grade naquele meio-dia não tem "cena de aula" genérica.
+    if (b.activity.id === 'class' && c.state.school?.student.status === 'enrolled' && c.state.school.years.some((y) => y.status === 'active' && !y.preCampaign) && !schoolClassFor(c, found.at, b.id.includes('afternoon') ? 1 : 0)) {
+      skipped.add(b.id);
+      const s1 = c.state.narrative as NarrativeState;
+      c = withState(c, { ...s1, recentBeats: [...s1.recentBeats, { beatId: b.id, day: dayIndexOf(found.at) }].slice(-NarrativeWindows.recentBeats) });
+      continue;
+    }
     // Acontecimentos incertos: o motor sorteia se ocorrem hoje (resultado guardado como "visto hoje").
     if (b.chance !== undefined) {
       const r = engineRoll(c, `${input.id}:b${k}:chance`);
@@ -185,7 +202,7 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       }
     }
     const before = c.state.time.clock.now;
-    c = waitUntil(c, found.at);
+    c = waitUntil(c, found.at, `${input.id}:k${k}:espera`);
     st = c.state.narrative as NarrativeState;
 
     // Capítulo novo num ponto natural (ou capítulo longo demais), nunca com decisão pendente.
@@ -204,6 +221,8 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
     }
 
     const sub2 = narrativeSubject(withState(c, st));
+    // Etapa 10: a cena de aula usa a aula real da grade (disciplina, professor, fala do perfil).
+    const lesson = b.activity.id === 'class' ? schoolClassFor(c, c.state.time.clock.now, b.id.includes('afternoon') ? 1 : 0) : null;
     const house = c.state.protagonist.education.assignedHouse as HouseId | null;
     const transition = beats.length > 0 || c.state.time.clock.now - before >= 20 ? transitionLine(before, c.state.time.clock.now) : null;
     st = openScene(st, sub2, {
@@ -211,7 +230,10 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       stateRevision: rev,
       placeId: b.placeId,
       chapterTitle,
-      shape: (draft) => shapeBeatScene(draft, b, { subject: sub2, prefs: st.prefs, house, transition, cast: { ...canonCast(LORE_ENTITIES, c, draft.startAt), ...(b.cast ?? {}) } }),
+      shape: (draft) => shapeBeatScene(draft, b, {
+        subject: sub2, prefs: st.prefs, house, transition, school: lesson,
+        cast: { ...canonCast(LORE_ENTITIES, c, draft.startAt), ...(b.cast ?? {}), ...(lesson ? { professora: { name: lesson.teacherName, role: lesson.teacherRole } } : {}) },
+      }),
     });
     const day = dayIndexOf(c.state.time.clock.now);
     st = {
@@ -224,7 +246,9 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
 
     // O tempo do acontecimento (até o ponto de decisão, quando houver) passa pelo motor temporal.
     if (b.minutes > 0) {
-      const s2 = occupyWith(simFromCampaign(c), b.minutes, b.activity.id, b.activity.category, b.title);
+      // Aula da grade: o tempo passa pelas ROTINAS (a aula da cena é a mesma registrada na frequência).
+      const viaRoutines = lesson || classDuring(c, c.state.time.clock.now, c.state.time.clock.now + b.minutes) ? runAdvance(simFromCampaign(c), { operationId: `${input.id}:k${k}:aula`, target: { kind: 'until', at: c.state.time.clock.now + b.minutes }, policy: 'balanced', stopOn: [], keepRoutines: true, report: 'summary' }) : null;
+      const s2 = viaRoutines?.ok ? viaRoutines.sim : occupyWith(simFromCampaign(c), b.minutes, b.activity.id, b.activity.category, b.title);
       c = applySim(c, s2.time, s2.char.mechanics);
       const s3 = c.state.narrative as NarrativeState;
       if (s3.scene) c = withState(c, { ...s3, scene: { ...s3.scene, refs: { stateRevision: rev, clockAt: c.state.time.clock.now } } });

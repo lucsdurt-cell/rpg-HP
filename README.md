@@ -4,7 +4,7 @@
 Projeto de fã para uso pessoal, sem finalidade comercial. Não afiliado a J.K. Rowling ou
 Warner Bros.
 
-Versão **0.9.0** · Etapa **09/20** (autonomia dos NPCs, vida social e relacionamentos dinâmicos).
+Versão **0.10.0** · Etapa **10/20** (Hogwarts como instituição viva: disciplinas, professores e vida escolar).
 
 ## Requisitos
 
@@ -175,3 +175,16 @@ natural ("pule para as férias de Natal"). "Modo leitura" recolhe os painéis. G
 - As pessoas vivem sozinhas: estudam, fazem amigos, brigam, espalham boatos e às vezes tomam a
   iniciativa com você (vira uma cena na História, que você aceita ou recusa).
 - Testes: `npx vitest run src/tests/social`. Guias: `docs/ETAPA_09.md` e `docs/NPC_*.md`.
+
+## Hogwarts (etapa 10)
+
+- Na campanha, **Hogwarts** mostra a escola como ela está na data do seu jogo: disciplinas com as
+  unidades do currículo e o que você já domina (teoria e prática separadas), horários reais da sua turma,
+  professores da época, colegas, provas marcadas, boletim, biblioteca, pontos das casas e Taça, clubes,
+  histórico e configuração (`?aba=`).
+- As aulas entram sozinhas como rotinas e passam com o tempo; faltar não ensina. Planos de estudo,
+  optativas, pedidos ao professor e empréstimos de livros são ações reais. Avanços longos passam pelos
+  marcos do ano (provas, resultados, início do ano seguinte) sem você precisar fazer nada.
+- Na História, escreva coisas como "estudar todas as matérias hoje à noite" ou "pedir ajuda ao professor
+  de Poções": o jogo resolve pelos motores ou pergunta o que falta.
+- Testes: `npx vitest run src/tests/school`. Guias: `docs/ETAPA_10.md`, `docs/EDUCATION_SYSTEM.md` e afins.

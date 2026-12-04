@@ -1,5 +1,48 @@
 # Testes
 
+## Etapa 10 — execução de 04/12/2026 (v0.10.0)
+
+- `npm run lint`: sem erros nem avisos.
+- `npx tsc -p tsconfig.app.json --noEmit`: sem erros (antes, corrigidos: import duplicado, status de
+  acontecimento inexistente, unidade atual devolvendo objeto em vez de id, tipos literais, índice
+  possivelmente indefinido, exportação da página para o `lazy`, um `null` possível no teste novo).
+- `npm run test`: 65 arquivos, 808 testes, todos passando (60 s nesta máquina).
+- `npm run build`: concluído; a página Hogwarts fica num pedaço próprio (41,3 kB; 12,0 kB gzip) e o motor
+  escolar entra sob demanda. O aviso de pedaço grande é o do WebLLM, já existente.
+- `npm run audit:contrast`: 5586 telas (280 a mais que na etapa 9: as 12 abas de Hogwarts, unidades abertas
+  com plano de estudo e pesquisa na biblioteca, em todos os temas e larguras), 442 407 elementos medidos,
+  0 problemas (4 isentos em componentes desabilitados, já existentes).
+- Problemas encontrados e corrigidos durante a etapa (pelos testes):
+  - falta não contada quando a rotina estava pausada → frequência passou a contar as aulas realizadas;
+  - cena de espera mostrava o protagonista "ocupado: Deslocamento" → só esperas que cobrem uma aula
+    passam pelas rotinas;
+  - save de sete anos com 349 KB → livro de pontos limitado a 400 lançamentos (185 KB);
+  - notas dos colegas desiguais (Transfiguração e Astronomia sempre T) → assuntos antigos dos NPCs
+    ligados às disciplinas, aulas da grade real nos avanços longos e exigência desde o início da escola.
+- Novos testes:
+  - `schoolAcceptance` (31): cenários §209–243 — Nico na data atual sem passado inventado, saves
+    antigos, carta e matrícula, Seleção sem linhagem, grade sem choques e com Astronomia à noite,
+    professores pela linha temporal (morte → substituto; Dumbledore vivo continua diretor), aula como
+    rotina, falta não ensina, distribuição exata do ganho, teoria ≠ prática, estudo antecipado com
+    pré-requisitos, deveres, provas explicáveis, atributo não aprova sozinho, N.O.M./N.I.E.M., pontos e
+    Taça, disciplina com descoberta, Seção Reservada, clubes secretos, Vira-Tempo, ações escritas,
+    cena de aula com professor real, outra escola, IA só consulta, idempotência, determinismo, notas dos
+    colegas calculadas e escondidas.
+  - `schoolInterface` (6): menu → aba Visão geral, cada aba por `?aba=`, grade com professores, plano de
+    estudo pelo comando escolar virando rotina, biblioteca sem Seção Reservada, demonstração sem dados.
+  - `schoolCalibration` (1): esforço de referência medido no motor da etapa 3.
+  - `schoolPerformance` (2), medições SINTÉTICAS em Node 22/Vitest, 4 núcleos (não navegador):
+
+    | Medição | Resultado |
+    |---|---|
+    | Grade horária (1ª vez / em cache) | 6–10 ms / ~0 ms |
+    | Criar a escola na campanha | 53–57 ms |
+    | Uma semana de aulas | 43–51 ms |
+    | View model das abas | 2,6–3,2 ms |
+    | Sete anos até a formatura (sem vida social) | 1,45–1,62 s; estado escolar 181–185 KB |
+    | Um mês com vida social (39 NPCs) | 135–205 ms |
+    | Um ano letivo com vida social | 0,9–1,1 s |
+
 ## Etapa 9 — execução de 04/12/2026 (v0.9.0)
 
 - `npm run lint`: sem erros nem avisos.

@@ -1,9 +1,11 @@
 # Estado do projeto
 
-- **Versão:** 0.9.0 — etapa 09 implementada (aguardando revisão); etapa 08 implementada (aguardando
-  revisão); etapa 7 (lore) em andamento com a biblioteca dos sete livros entregue; etapa 7.1 (WebLLM)
-  em andamento; etapa 7.2 implementada
-- **Próxima etapa:** 10 — **não iniciar sem autorização**
+- **Versão:** 0.10.0 — etapa 10 implementada (aguardando revisão); etapas 09 e 08 implementadas
+  (aguardando revisão); etapa 7 (lore) em andamento com a biblioteca dos sete livros entregue; etapa 7.1
+  (WebLLM) em andamento; etapa 7.2 implementada
+- **Próxima etapa:** 11 — **não iniciar sem autorização**
+- Etapa 10: `docs/ETAPA_10.md` (e guias `EDUCATION_SYSTEM`, `HOGWARTS_SYSTEM`, `ACADEMIC_*`, `TEACHING_SYSTEM`,
+  `SCHOOL_*`, `STUDY_METHODS`, `OWLS_AND_NEWTS`, `HOUSE_POINTS`)
 - Etapa 9: `docs/ETAPA_09.md` (e guias `NPC_*`, `SOCIAL_GRAPH`, `RELATIONSHIP_SYSTEM`, `ROMANCE_SYSTEM`,
   `SOCIAL_GROUPS`, `RUMOR_PROPAGATION`, `DIALOGUE_SYSTEM`)
 - Etapa 8: `docs/ETAPA_08.md` (e guias ligados)
@@ -11,6 +13,40 @@
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
   `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`; lore: `docs/LORE.md`
 - Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 10 — Hogwarts como instituição viva (v0.10.0)
+
+### Implementado (blocos 10A–10Q)
+- `state.school` opcional e versionado; comandos validados por Zod, idempotentes; a IA só consulta.
+- 13 disciplinas, 4 casas, 18 perfis de professores, regulamento com 16 regras, 24 lugares, 30 livros,
+  8 clubes, carreiras; currículo com 222 unidades em 75 pares disciplina/ano, com pré-requisitos.
+- Grade horária real (pares de casas, Astronomia à noite, voo no 1º ano, optativas com choque) virando
+  rotinas permanentes de aula; instituição na data corrigida pela linha temporal da campanha.
+- Chapéu Seletor pela personalidade, valores, motivações e arquétipo (sem linhagem).
+- Aprendizado por unidade com distribuição exata do ganho real; teoria ≠ prática; faltas.
+- Deveres, avaliações com fatores explicáveis, conceitos O/E/A/P/D/T, boletins, N.O.M./N.I.E.M., turmas
+  de N.I.E.M. pela nota exigida do professor; pontos, livro de pontos e Taça; disciplina com descoberta
+  por testemunhas e cuidado; biblioteca com Seção Reservada; clubes; cartas; monitoria.
+- Avanços longos divididos nos marcos do ano letivo; sete anos até a formatura sem microgerenciamento.
+- Narrativa: cenas de aula com a disciplina e o professor reais (a aula da cena é a da frequência);
+  ações escritas escolares (estudar tudo, pedir ajuda a um professor, rotina de estudo, tarde com amigos,
+  estudar até a prova) resolvidas pelos motores ou com pedido de esclarecimento.
+- NPCs estudantes assistem às aulas da mesma grade e recebem notas pelo mesmo cálculo ao fim do ano.
+- Página **Hogwarts** com 12 abas (`?aba=`): Visão geral, Disciplinas, Horários, Professores, Turmas,
+  Avaliações, Boletim, Biblioteca, Casas, Clubes, Histórico, Configuração.
+
+### Limitações e problemas conhecidos
+- Narrador procedural: cenas de aula reaproveitam variantes genéricas com a disciplina e uma fala do
+  professor; nada específico por unidade.
+- Com dívida de sono, o motor da etapa 4 antecipa o sono e a aula noturna de Astronomia pode virar falta.
+- Deveres só avançam com estudo registrado; um ano só de aulas fica perto da exigência, não acima.
+- Quem só tira A nos N.O.M.s pode ficar sem turmas de N.I.E.M.
+- Notas dos NPCs veteranos tendem a ser altas (contam só as unidades desde o início da escola na
+  campanha contra o conhecimento acumulado inteiro); calibração fina fica para a etapa 20.
+- Quadribol, combate, especializações, alquimia e economia: etapas 11–16 (time de quadribol aparece
+  como indisponível).
+- Desempenho medido só em Node (sintético); sem medição em navegador.
+- Auditoria de contraste: 5586 telas, 0 problemas.
 
 ## Etapa 9 — Autonomia dos NPCs e vida social (v0.9.0)
 

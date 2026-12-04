@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { narrativeStateSchema } from './narrativeSchemas';
 import { socialStateSchema } from './socialSchemas';
 import { historyStateSchema } from './historySchemas';
+import { schoolStateSchema } from './schoolSchemas';
 import * as E from '@/types/creationEnums';
 import { gameDateSchema } from './dateSchema';
 import { characterMechanicsSchema } from './mechanicsSchemas';
@@ -427,6 +428,11 @@ export const campaignSchema = z.object({
      * (`SOCIAL_SCHEMA_VERSION`): ausente = criada na primeira sincronização, sem migração.
      */
     social: socialStateSchema.optional(),
+    /**
+     * Vida escolar (etapa 10). OPCIONAL e versionada à parte (`SCHOOL_SCHEMA_VERSION`): criada na
+     * primeira sincronização na data atual, sem notas inventadas para anos anteriores.
+     */
+    school: schoolStateSchema.optional(),
   }),
   initialContext: initialContextSchema,
   /** Cópia imutável do estado de criação (histórico; nunca é a fonte do estado atual). */

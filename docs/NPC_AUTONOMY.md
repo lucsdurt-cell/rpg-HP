@@ -22,3 +22,11 @@ deixa livre. Aulas, refeições e trabalho são compromissos fixos; o resto é e
 - Iniciativas nunca obrigam: recusar é sempre possível e não é rotulado como erro.
 - Reabrir a campanha sem mudar o relógio não muda nada (idempotente).
 - Desligar `npcAutonomyEnabled` congela a simulação (o relógio avança, ninguém age).
+
+## Escola (etapa 10)
+
+- A aula de cada NPC estudante segue a mesma grade do protagonista (ano e casa); avanços longos usam as
+  aulas da semana inteira no dia representativo. O ganho continua nos assuntos da etapa 9
+  (`NPC_KNOWLEDGE_SLUG`), sem migrar saves.
+- Ao fim do ano, cada NPC estudante recebe notas pelo mesmo cálculo de prova, a partir do conhecimento
+  acumulado desde o início da escola na campanha. As notas nunca aparecem na interface.

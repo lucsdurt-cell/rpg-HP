@@ -12,6 +12,8 @@ export const KNOWLEDGE_AREA_IDS = [
   'leadership',
   'teaching',
   'physical-training',
+  /** Etapa 10: disciplina optativa de Hogwarts (área própria; acréscimo compatível). */
+  'divination',
 ] as const;
 export type KnowledgeAreaId = (typeof KNOWLEDGE_AREA_IDS)[number];
 
@@ -21,7 +23,7 @@ export const KNOWLEDGE_AREA_LABEL: Record<KnowledgeAreaId, string> = {
   flying: 'Voo', creatures: 'Criaturas', healing: 'Cura', artificery: 'Artífice mágico', nonverbal: 'Magia não verbal',
   wandless: 'Magia sem varinha', 'magical-theory': 'Teoria mágica', dueling: 'Duelo', 'research-methods': 'Métodos de pesquisa',
   'muggle-studies': 'Estudos trouxas', 'history-of-magic': 'História da magia', astronomy: 'Astronomia', leadership: 'Liderança',
-  teaching: 'Ensino', 'physical-training': 'Preparação física',
+  teaching: 'Ensino', 'physical-training': 'Preparação física', divination: 'Adivinhação',
 };
 
 export const EXPERIENCE_CATEGORY_IDS = [

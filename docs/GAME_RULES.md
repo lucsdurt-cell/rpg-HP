@@ -313,3 +313,16 @@ programa acontecimentos — nunca altera atributos.
 - O protagonista só conta o que sabe; quem ouve decide o que fazer. Um NPC que sabe de algo importante
   pode agir por conta própria e mudar a história (ações autônomas da linha temporal).
 - Números ocultos e conhecimento privado só aparecem com opções explícitas na Configuração.
+
+## Vida escolar (etapa 10)
+
+- Aulas são rotinas permanentes executadas pelo tempo; o conhecimento vem do motor de progressão e é
+  distribuído pelas unidades do currículo que você tocou. Teoria e prática são medidas separadamente.
+- Faltar não ensina; estudar recupera. Deveres só avançam com estudo real.
+- Provas: domínio 70 %, experiência, atributos (com teto), preparação, fadiga e variação do dia. Conceitos
+  O, E e A aprovam; P, D e T reprovam.
+- N.O.M. no 5º ano; turmas de N.I.E.M. exigem a nota mínima do professor da época.
+- Pontos das casas com autoridade e motivo; Taça pela soma real. Infrações só são descobertas com
+  testemunhas ou descuido; consequências proporcionais; suspensão e expulsão nunca automáticas.
+- Vira-Tempo nunca automático (pedido, notas altas, conduta limpa).
+- Parâmetros: `docs/BALANCING.md` §17.

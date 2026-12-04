@@ -425,3 +425,24 @@ data atual se faltar, simula até `clock.now`, reaplica a história se um NPC ag
 campanha. Ações do jogador: `useCampaignStore.dispatchSocial` → `executeSocialCommand`. Na narrativa,
 `continuePassage` oferece iniciativas (`soc:<id>`) e `runTurn` resolve a decisão `social` e aplica
 `applySceneSocial` a ações com alvo `npc:<slug>`.
+
+## Hogwarts como instituição viva (etapa 10)
+
+| Camada | Onde | Papel |
+|--------|------|-------|
+| Esquemas | `src/services/validation/schoolSchemas.ts` | Estado `state.school` (versão 1) e comandos escolares |
+| Dados | `src/data/school/{subjects,curriculum,houses,institution,teaching,regulations,library,life}.ts` | Disciplinas, 222 unidades, casas, cargos, perfis de professores, regulamento, acervo, clubes, cartas, eventos |
+| Regras | `src/data/rules/schoolRules.ts`, `schoolActivities.ts` | Parâmetros versionados (`SCHOOL_RULES_VERSION`); atividades de aula e estudo |
+| Motor | `src/engine/school/{timetable,institution,sorting,learning,assessment,points,discipline,library,simulate}.ts` | Grade, escola na data, Chapéu, unidades, provas, pontos, disciplina, biblioteca, ano letivo |
+| Ponte | `src/engine/school/{context,advance}.ts` | Campanha → contexto; rotinas de aula; provas/detenções na agenda; avanços divididos nos marcos |
+| Comandos | `src/engine/school/commands.ts` | `executeSchoolCommand` (idempotente, validado, IA só consulta) |
+| Narrativa | `src/engine/school/{narrative,intent}.ts` | Aula real da cena; ações escritas escolares |
+| Visões | `src/engine/school/view.ts` | View model das 12 abas (sem spoilers) |
+| Interface | `src/pages/hogwarts/*` | Módulo Hogwarts (`/campanha/hogwarts`) |
+
+Fluxo: relógio muda → `withHistory` (loja) → `syncHistory` → `syncCampaignSocial` → `syncCampaignSchool`
+(cria a camada na data atual se faltar, simula até `clock.now`, reconcilia rotinas de aula e aplica provas
+e detenções por `executeTimeCommand`) → salvo junto com a campanha. Ações do jogador:
+`useCampaignStore.dispatchSchool` → `executeSchoolCommand`. `advanceTime` divide avanços longos nos marcos
+escolares (`schoolMilestones`). Na narrativa, `continuePassage` usa `schoolClassFor` nas cenas de aula e
+`runTurn` tenta `schoolActionOf` antes do fluxo genérico.
