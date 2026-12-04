@@ -15,7 +15,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | 07.2 | Reformulação do mestre narrativo (capítulos, decisões, tempo transparente) | 🔶 Implementada (v0.7.2-alpha.1), aguardando revisão |
 | 08 | Linha do tempo, efeito borboleta e consequências | 🔶 Implementada (v0.8.0), aguardando revisão: 72 acontecimentos, motor causal, notícias, oportunidades históricas, página Linha do tempo |
 | 09 | Autonomia dos NPCs, amizades e relacionamentos | 🔶 Implementada (v0.9.0), aguardando revisão: NPCs com rotina, objetivos, emoções, memória e progressão próprios; relações direcionais; romance com bloqueios etários; rumores; ações históricas autônomas; página Relacionamentos |
-| 10 | Hogwarts, disciplinas, professores e vida escolar | Planejada |
+| 10 | Hogwarts, disciplinas, professores e vida escolar | 🔶 Implementada (v0.10.0), aguardando revisão: currículo com 222 unidades, grade real como rotinas, professores pela linha temporal, aprendizado por unidade, provas, N.O.M./N.I.E.M., pontos e Taça, disciplina, biblioteca, clubes, página Hogwarts |
 | 11 | Especializações, treinamento e grimório | Planejada |
 | 12 | Combate, duelos, equipamentos e varinhas | Planejada |
 | 13 | Patrono, animagia, metamorfomagia e magia mental | Planejada |
@@ -37,7 +37,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | Especializações, Talentos, Grimório, Treinamento | 11 | | Reputação, Profissões, Instituições, Mapa | 17 |
 | Equipamentos, Inventário | 12 | | Pesquisas, Alquimia, Invenções | 15 |
 | História (narrativa completa) | 6 ✅ · 7.2 por capítulos | | Empresas, Finanças | 16 |
-| Hogwarts | 10 | | Diário, Memórias | 5 ✅ |
+| Hogwarts | 10 ✅ | | Diário, Memórias | 5 ✅ |
 | Quadribol | 14 | | Conquistas | 6 |
 | Criaturas, Enciclopédia (verbetes) | 7 | | Legado | 19 |
 | Linha do tempo 8 ✅, Estatísticas históricas | 8 | | Salvamentos (completo) | 5 ✅ |
@@ -48,3 +48,10 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
   Relacionamentos** com abas Pessoas, Grupos, Promessas, Diário social e Configuração (`?aba=`).
 - Fica para depois: escola completa (10), combate (12), quadribol completo (14), invenções (15),
   economia (16), casamento, filhos e genealogia (18), envelhecimento e morte natural (19).
+
+## Hogwarts como instituição viva (etapa 10)
+
+- Implementada na v0.10.0 (blocos 10A–10Q, ver `docs/ETAPA_10.md`). Página **Hogwarts** com 12 abas
+  (`?aba=`).
+- Fica para depois: especializações e grimório (11), combate e duelos (12), quadribol completo (14),
+  alquimia e invenções (15), economia (16), carreiras completas (17).

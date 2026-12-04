@@ -2,6 +2,38 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.10.0] — 2026-12-04 — Etapa 10: Hogwarts como instituição viva
+
+Campanhas anteriores abrem sem migração: a escola é criada na primeira sincronização, na data atual, e
+anos anteriores ficam "sem registro". Novo campo opcional `state.school` (versão própria 1).
+
+### Adicionado
+- Dados escolares (`src/data/school/`): 13 disciplinas, 4 casas, 18 perfis de professores, regulamento
+  com 16 regras, 24 lugares, 30 livros, 8 clubes, carreiras, cartas e eventos; currículo com 222 unidades
+  em 75 pares disciplina/ano, com pré-requisitos.
+- Motor escolar puro (`src/engine/school/`): grade horária por pares de casas, instituição na data
+  corrigida pela linha temporal, Chapéu Seletor pela personalidade, aprendizado por unidade com
+  distribuição exata do ganho real, avaliações explicáveis, pontos e Taça, disciplina, biblioteca com
+  Seção Reservada, simulação do ano letivo (frequência, deveres, provas, boletins, N.O.M./N.I.E.M.,
+  monitoria, cartas, notas dos colegas).
+- Comandos escolares (`executeSchoolCommand`, `useCampaignStore.dispatchSchool`) idempotentes e
+  validados; a IA só consulta.
+- Aulas como rotinas permanentes; provas e detenções como compromissos; avanços longos divididos nos
+  marcos do ano letivo.
+- Narrativa: cenas de aula com disciplina e professor reais; ações escritas escolares.
+- Página **Hogwarts** com 12 abas (`/campanha/hogwarts?aba=`); módulo disponível na navegação.
+- Guias: `ETAPA_10`, `EDUCATION_SYSTEM`, `HOGWARTS_SYSTEM`, `ACADEMIC_CURRICULUM`, `ACADEMIC_SUBJECTS`,
+  `ACADEMIC_KNOWLEDGE`, `TEACHING_SYSTEM`, `SCHOOL_CALENDAR`, `SCHOOL_SCHEDULE`, `STUDY_METHODS`,
+  `SCHOOL_LIBRARY`, `ACADEMIC_ASSESSMENTS`, `OWLS_AND_NEWTS`, `HOUSE_POINTS`, `SCHOOL_DISCIPLINE`,
+  `SCHOOL_CLUBS`, `SCHOOL_SIMULATION`; `BALANCING.md` §17.
+- Testes: `schoolAcceptance` (31), `schoolInterface` (6), `schoolCalibration` (1), `schoolPerformance` (2).
+
+### Alterado
+- NPCs estudantes assistem às aulas da grade real (ano e casa), inclusive nos avanços longos (antes, um
+  rodízio fixo podia cair sempre no mesmo assunto).
+- Esperas e cenas de aula na narrativa passam o tempo pelas rotinas quando cobrem uma aula.
+- Teste do menu lateral usa outro módulo planejado (Hogwarts agora está disponível).
+
 ## [0.9.0] — 2026-12-04 — Etapa 09: autonomia dos NPCs, personalidades, vida social e relacionamentos dinâmicos
 
 Campanhas anteriores abrem sem migração: a vida social é criada na primeira sincronização, na data

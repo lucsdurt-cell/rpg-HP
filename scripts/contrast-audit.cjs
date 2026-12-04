@@ -294,7 +294,7 @@ function focusCheck() {
       await page.getByRole('combobox', { name: 'Provedor' }).selectOption('proxy').catch(() => {});
       await page.waitForTimeout(150);
       await scan(tag('configurações/narrativa e IA'));
-      for (const mod of ['salvamentos', 'diario', 'memorias', 'linha-do-tempo', 'relacionamentos']) {
+      for (const mod of ['salvamentos', 'diario', 'memorias', 'linha-do-tempo', 'relacionamentos', 'hogwarts']) {
         await go('/campanha/' + mod);
         for (const t of await page.getByRole('tab').allTextContents()) {
           await page.getByRole('tab', { name: t, exact: true }).click().catch(() => {});
@@ -329,6 +329,18 @@ function focusCheck() {
       const nums = page.getByRole('switch', { name: 'Mostrar números das relações' });
       if (await nums.count() && (await nums.getAttribute('aria-checked')) !== 'true') { await nums.click().catch(() => {}); await page.waitForTimeout(300); }
       await scan(tag('relacionamentos/configuração ligada'));
+      // Etapa 10 — Hogwarts: unidades abertas, plano de estudo criado e pesquisa na biblioteca.
+      await go('/campanha/hogwarts?aba=disciplinas');
+      await page.getByRole('button', { name: 'Ver unidades' }).first().click().catch(() => {});
+      await page.waitForTimeout(150);
+      await page.getByRole('button', { name: 'Criar plano de estudo' }).click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(300);
+      await scan(tag('hogwarts/unidades e plano'));
+      await go('/campanha/hogwarts?aba=biblioteca');
+      await page.getByRole('searchbox', { name: 'Assunto, título ou autor' }).fill('poções').catch(() => {});
+      await page.getByRole('button', { name: 'Pesquisar', exact: true }).click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(300);
+      await scan(tag('hogwarts/pesquisa na biblioteca'));
       await go('/campanha/diario?aba=notas');
       const entry = page.getByRole('button', { name: /Suspeita sobre o zelador/ }).first();
       if (await entry.count()) { await entry.click().catch(() => {}); await page.waitForTimeout(250); await scan(tag('diário/detalhe'), { root: '[role=dialog]' }); await page.keyboard.press('Escape'); }

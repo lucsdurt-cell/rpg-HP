@@ -82,6 +82,8 @@ o relógio da etapa 4 (`state.time.clock.now`) e guardado no campo opcional `sta
 - **Sem N.I.E.M. com notas baixas:** quem tira A nos N.O.M.s pode não ter nenhuma turma de N.I.E.M. (os
   professores exigem E ou O); o 6º/7º ano fica sem disciplinas, o que é coerente com as regras mas pode
   surpreender.
+- **Notas dos colegas veteranos:** contam só as unidades desde o início da escola na campanha contra todo o
+  conhecimento acumulado do NPC, então veteranos tendem a notas altas; calibração fina na etapa 20.
 - **Quadribol, combate, especializações, alquimia e economia** ficam para as etapas 11–16 (o time de
   quadribol aparece como "indisponível nesta etapa").
 - **Desempenho no navegador** não foi medido nesta etapa (só medição sintética em Node; ver

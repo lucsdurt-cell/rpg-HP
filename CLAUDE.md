@@ -174,6 +174,22 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   opções da Configuração. Progressão dos NPCs só pelo motor das etapas 3/4. Tudo determinístico
   (`hashRoll`), nunca `Math.random`. Parâmetros em `data/rules/npcRules.ts` (versionar;
   `docs/BALANCING.md` §16). Detalhes: `docs/ETAPA_09.md` e guias `NPC_*`.
+- **Vida escolar (etapa 10):** a campanha guarda `state.school` (opcional, `SCHOOL_SCHEMA_VERSION`
+  próprio, criado na primeira sincronização na data ATUAL — anos anteriores ficam "sem registro", nunca
+  inventados nem migrados). A escola roda até `state.time.clock.now` por `syncCampaignSchool` (depois da
+  história e da vida social, em `withHistory`); nenhum relógio próprio. Mudanças do jogador só por
+  `executeSchoolCommand` (`useCampaignStore.dispatchSchool`); a IA só usa `AI_ALLOWED_SCHOOL_COMMANDS`
+  (consulta). **Nada cria conhecimento:** o ganho vem do motor da etapa 3 (aulas = rotinas permanentes
+  `class-<disciplina>` executadas pelo tempo); a escola só distribui o ganho real pelas unidades tocadas e
+  o mede contra a exigência calculada (teoria ≠ prática). Faltar não ensina. Notas pelos fatores
+  explicáveis de `engine/school/assessment.ts` (domínio 70 %, atributos com teto). Agenda (provas,
+  detenções, planos) só por comandos temporais; a escola só retoma rotinas que ela mesma pausou e nunca
+  apaga rotinas. Professores dos cargos datados + linha temporal da campanha (morto → substituto genérico;
+  nada forçado). Vira-Tempo nunca automático; suspensão/expulsão nunca automáticas. Spoilers: Seção
+  Reservada só com autorização, provas só depois de marcadas, notas de colegas nunca na interface,
+  lugares e clubes secretos só depois de descobertos. Tudo determinístico (`hashRoll`). Parâmetros em
+  `data/rules/schoolRules.ts` (versionar; `docs/BALANCING.md` §17). Detalhes: `docs/ETAPA_10.md` e guias
+  `EDUCATION_SYSTEM` e afins.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;
