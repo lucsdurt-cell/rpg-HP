@@ -388,6 +388,8 @@ export const readingBlockSchema = z.object({
   text: tl(4000),
   at: worldMinuteSchema,
   sceneId: t(64),
+  /** Texto reescrito pela IA (7.2 §38); ausente = narrador local. O original fica na cena. */
+  source: z.enum(['local', 'ai']).optional(),
 });
 export type ReadingBlock = z.infer<typeof readingBlockSchema>;
 

@@ -27,6 +27,8 @@ export function LiveStory({ intro }: { intro: Chapter }) {
   const readOnly = useCampaignStore((s) => s.readOnlyReason);
   const advancing = useCampaignStore((s) => !!s.advanceUi?.running);
   const narrate = useCampaignStore((s) => s.narrate);
+  const stream = useCampaignStore((s) => s.storyStream);
+  const cancelStoryText = useCampaignStore((s) => s.cancelStoryText);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -149,6 +151,21 @@ export function LiveStory({ intro }: { intro: Chapter }) {
         )}
         {!busy && status && <p className={status.ok ? 'text-sm text-ink-secondary' : 'text-sm text-danger'}>{status.text}</p>}
       </div>
+
+      {stream && (
+        <section aria-label="Texto sendo escrito pelo modelo local" className="mb-4 rounded-ww border border-line-control px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-ink-secondary">
+              Modelo local escrevendo {stream.title ? `“${stream.title}”` : 'a passagem'} ({stream.index} de {stream.total})…
+            </p>
+            <Button size="sm" onClick={cancelStoryText}>
+              Parar
+            </Button>
+          </div>
+          {stream.text && <p className="mt-2 whitespace-pre-line font-narrative text-ink">{stream.text}</p>}
+          <p className="mt-2 text-xs text-ink-muted">O que aconteceu já foi decidido pelo motor; o modelo só reescreve o texto. Se ele falhar, o texto do narrador local continua.</p>
+        </section>
+      )}
 
       {view.pendingDecision && <p className="mb-4 rounded-ww border border-warning px-3 py-2 text-sm text-warning">Decisão pendente: {view.pendingDecision}</p>}
 

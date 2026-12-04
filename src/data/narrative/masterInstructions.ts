@@ -24,3 +24,14 @@ Regras invioláveis:
 export const NARRATE_TASK = 'Descreva o turno a seguir em blocos curtos: narração ("narrator") e falas de NPCs presentes ("npc"). Inclua as falas do jogador como blocos "protagonist" exatamente como fornecidas.';
 
 export const INTERPRET_TASK = 'Converta o texto do jogador em passos estruturados usando SOMENTE ações do catálogo fornecido. Não decida resultados. Se for ambíguo, devolva uma pergunta em "clarification".';
+
+/**
+ * Tarefa da narração de PASSAGENS (etapa 7.2 §38): texto corrido, não JSON. O rascunho vem do
+ * narrador local (fatos já confirmados); o modelo só reescreve a forma.
+ */
+export const PASSAGE_TASK = `Reescreva o "rascunho" como um trecho de livro, em prosa literária contínua, em português brasileiro.
+- Conte só o que está no rascunho e nos fatos: não acrescente acontecimentos, objetos, decisões nem resultados.
+- Falas apenas de quem está em "presentes", em linhas próprias começando com travessão (—).
+- O protagonista não fala, não decide e não sente nada importante além do que o rascunho diz.
+- Se houver "decisao_pendente", termine o trecho no momento da decisão, sem resolvê-la.
+- Responda só com o texto do trecho: sem título, sem listas, sem JSON, sem comentários e sem raciocínio.`;

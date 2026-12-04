@@ -5,8 +5,7 @@
  * legilimente natural (latentes), sem conhecimento de magia, casa indefinida.
  */
 import { describe, expect, it } from 'vitest';
-import { applyPreset, createDefaultDraft, socioeconomicDefaults } from '@/engine/creation/defaults';
-import { buildCampaign } from '@/engine/creation/buildCampaign';
+import { nico } from './nicoFixture';
 import { startNarrative, runTurn, otherOptions, nextScene, finishChapter } from '@/engine/narrative/turn';
 import { continuePassage, isContinueCommand, shouldAutoContinue } from '@/engine/narrative/passage';
 import { pickHouse, sortingRequestFrom, sortingWeights } from '@/engine/narrative/decisions';
@@ -15,21 +14,6 @@ import { narrativeStateSchema } from '@/services/validation/narrativeSchemas';
 import { fromWorldMinute } from '@/engine/time/calendar';
 import { storyView } from '@/engine/narrative/presentation';
 
-export function nico(scenarioId: 'arriving-castle' | 'hogwarts-express' = 'arriving-castle', seed = 'NICO-72'): CampaignRecord {
-  const d0 = applyPreset(createDefaultDraft(seed), 'zero-to-unlimited');
-  const d = {
-    ...d0,
-    identity: { ...d0.identity, firstName: 'Nico', lastName: 'Fieldcamp', nationalityId: 'br', birthCountryId: 'br', primaryLanguage: 'Português', nameCultureId: 'lusophone' },
-    origin: { ...d0.origin, ancestry: 'muggle-born' as const, climate: 'united' as const, socioeconomic: socioeconomicDefaults('humble') },
-    talents: { ...d0.talents, picks: [{ definitionId: 'metamorphmagus', latent: true }, { definitionId: 'natural-legilimens', latent: true }] },
-    knowledge: { ...d0.knowledge, level: 'none' as const },
-    context: { ...d0.context, startDate: { year: 1991, month: 9, day: 1 }, scenarioId, housePreference: 'sorting-hat' as const, directHouse: null },
-  };
-  const r = buildCampaign(d, { now: new Date('2026-12-04T12:00:00Z') });
-  if (!r.ok) throw new Error(JSON.stringify(r.issues));
-  const c = r.campaign;
-  return { ...c, state: { ...c.state, narrative: startNarrative(c, 1) } };
-}
 
 const rev = (c: CampaignRecord) => c.state.narrative?.scene?.refs.stateRevision ?? 0;
 function cont(c: CampaignRecord, id: string, maxBeats?: number) {
