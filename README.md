@@ -157,3 +157,11 @@ Na História, "Continuar a história" (ou "Próximo") narra até o próximo pont
 Hogwarts, a Seleção (o motor decide a casa), o banquete e a vida escolar. Peça tempo em linguagem
 natural ("pule para as férias de Natal"). "Modo leitura" recolhe os painéis. Guias em
 `docs/CHAPTER_BASED_NARRATIVE.md`.
+
+## Linha do tempo e história alternativa (etapa 8)
+
+- Na campanha, **Mundo → Linha do tempo** mostra a história como o protagonista a conhece:
+  passado público, notícias recebidas, suas ações e o que mudou. A aba **Comparar com os livros**
+  fica desligada até você ligar em **Configuração** (contém spoilers).
+- Na história, notícias aparecem como cenas e oportunidades reais viram decisões ("agir" ou
+  "deixar para lá"). Testes: `npx vitest run src/tests/history`.

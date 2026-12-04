@@ -176,7 +176,15 @@ export const MODULE_CATEGORIES: readonly ModuleCategory[] = [
         description: 'Estrutura inicial disponível; verbetes a partir da etapa 7.',
         path: 'enciclopedia',
       },
-      planned('linha-do-tempo', 'Linha do tempo', History, 8, 'Acontecimentos históricos do mundo e alterações provocadas (a linha do tempo pessoal já está em Passagem do tempo → Histórico).'),
+      {
+        id: 'linha-do-tempo',
+        label: 'Linha do tempo',
+        icon: History,
+        status: 'available',
+        stage: 8,
+        description: 'A história do mundo como o protagonista a conhece: acontecimentos, mudanças, causas e (opcional) comparação com os livros.',
+        path: 'linha-do-tempo',
+      },
     ],
   },
   {

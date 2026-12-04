@@ -63,3 +63,14 @@ de `data/narrative/storyBeats.ts` até um ponto de decisão. Estado novo em `sta
 (versão 2): `flags`, `recentBeats`, `reading` (leitura do capítulo), `scene.beatId` e
 `pendingDecision.kind/beatId`. Modo `chapters` (padrão) ou `turns`. Detalhes em
 `CHAPTER_BASED_NARRATIVE.md`, `MEANINGFUL_DECISIONS.md`, `NARRATIVE_PACING.md`.
+
+## Etapa 8 — história do mundo na narrativa
+
+- `continuePassage` sincroniza a história a cada passo. Entre acontecimentos do cotidiano (nunca
+  antes da chegada e da Seleção), conta até 2 notícias entregues por continuação como cenas curtas
+  (memória `historical`) e oferece no máximo uma oportunidade histórica como ponto de decisão
+  `historical` (sempre para a história, mesmo com "parar em decisões" desligado).
+- `runTurn`: escolher "agir" resolve o teste pelo motor e aplica a intervenção na linha temporal;
+  "deixar para lá" ou uma ação livre registram a oportunidade como recusada.
+- O narrador com IA recebe `historia_da_campanha` (só registros conhecidos e não secretos) em
+  `dados_nao_confiaveis`.

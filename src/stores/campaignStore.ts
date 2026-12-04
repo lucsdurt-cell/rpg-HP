@@ -11,6 +11,7 @@ import { AutoCheckpointRules } from '@/data/rules/memoryRules';
 import { useSessionStore } from './sessionStore';
 import type { CommandResult, CommandSource } from '@/engine/mechanics/commands';
 import type { TimeCommandResult, TimeCommandSource } from '@/engine/time/commands';
+import type { HistoryCommandResult } from '@/engine/history/commands';
 import { campaignContext, engineCharacterFromCampaign } from '@/engine/mechanics/factory';
 import { dateOf as dateOfMinute } from '@/engine/time/calendar';
 import type { SaveIndicatorState } from '@/types/view';
@@ -101,6 +102,22 @@ interface CampaignState {
   cancelAdvance: () => Promise<void>;
   /** Narrativa: começar, agir (escolha/texto), próxima cena, concluir capítulo, regenerar texto. */
   narrate: (op: NarrativeOp) => Promise<NarrativeOutcome>;
+  /**
+   * Linha temporal (etapa 8): configuração e alterações iniciais pelo jogador. Mudanças do mundo vêm
+   * só da sincronização com o relógio e de intervenções resolvidas na narrativa.
+   */
+  dispatchHistory: (command: unknown) => Promise<HistoryCommandResult>;
+}
+
+/** Sincroniza a linha temporal com o relógio antes de gravar (motor carregado sob demanda). */
+async function withHistory(c: CampaignRecord): Promise<CampaignRecord> {
+  try {
+    const { syncCampaignHistory } = await import('@/engine/history/narrative');
+    return syncCampaignHistory(c).campaign;
+  } catch {
+    // Falha da história nunca impede salvar o resto: a sincronização é refeita depois (determinística).
+    return c;
+  }
 }
 
 let activeRun: { cancel: () => void } | null = null;
@@ -371,6 +388,12 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
           ? { ok: true, message: 'Avanço cancelado. Todo o tempo processado foi preservado.' }
           : { ok: true, message: 'Avanço concluído.' };
     await repo.finishOperation?.(id, journalId, adv?.status === 'cancelled' ? 'cancelled' : adv?.status === 'interrupted' ? 'interrupted' : 'committed', outcome.message).catch(() => undefined);
+    // O mundo andou junto com o relógio (etapa 8): a história é sincronizada uma vez no fim do avanço.
+    const after = get().campaign;
+    if (after?.id === id) {
+      const synced = await withHistory(after);
+      if (synced !== after && get().campaign === after && !(await persist(synced, { type: 'history:sync', periodic: false }))) set({ campaign: synced });
+    }
     if (longAdvance && adv?.status !== 'interrupted') await repo.autoCheckpoint?.(id, 'post-advance', 'Depois do avanço longo').catch(() => false);
     return outcome;
   }
@@ -508,6 +531,7 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
         const sim = timeMod.occupyNow(simFromCampaign(next), Math.round((raw.hours as number) * 60), raw.type === 'train' ? 'training' : 'rest', label);
         next = { ...next, world: { ...next.world, currentDate: dateOfMinute(sim.time.clock.now) }, state: { ...next.state, time: sim.time, mechanics: sim.char.mechanics } };
       }
+      if (timeMod) next = await withHistory(next);
       const err = await persist(next, { type: `command:${String(raw?.type ?? 'unknown')}`, operationId: typeof raw?.operationId === 'string' ? `cmd:${raw.operationId}` : undefined });
       if (err) return { ok: false, code: 'save-failed', message: err };
       set({ campaign: next });
@@ -580,6 +604,26 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       const sim = cancelAdvance(simFromCampaign(campaign));
       const next = { ...applySim(campaign, sim.time, sim.char.mechanics), updatedAt: new Date().toISOString() };
       if (!(await persist(next, { type: 'advance-cancel' }))) set({ campaign: next });
+    },
+    async dispatchHistory(command) {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, code: 'no-campaign', message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, code: 'read-only', message: blocked };
+      if (get().advanceUi?.running) return { ok: false, code: 'advance-running', message: 'Aguarde o fim do avanço do tempo.' };
+      const [{ executeHistoryCommand }, { historyCtx }] = await Promise.all([import('@/engine/history/commands'), import('@/engine/history/context')]);
+      const base = await withHistory(campaign);
+      const h = base.state.history;
+      if (!h) return { ok: false, code: 'no-history', message: 'A linha temporal não pôde ser preparada.' };
+      const result = executeHistoryCommand(h, command, historyCtx(base), 'player');
+      if (!result.ok) return result;
+      if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      const next = await withHistory({ ...base, updatedAt: new Date().toISOString(), state: { ...base.state, history: result.state } });
+      const type = (command as { type?: unknown } | null)?.type;
+      const err = await persist(next, { type: `history:${String(type ?? 'unknown')}` });
+      if (err) return { ok: false, code: 'save-failed', message: err };
+      set({ campaign: next });
+      return result;
     },
     async narrate(op) {
       const blocked = guard();
@@ -665,6 +709,7 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
         }
       }
       if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      if (next.state.time.clock.now !== campaign.state.time.clock.now || !next.state.history) next = await withHistory(next);
       const err = await persist(next, hint);
       if (err) return { ok: false, code: 'save-failed', message: err };
       set({ campaign: next });

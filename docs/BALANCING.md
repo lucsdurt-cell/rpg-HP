@@ -259,3 +259,19 @@ Parâmetros de contexto, não de mecânica (temas e provedores nunca alteram reg
 | Seleção: pedido explícito | ×8 na casa pedida; "não quero X" zera X |
 | Seleção: preferência da criação | ×2 quando não há pedido |
 | Decisões comuns | dever copiado 0,2; desafio da floresta 0,25 |
+
+## 15. Linha temporal (etapa 8, `data/rules/historyRules.ts`, versão 0.8.0-1)
+
+| Parâmetro | Valor | Motivo |
+|-----------|------:|--------|
+| Passos por sincronização | 3000 | Um século cabe em uma sincronização com folga; o excedente continua depois |
+| Reavaliações por instante | 200 | Protege de cascatas sem cortar reações reais |
+| Atraso das notícias | Profeta 1 dia; escola 2 h; carta 2 dias; boato 3 dias; oficial 1 dia | Notícia nunca é instantânea |
+| Crença de notícia | testemunho (boato para boatos) | Jornal não é prova |
+| Contar a alguém | evidência/confirmado → testemunho; testemunho → suspeita; suspeita → boato | O conhecimento perde força ao passar adiante |
+| Investigação do rato | 70 % captura / 30 % fuga | Ninguém controla um rato acuado |
+| Variação natural da final de 1994 | 15 % | Placar incerto; o resto da noite não muda |
+| Dificuldade das intervenções | 3 (observar, contar), 6 (interceptar, avisar), 12 (denunciar o impostor) | Proporcional ao tamanho da mudança |
+| Teto de escala de acontecimentos originais | IA: entre pessoas; jogador/narrativa: local | Proporcionalidade (§14) |
+| Notícias por continuação | 2 | O cotidiano não vira só jornal |
+| Oportunidade recusada volta depois de | 30 dias | Deixar passar não fecha a porta para sempre |

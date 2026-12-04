@@ -1,12 +1,32 @@
 # Estado do projeto
 
-- **Versão:** 0.7.3-alpha.1 — etapa 06/20 concluída; etapa 7 (lore) em andamento com a biblioteca
-  dos sete livros entregue; etapa 7.1 (WebLLM) em andamento; etapa 7.2 implementada
-- **Próxima etapa:** 08 — **não iniciar sem autorização**
+- **Versão:** 0.8.0 — etapa 08 implementada (aguardando revisão); etapa 7 (lore) em andamento com a
+  biblioteca dos sete livros entregue; etapa 7.1 (WebLLM) em andamento; etapa 7.2 implementada
+- **Próxima etapa:** 09 — **não iniciar sem autorização**
+- Etapa 8: `docs/ETAPA_08.md` (e guias ligados)
 - Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
   `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`; lore: `docs/LORE.md`
 - Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 8 — Linha temporal dinâmica (v0.8.0)
+
+### Implementado (blocos 8A–8L)
+- Três camadas (cânone imutável, campanha, potencial) com o relógio da etapa 4 como única fonte.
+- 72 acontecimentos (980–2017), 277 condições, 385 ligações de dependência, 100 consequências,
+  6 desfechos alternativos; 8 intervenções e 4 alterações iniciais.
+- Efeito borboleta verificado: Sirius inocentado impede o retorno e mantém Cedrico, Sirius,
+  Dumbledore e outros com vida; diário destruído impede a Câmara; Cedrico avisado sobrevive; morte
+  alternativa de Dumbledore; sem intervenção, 0 divergências até 2020.
+- Notícias com atraso por canal, conhecimento do protagonista separado do jogador, comparação com os
+  livros opcional; módulo Linha do tempo; decisões históricas na narrativa.
+
+### Limitações e problemas conhecidos
+- Detalhe maior em 1991–1998; o resto é agregado. NPCs fora dos acontecimentos ficam para a etapa 9.
+- Só 8 intervenções; outras ações ainda não mudam a história. Sem antagonista substituto quando
+  Voldemort não volta (a "nova tentativa" depende de um servo).
+- A Enciclopédia ainda não reflete o estado da campanha.
+- Auditoria de contraste: ver `docs/TESTS.md`.
 
 ## Etapa 7 — Lore dos sete livros (v0.7.3-alpha.1)
 

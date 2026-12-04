@@ -13,6 +13,7 @@ import { findAction, type ActionDefinition } from '@/data/narrative/actionCatalo
 import { ActionTiming, NARRATIVE_RULES_VERSION, NarrativeWindows } from '@/data/rules/narrativeRules';
 import { executeCommand } from '@/engine/mechanics/commands';
 import { campaignContext, engineCharacterFromCampaign } from '@/engine/mechanics/factory';
+import { resolveHistoricalChoice } from '@/engine/history/narrative';
 import { overallFatigueState } from '@/engine/mechanics/vitals';
 import { attributeView } from '@/engine/mechanics/attributes';
 import { executeMemoryCommand } from '@/engine/memory/commands';
@@ -270,6 +271,17 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     decisionBlocks = r.blocks;
     resolvedDecision = true;
     st = { ...st, flags: [...new Set([...st.flags, 'sorted', `house:${r.house}`])].slice(-NarrativeWindows.flags) };
+  } else if (pending?.kind === 'historical' && choice && pending.choiceIds.includes(choice.id)) {
+    // Oportunidade histórica (etapa 8): agir passa pela linha temporal (teste pelo motor); deixar passar só adia.
+    const act = choice.id.endsWith('-act');
+    const r = resolveHistoricalChoice(c, pending.beatId, act, `${input.id}:hist`);
+    if ('error' in r) return { ok: false, code: 'refused', message: r.error };
+    c = r.campaign;
+    const summary = act ? r.text || (r.success ? 'Você faz o que tinha decidido.' : 'Não sai como você esperava.') : 'Você deixa isso para lá, por enquanto. O mundo segue o próprio curso.';
+    const grade: StepOutcome['grade'] = !act ? 'automatic' : r.success ? 'success' : 'failure';
+    outcomes.push({ ...blank(null, undefined, grade, summary), actionId: act ? 'observe' : 'wait', approach: choice.approach, report: r.check ? [`Teste: ${r.check.label}; dificuldade ${r.check.difficulty}; chance ${Math.round(r.check.chance * 100)} %; sorteio ${Math.round(r.check.roll * 100)}.`] : [] });
+    decisionBlocks = [{ id: `${input.id}-h0`, speakerKind: 'narrator', speakerId: null, speaker: 'Narrador', text: summary }];
+    resolvedDecision = true;
   } else if (intent.steps.length === 0) {
     outcomes.push(blank(null, undefined, 'clarification', intent.clarification || 'Ação não interpretada.', intent.clarification));
   } else {
@@ -420,11 +432,17 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     : narrateLocal({ interaction, scene: scene0, voice: { ...subject.voice, perspective: st.prefs.perspective }, prefs: st.prefs, protagonistId: subject.protagonistId, regeneration: 0, detailFor });
   // Decisão comum (7.2 §8): qualquer ação real responde a ela; consultas e dúvidas não.
   if (pending?.kind === 'meaningful' && main0(outcomes) && intent.mode !== 'master') resolvedDecision = true;
+  // Ação livre diante de uma oportunidade histórica = deixar passar (volta mais tarde, se ainda valer).
+  if (pending?.kind === 'historical' && !resolvedDecision && main0(outcomes) && intent.mode !== 'master') {
+    const r = resolveHistoricalChoice(c, pending.beatId, false, `${input.id}:hist`);
+    if (!('error' in r)) c = r.campaign;
+    resolvedDecision = true;
+  }
 
   // 5. Memória proporcional: decisões e consequências futuras relevantes (§129, §140).
   const main = main0(outcomes);
   const memIds: string[] = entries.map((e) => e.id);
-  if (main && intent.mode !== 'master' && pending?.kind !== 'sorting' && (isMemorableDecision(main.actionId, main.grade, !!choice, main.consequences) || (resolvedDecision && pending?.kind === 'meaningful'))) {
+  if (main && intent.mode !== 'master' && pending?.kind !== 'sorting' && (isMemorableDecision(main.actionId, main.grade, !!choice, main.consequences) || (resolvedDecision && (pending?.kind === 'meaningful' || pending?.kind === 'historical')))) {
     const dec = executeMemoryCommand(
       {
         type: 'record-decision', operationId: `${input.id}:dec`, at: now0, title: clip(choice?.text || input.text || main.summary, 200), situation: clip(pending?.prompt ?? scene0.situation, 1000),

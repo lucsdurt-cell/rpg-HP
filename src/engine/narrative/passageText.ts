@@ -18,6 +18,7 @@ import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { NarrativeState, ReadingBlock } from '@/services/validation/narrativeSchemas';
 import { LORE_ENTITIES } from '@/data/lore';
 import { epochFor } from '@/engine/lore/canon';
+import { historyNarratorContext } from '@/engine/history/narrative';
 import { continuityFor } from './continuity';
 import { clip } from './text';
 
@@ -42,6 +43,7 @@ export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInP
   const lt = st.prefs.length === 'adaptive' ? LengthTargets.normal : LengthTargets[st.prefs.length];
   const n = Math.max(1, scenesInPassage);
   const max = Math.max(80, Math.min(maxOutputWords, Math.round(lt.max / n)));
+  const history = historyNarratorContext(c, 4).map((x) => clip(x, 300));
   const min = Math.max(40, Math.min(max - 20, Math.round(lt.min / n)));
   const d = fromWorldMinute(first.at);
   const payload = {
@@ -53,7 +55,9 @@ export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInP
     preferencias: { perspectiva: st.prefs.perspective, estilo: st.prefs.style, dialogos: st.prefs.dialogues, humor: st.prefs.humor, palavras: `${min}–${max}` },
     decisao_pendente: sc?.pendingDecision?.prompt ?? null,
     rascunho: blocks.map((b) => (b.kind === 'dialogue' ? `— ${b.text} (${b.speaker})` : b.text)),
-    ...(excerpts.length ? { dados_nao_confiaveis: { trechos_de_referencia: excerpts.slice(0, 1).map((x) => clip(x, 800)) } } : {}),
+    ...(excerpts.length || history.length
+      ? { dados_nao_confiaveis: { ...(excerpts.length ? { trechos_de_referencia: excerpts.slice(0, 1).map((x) => clip(x, 800)) } : {}), ...(history.length ? { historia_da_campanha: history } : {}) } }
+      : {}),
   };
   return {
     sceneId,

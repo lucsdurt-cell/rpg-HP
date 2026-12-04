@@ -383,3 +383,23 @@ História (pages/campaign/story/*) → campaignStore.narrate(op)
 | `services/narrative/webllmPassage.ts` | services | Geração em streaming pelo WebLLM |
 | `pages/campaign/story/ChapterBook.tsx` | pages | Capítulo como livro |
 | `stores/uiStore.ts` (`readingMode`) | stores | Modo leitura |
+
+## Linha temporal (etapa 8)
+
+| Camada | Onde | Papel |
+|--------|------|-------|
+| Tipos | `src/types/history.ts` | Definições de acontecimentos, condições, efeitos, intervenções |
+| Esquemas | `src/services/validation/historySchemas.ts` | Estado `state.history` (versão 1) e comandos |
+| Dados | `src/data/history/{events,world,interventions}.ts` | Cânone congelado, pessoas, objetos, objetivos |
+| Regras | `src/data/rules/historyRules.ts` | Limites, atrasos, crenças (versionado) |
+| Motor | `src/engine/history/registry.ts`, `conditions.ts`, `core.ts` | Índices, avaliação, sincronização |
+| Comandos | `src/engine/history/commands.ts` | `executeHistoryCommand` (idempotente, validado) |
+| Ponte | `src/engine/history/context.ts`, `narrative.ts` | Campanha → contexto; notícias e decisões na narrativa |
+| Visões | `src/engine/history/view.ts` | Linha do tempo, mudanças, causas, comparação |
+| Validação | `src/engine/history/validate.ts` | Definições sem referências quebradas nem ciclos |
+| Interface | `src/pages/world/*` | Módulo Linha do tempo (`/campanha/linha-do-tempo`) |
+
+Fluxo: ação/continuação/avanço → relógio muda → `withHistory` (loja, import sob demanda) →
+`syncHistory` até `clock.now` → estado salvo junto com a campanha. Passagens chamam
+`syncCampaignHistory` a cada passo para contar notícias e oferecer oportunidades; `runTurn`
+resolve decisões `historical` pelo motor (`narrative-resolve` + `intervene`).

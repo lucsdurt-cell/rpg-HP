@@ -148,6 +148,18 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   públicos anteriores ao início da campanha (`engine/lore/canon.ts`); sandbox não usa cânone.
   Livros importados pelo jogador ficam só no IndexedDB `wwrpg-reference` (`services/reference/*`),
   fora de saves e exportações; trechos só para o WebLLM, só de livros cujo ano letivo já começou.
+- **Linha temporal (etapa 8):** o cânone (`data/history/*`) é imutável e congelado; a campanha guarda
+  só o próprio estado em `state.history` (opcional, `HISTORY_SCHEMA_VERSION` próprio, criado na
+  primeira sincronização — nunca migrar campanhas por causa dele). Nenhum segundo relógio: a história
+  é avaliada até `state.time.clock.now` por `syncHistory` (via `withHistory` na loja). Mudanças só
+  por `executeHistoryCommand` (`useCampaignStore.dispatchHistory` para configuração) ou pela
+  sincronização; resultado de teste de intervenção só do motor (`narrative-resolve`); a IA só usa
+  `AI_ALLOWED_HISTORY_COMMANDS`. Nada ressuscita, nada destruído volta, nada é reagendado para
+  "voltar ao cânone". O protagonista só sabe o que viveu, leu ou ouviu; segredos e futuro nunca
+  aparecem na interface nem no narrador; a comparação com os livros é opcional e desligada por
+  padrão. Textos de acontecimentos são resumos originais. Toda definição nova passa em
+  `validateDefinitions`. Parâmetros em `data/rules/historyRules.ts` (versionar; `docs/BALANCING.md`
+  §15). Detalhes: `docs/ETAPA_08.md` e guias ligados.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;

@@ -13,7 +13,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | 07 | Lore, personagens canônicos e personalidades | 🔶 Biblioteca dos sete livros (v0.7.3-alpha.1): 414 verbetes, narrador por época, Enciclopédia, livros importados localmente; personalidades detalhadas pendentes |
 | 07.1 | WebLLM como motor principal do mestre narrativo | 🔶 Parte 1 (v0.7.1-alpha.1): protótipo, gerenciador e adaptador; medições reais pendentes |
 | 07.2 | Reformulação do mestre narrativo (capítulos, decisões, tempo transparente) | 🔶 Implementada (v0.7.2-alpha.1), aguardando revisão |
-| 08 | Linha do tempo, efeito borboleta e consequências | Planejada |
+| 08 | Linha do tempo, efeito borboleta e consequências | 🔶 Implementada (v0.8.0), aguardando revisão: 72 acontecimentos, motor causal, notícias, oportunidades históricas, página Linha do tempo |
 | 09 | Autonomia dos NPCs, amizades e relacionamentos | Planejada |
 | 10 | Hogwarts, disciplinas, professores e vida escolar | Planejada |
 | 11 | Especializações, treinamento e grimório | Planejada |
@@ -40,4 +40,4 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | Hogwarts | 10 | | Diário, Memórias | 5 ✅ |
 | Quadribol | 14 | | Conquistas | 6 |
 | Criaturas, Enciclopédia (verbetes) | 7 | | Legado | 19 |
-| Linha do tempo, Estatísticas históricas | 8 | | Salvamentos (completo) | 5 ✅ |
+| Linha do tempo 8 ✅, Estatísticas históricas | 8 | | Salvamentos (completo) | 5 ✅ |
