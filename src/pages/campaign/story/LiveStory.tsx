@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { buttonClasses } from '@/components/ui/buttonStyles';
 import { useCampaignStore, type NarrativeOp, type NarrativeOutcome } from '@/stores/campaignStore';
 import { storyView } from '@/engine/narrative/presentation';
+import { choiceIndexFromText } from '@/engine/narrative/choices';
 import { ChoiceList } from '@/components/narrative/ChoiceList';
 import { NarrativeChapter } from '@/components/narrative/NarrativeChapter';
 import { Badge } from '@/components/ui/Badge';
@@ -157,7 +158,13 @@ export function LiveStory({ intro }: { intro: Chapter }) {
           </Button>
         </div>
         {view.finishBlocked && <p className="text-center text-xs text-ink-muted">Concluir capítulo: {view.finishBlocked}</p>}
-        <NarrativeComposer campaignId={campaign.id} busy={busy} disabled={disabled} onSubmit={(text, mode) => act(`text:${mode}:${text}`, { mode, text, choiceId: null })} />
+        <NarrativeComposer campaignId={campaign.id} busy={busy} disabled={disabled} onSubmit={(text, mode) => {
+            // Digitar só o número de uma escolha ("3") equivale a escolhê-la.
+            const idx = choiceIndexFromText(text, view.choices.length);
+            const picked = idx === null ? null : view.choices[idx];
+            if (picked?.available) return act(`choice:${picked.id}`, { mode: 'action', text: '', choiceId: picked.id });
+            return act(`text:${mode}:${text}`, { mode, text, choiceId: null });
+          }} />
         <p className="text-center text-xs text-ink-muted">Narrador local (sem IA externa). O motor decide os resultados; o texto só os descreve.</p>
       </section>
 

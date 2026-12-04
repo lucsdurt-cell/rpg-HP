@@ -137,7 +137,6 @@ export const DEMO_CHAPTER: Chapter = {
       category: 'Exploração',
       available: true,
       knownRisk: 'none',
-      estimatedMinutes: 60,
     },
     {
       id: 'c-professor',
@@ -146,7 +145,6 @@ export const DEMO_CHAPTER: Chapter = {
       category: 'Social',
       available: true,
       knownRisk: 'low',
-      estimatedMinutes: 30,
     },
     {
       id: 'c-train',
@@ -155,7 +153,6 @@ export const DEMO_CHAPTER: Chapter = {
       category: 'Treinamento',
       available: true,
       knownRisk: 'moderate',
-      estimatedMinutes: 120,
     },
     {
       id: 'c-rest',
@@ -164,7 +161,6 @@ export const DEMO_CHAPTER: Chapter = {
       category: 'Recuperação',
       available: true,
       knownRisk: 'none',
-      estimatedMinutes: 90,
     },
     {
       id: 'c-advance',

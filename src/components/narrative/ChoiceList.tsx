@@ -11,7 +11,7 @@ export interface ChoiceListProps {
   selectedId?: string | null;
 }
 
-/** Lista de escolhas rotuladas (A, B, C…) com confirmação para decisões irreversíveis. */
+/** Lista de escolhas numeradas (1, 2, 3…) com confirmação para decisões irreversíveis. */
 export function ChoiceList({ choices, onChoose, busy = false, selectedId = null }: ChoiceListProps) {
   const [pending, setPending] = useState<{ choice: NarrativeChoice; label: string } | null>(null);
 

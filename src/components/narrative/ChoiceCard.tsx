@@ -13,8 +13,9 @@ export interface ChoiceCardProps {
 }
 
 /**
- * Cartão de escolha. Mostra apenas informações conhecidas pelo personagem
- * (risco conhecido, tempo estimado, requisitos) — nunca consequências.
+ * Cartão de escolha. Mostra a intenção e só o indispensável conhecido pelo personagem (risco
+ * relevante, requisito, decisão irreversível). Duração só se o jogador pedir (etapa 7.2 §13, §34);
+ * nunca probabilidade, recompensa ou consequência futura.
  */
 export function ChoiceCard({ choice, label, selected = false, busy = false, onSelect }: ChoiceCardProps) {
   const selectable = isChoiceSelectable(choice);
@@ -67,7 +68,7 @@ export function ChoiceCard({ choice, label, selected = false, busy = false, onSe
           {time && (
             <span className="flex items-center gap-1">
               <Clock aria-hidden className="size-3.5" />
-              Tempo estimado {time}
+              Duração aproximada {time}
             </span>
           )}
           {choice.irreversible && (

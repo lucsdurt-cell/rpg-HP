@@ -53,17 +53,29 @@ function hhmm(m: number) {
   return `${formatGameDate(d)}, ${String(d.hour).padStart(2, '0')}h${String(d.minute).padStart(2, '0')}`;
 }
 
-export function choiceView(c: SceneChoice, showCategory = true): NarrativeChoice {
+/** Riscos que sempre merecem aparecer (informação indispensável, 7.2 §34). */
+const RELEVANT_RISKS = new Set(['moderate', 'high', 'extreme']);
+
+export interface ChoiceViewOptions {
+  showCategory?: boolean;
+  /** Duração só quando o jogador pediu (`prefs.showDuration`; desligado por padrão, 7.2 §13). */
+  showDuration?: boolean;
+  riskDisplay?: 'immersive' | 'general' | 'detailed';
+}
+
+export function choiceView(c: SceneChoice, o: ChoiceViewOptions = {}): NarrativeChoice {
   const notes = [c.riskNote, c.limitation].filter(Boolean).join(' ');
+  const risk = o.riskDisplay ?? 'general';
+  const showRisk = risk === 'detailed' || (risk === 'general' && RELEVANT_RISKS.has(c.knownRisk)) || (risk === 'immersive' && (c.knownRisk === 'high' || c.knownRisk === 'extreme'));
   return {
     id: c.id,
     title: c.text,
     description: notes || undefined,
-    category: showCategory ? APPROACH_LABEL[c.approach] : undefined,
+    category: o.showCategory ? APPROACH_LABEL[c.approach] : undefined,
     available: c.available,
     unavailableReason: c.unavailableReason || undefined,
-    knownRisk: c.knownRisk,
-    estimatedMinutes: c.estimatedMinutes ?? undefined,
+    knownRisk: showRisk ? c.knownRisk : undefined,
+    estimatedMinutes: o.showDuration ? (c.estimatedMinutes ?? undefined) : undefined,
   };
 }
 
@@ -94,7 +106,7 @@ export function storyView(c: CampaignRecord): StoryView | null {
       report: it.outcomes.flatMap((o) => o.report).slice(0, 30),
       canRegenerate: it.id === last && !!it.narration,
     })),
-    choices: sc.choices.map((x) => choiceView(x, st.prefs.showCategories)),
+    choices: sc.choices.map((x) => choiceView(x, { showCategory: st.prefs.showCategories, showDuration: st.prefs.showDuration, riskDisplay: st.prefs.riskDisplay })),
     reportsOpen: !st.prefs.collapseReports,
     pendingDecision: sc.pendingDecision?.prompt ?? null,
     finishBlocked: finish.ok ? null : finish.message,

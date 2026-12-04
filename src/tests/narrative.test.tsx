@@ -51,7 +51,7 @@ const choices: NarrativeChoice[] = [
 describe('ChoiceList', () => {
   it('rotula escolhas A, B, C… e mostra informações conhecidas', () => {
     render(<ChoiceList choices={choices} onChoose={() => undefined} />);
-    expect(screen.getByRole('button', { name: /Opção A: Explorar a biblioteca/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Opção 1: Explorar a biblioteca/ })).toBeEnabled();
     expect(screen.getByText('Risco baixo')).toBeInTheDocument();
     expect(screen.getByText(/~1 h 30 min/)).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe('ChoiceList', () => {
     const onChoose = vi.fn();
     render(<ChoiceList choices={choices} onChoose={onChoose} />);
     await user.click(screen.getByRole('button', { name: /Explorar a biblioteca/ }));
-    expect(onChoose).toHaveBeenCalledWith(choices[0], 'A');
+    expect(onChoose).toHaveBeenCalledWith(choices[0], '1');
   });
 
   it('pede confirmação para decisões irreversíveis', async () => {
@@ -82,7 +82,7 @@ describe('ChoiceList', () => {
     expect(onChoose).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: /Avançar o tempo/ }));
     await user.click(screen.getByRole('button', { name: 'Sim, continuar' }));
-    expect(onChoose).toHaveBeenCalledWith(choices[2], 'C');
+    expect(onChoose).toHaveBeenCalledWith(choices[2], '3');
   });
 
   it('bloqueia escolhas enquanto ocupado', () => {
@@ -159,8 +159,8 @@ describe('Ação no modo demonstração', () => {
     renderApp('/demo');
     await screen.findByRole('heading', { name: 'As Margens do Livro Errado' });
     const paragraphsBefore = document.querySelectorAll('.ww-narrative p').length;
-    await user.click(screen.getByRole('button', { name: /Opção B/ }));
-    expect(screen.getByText(/Componente funcionando: escolha B/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Opção 2/ }));
+    expect(screen.getByText(/Componente funcionando: escolha 2/)).toBeInTheDocument();
     expect(screen.getByText(/Componente funcionando/)).toHaveTextContent('A resolução de ações será implementada na etapa 6.');
     expect(document.querySelectorAll('.ww-narrative p').length).toBe(paragraphsBefore);
   });
