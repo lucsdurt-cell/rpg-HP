@@ -598,7 +598,8 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
         const ai = await enhanceWithAi(target);
         if (ai) message = `${message} ${ai}`.trim();
       }
-      if (op.kind === 'turn' && !followUp && st) {
+      // Só carrega o motor de passagens quando a cena veio de um acontecimento ou de uma decisão.
+      if (op.kind === 'turn' && !followUp && st?.scene && st.prefs.mode === 'chapters' && st.prefs.autoContinue && (st.scene.pendingDecision || st.scene.beatId)) {
         // Modo por capítulos: depois de uma decisão, a história segue até o próximo ponto relevante.
         const pas = await import('@/engine/narrative/passage');
         const cur = get().campaign;

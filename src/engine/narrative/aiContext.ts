@@ -8,6 +8,7 @@
 import { MASTER_INSTRUCTIONS, MASTER_INSTRUCTIONS_VERSION, NARRATE_TASK } from '@/data/narrative/masterInstructions';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { Interaction } from '@/services/validation/narrativeSchemas';
+import { continuityFor } from './continuity';
 import { narrativeSubject } from './subject';
 import { clip } from './text';
 
@@ -22,7 +23,17 @@ export interface NarrationRequest {
     presentes: { id: string; nome: string; papel: string; temperamento: string }[];
     fatos_confirmados: { acao: string; resultado: string; reacoes: { id: string; tipo: string }[]; consequencias: string[] }[];
     falas_do_jogador: string[];
-    dados_nao_confiaveis: { texto_do_jogador: string; memorias: string[]; resumo_recente: string[] };
+    /** Fatos críticos confirmados (7.2 §22): data, casa, capítulo, marcos, decisão pendente. */
+    continuidade?: string[];
+    dados_nao_confiaveis: {
+      texto_do_jogador: string;
+      memorias: string[];
+      resumo_recente: string[];
+      /** Resumo hierárquico (capítulos anteriores → cenas do capítulo). */
+      resumo_hierarquico?: string[];
+      /** Começos de narrações recentes que não devem ser repetidos. */
+      nao_repetir?: string[];
+    };
   };
 }
 
@@ -31,6 +42,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
   const sc = st?.scene;
   if (!st || !sc) return null;
   const s = narrativeSubject(c);
+  const cont = continuityFor(c);
   return {
     instructionsVersion: MASTER_INSTRUCTIONS_VERSION,
     system: MASTER_INSTRUCTIONS,
@@ -44,10 +56,13 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
         .filter((o) => !o.skipped)
         .map((o) => ({ acao: o.actionId, resultado: o.summary, reacoes: o.reactions.map((r) => ({ id: r.personId, tipo: r.reaction })), consequencias: o.consequences.map((x) => x.text) })),
       falas_do_jogador: it.intent.steps.map((x) => x.quote).filter(Boolean),
+      continuidade: cont.fatos,
       dados_nao_confiaveis: {
         texto_do_jogador: clip(it.originalText || it.choiceText, 1000),
         memorias: memories.slice(0, 12).map((m) => clip(m, 400)),
         resumo_recente: sc.interactions.slice(-4, -1).flatMap((x) => x.outcomes.map((o) => clip(o.summary, 200))),
+        resumo_hierarquico: cont.resumo,
+        nao_repetir: cont.naoRepetir,
       },
     },
   };

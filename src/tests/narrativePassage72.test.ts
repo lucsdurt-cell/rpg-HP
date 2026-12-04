@@ -230,3 +230,32 @@ describe('7.2D — comandos naturais de tempo (teste 50)', () => {
     expect(r.campaign.state.time.clock.now).toBe(c.state.time.clock.now);
   });
 });
+
+describe('7.2E — memória e continuidade (teste 52)', () => {
+  it('fatos críticos, resumo hierárquico e "não repetir" chegam ao narrador; a compactação preserva os fatos', async () => {
+    const { continuityFor } = await import('@/engine/narrative/continuity');
+    const { buildNarrationRequest } = await import('@/engine/narrative/aiContext');
+    const { compactNarrationRequest } = await import('@/engine/ai/compactContext');
+    const before = toSorting();
+    const f0 = continuityFor(before);
+    expect(f0.fatos.some((x) => x.startsWith('Casa: ainda não definida'))).toBe(true);
+    expect(f0.fatos.some((x) => x.startsWith('Decisão pendente'))).toBe(true);
+    const r = choose(before, 'cont-1', 'dec-hog-sorting-req-hufflepuff');
+    let c = cont(r.campaign, 'cont-1:p').campaign;
+    c = cont(c, 'cont-2').campaign;
+    const f = continuityFor(c);
+    const house = c.state.protagonist.education.assignedHouse!;
+    expect(f.fatos.some((x) => x.includes('Casa: ') && !x.includes('ainda não'))).toBe(true);
+    expect(f.fatos).toEqual(expect.arrayContaining(['Já aconteceu: já passou pela Seleção.']));
+    expect(f.resumo.some((x) => x.startsWith('Capítulo 1'))).toBe(true);
+    expect(f.naoRepetir.length).toBeGreaterThan(0);
+    // Pedido de narração de uma ação: os fatos vão junto e sobrevivem à compactação para 4096 tokens.
+    const t = runTurn(c, { id: 'cont-3', mode: 'action', text: 'observo o salão com calma', choiceId: null, stateRevision: rev(c) });
+    if (!t.ok) throw new Error(t.message);
+    const req = buildNarrationRequest(t.campaign, t.interaction)!;
+    expect(req.payload.continuidade?.length).toBeGreaterThan(2);
+    const small = compactNarrationRequest(req, { contextWindow: 1200, outputTokens: 300, maxMemories: 2, maxRecent: 2, situationChars: 200, memoryChars: 200, safety: 0.9 });
+    expect(small.request.payload.continuidade).toEqual(req.payload.continuidade);
+    expect(house).toBeTruthy();
+  });
+});
