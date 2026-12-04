@@ -7,6 +7,7 @@ import type { NarrativePrefs } from '@/services/validation/narrativeSchemas';
 import { useCampaignStore } from '@/stores/campaignStore';
 
 const SELECTS: { key: keyof typeof PREF_OPTIONS; label: string }[] = [
+  { key: 'mode', label: 'Modo da narrativa' },
   { key: 'length', label: 'Extensão da narração' },
   { key: 'style', label: 'Estilo' },
   { key: 'dialogues', label: 'Quantidade de diálogos' },
@@ -17,6 +18,7 @@ const SELECTS: { key: keyof typeof PREF_OPTIONS; label: string }[] = [
   { key: 'variety', label: 'Variedade das escolhas' },
   { key: 'ordering', label: 'Ordem das escolhas' },
   { key: 'riskDisplay', label: 'Exibição de riscos' },
+  { key: 'reports', label: 'Relatórios mecânicos' },
 ];
 
 /** Preferências narrativas da campanha ativa (gravadas na campanha, não no navegador). */
@@ -47,6 +49,10 @@ export function NarrativePrefsSection() {
               <Select key={key} label={label} value={prefs[key] as string} disabled={!!readOnly} onChange={(v) => void save({ [key]: v } as Partial<NarrativePrefs>)} options={PREF_OPTIONS[key]} />
             ))}
           </div>
+          <Switch label="Continuar sozinho até o próximo ponto relevante" checked={prefs.autoContinue} disabled={!!readOnly} onChange={(v) => void save({ autoContinue: v })} description="Desligado: cada continuação narra um acontecimento por vez." />
+          <Switch label="Parar em decisões comuns" checked={prefs.stopOnDecision} disabled={!!readOnly} onChange={(v) => void save({ stopOnDecision: v })} description="Decisões críticas e irreversíveis (como a Seleção) sempre param." />
+          <Switch label="Mostrar a duração estimada nas escolhas" checked={prefs.showDuration} disabled={!!readOnly} onChange={(v) => void save({ showDuration: v })} description="Desligado por padrão: o tempo é controlado pelo motor temporal." />
+          <Switch label="Mostrar o texto do modelo local enquanto é escrito" checked={prefs.streaming} disabled={!!readOnly} onChange={(v) => void save({ streaming: v })} description="Só com um modelo WebLLM carregado." />
           <Switch label="Mostrar categorias das escolhas" checked={prefs.showCategories} disabled={!!readOnly} onChange={(v) => void save({ showCategories: v })} />
           <Switch label="Relatório mecânico recolhido" checked={prefs.collapseReports} disabled={!!readOnly} onChange={(v) => void save({ collapseReports: v })} description="O relatório continua disponível; só começa fechado." />
           <div aria-live="polite" role="status">

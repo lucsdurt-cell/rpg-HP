@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { BookCheck, BookOpen, CalendarDays, Clock, Forward, MapPin, ScrollText, Shuffle, Sparkles, Users } from 'lucide-react';
+import { BookCheck, BookOpen, CalendarDays, Clock, Forward, Glasses, MapPin, NotebookPen, ScrollText, Shuffle, Sparkles, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { buttonClasses } from '@/components/ui/buttonStyles';
 import { useCampaignStore, type NarrativeOp, type NarrativeOutcome } from '@/stores/campaignStore';
@@ -17,6 +17,9 @@ import { newOpId } from '@/pages/records/opId';
 import { NarrativeComposer } from './NarrativeComposer';
 import { StoryBlocks } from './StoryBlocks';
 import { StoryTurn } from './StoryTurn';
+import { ChapterBook } from './ChapterBook';
+import { useUiStore } from '@/stores/uiStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 
 /**
  * História da campanha real (etapa 6). Só exibe o view model e dispara intenções: toda regra
@@ -29,6 +32,9 @@ export function LiveStory({ intro }: { intro: Chapter }) {
   const narrate = useCampaignStore((s) => s.narrate);
   const stream = useCampaignStore((s) => s.storyStream);
   const cancelStoryText = useCampaignStore((s) => s.cancelStoryText);
+  const readingMode = useUiStore((s) => s.readingMode);
+  const setReadingMode = useUiStore((s) => s.setReadingMode);
+  const hideMechanics = useSettingsStore((s) => s.preferences.readingHideMechanics) && readingMode;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -107,6 +113,7 @@ export function LiveStory({ intro }: { intro: Chapter }) {
         <h1 id="scene-title" className="mt-2 font-display text-2xl leading-tight text-ink text-balance sm:text-3xl">
           {view.sceneTitle}
         </h1>
+        {!hideMechanics && (
         <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm text-ink-secondary" aria-label="Contexto da cena">
           <li>
             <Badge>{view.sceneKind}</Badge>
@@ -129,17 +136,43 @@ export function LiveStory({ intro }: { intro: Chapter }) {
             </li>
           )}
         </ul>
+        )}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <Button size="sm" variant={readingMode ? 'primary' : 'secondary'} aria-pressed={readingMode} leftIcon={<Glasses aria-hidden className="size-4" />} onClick={() => setReadingMode(!readingMode)}>
+            {readingMode ? 'Sair do modo leitura' : 'Modo leitura'}
+          </Button>
+        </div>
+        {readingMode && (
+          <nav aria-label="Atalhos do modo leitura" className="mt-3 flex flex-wrap justify-center gap-2">
+            <Link to="ficha" className={buttonClasses('ghost', 'sm')}>
+              <ScrollText aria-hidden className="size-4" /> Ficha
+            </Link>
+            <Link to="calendario" className={buttonClasses('ghost', 'sm')}>
+              <CalendarDays aria-hidden className="size-4" /> Calendário
+            </Link>
+            <Link to="diario" className={buttonClasses('ghost', 'sm')}>
+              <NotebookPen aria-hidden className="size-4" /> Diário
+            </Link>
+          </nav>
+        )}
       </header>
 
-      <section aria-label="Abertura da cena">
-        <StoryBlocks blocks={view.opening} />
-        <p className="my-4 font-narrative italic text-ink-secondary">{view.situation}</p>
-      </section>
+      {view.mode === 'chapters' && view.book.length > 0 ? (
+        <section aria-label="Texto do capítulo">
+          <ChapterBook scenes={view.book} hideTimes={hideMechanics} />
+          {view.pendingDecision === null && view.turns.length === 0 && <p className="my-4 font-narrative italic text-ink-secondary">{view.situation}</p>}
+        </section>
+      ) : (
+        <section aria-label="Abertura da cena">
+          <StoryBlocks blocks={view.opening} />
+          <p className="my-4 font-narrative italic text-ink-secondary">{view.situation}</p>
+        </section>
+      )}
 
       {view.olderCount > 0 && <p className="text-center text-xs text-ink-muted">{view.olderCount} ações anteriores desta cena estão no corpo do capítulo.</p>}
       <section aria-label="Ações desta cena" className="flex flex-col gap-4">
         {view.turns.map((t) => (
-          <StoryTurn key={t.id} turn={t} reportOpen={view.reportsOpen} busy={busy || !!disabled} onRegenerate={(id) => void run({ kind: 'regenerate', interactionId: id })} />
+          <StoryTurn key={t.id} turn={hideMechanics ? { ...t, report: [] } : t} reportOpen={view.reportsOpen} busy={busy || !!disabled} onRegenerate={(id) => void run({ kind: 'regenerate', interactionId: id })} />
         ))}
       </section>
 

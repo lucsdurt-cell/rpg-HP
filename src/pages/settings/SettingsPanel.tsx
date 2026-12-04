@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Select } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
-import { THEMES, THEME_LABEL, type Preferences } from '@/services/validation/preferencesSchema';
+import { READING_LINE_IDS, READING_LINE_LABEL, READING_WIDTH_IDS, READING_WIDTH_LABEL, THEMES, THEME_LABEL, type Preferences } from '@/services/validation/preferencesSchema';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import { AiProviderSection } from './AiProviderSection';
@@ -92,6 +92,24 @@ export function SettingsPanel() {
             { value: 'large', label: 'Grande' },
             { value: 'xlarge', label: 'Muito grande' },
           ]}
+        />
+        <Select
+          label="Espaçamento entre linhas da história"
+          value={prefs.readingLineHeight}
+          onChange={set('readingLineHeight')}
+          options={READING_LINE_IDS.map((v) => ({ value: v, label: READING_LINE_LABEL[v] }))}
+        />
+        <Select
+          label="Largura da coluna de leitura"
+          value={prefs.readingWidth}
+          onChange={set('readingWidth')}
+          options={READING_WIDTH_IDS.map((v) => ({ value: v, label: READING_WIDTH_LABEL[v] }))}
+        />
+        <Switch
+          label="Modo leitura esconde informações mecânicas secundárias"
+          checked={prefs.readingHideMechanics}
+          onChange={set('readingHideMechanics')}
+          description="No modo leitura, a página da história mostra só o texto, as escolhas e atalhos para ficha, calendário e diário."
         />
         <Select
           label="Tamanho geral da interface"

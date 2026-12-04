@@ -14,6 +14,8 @@ export const PREF_OPTIONS: {
   variety: Opts<'variety'>;
   ordering: Opts<'ordering'>;
   riskDisplay: Opts<'riskDisplay'>;
+  mode: Opts<'mode'>;
+  reports: Opts<'reports'>;
 } = {
   length: [
     { value: 'brief', label: 'Breve (150–350 palavras)' }, { value: 'normal', label: 'Normal (400–800)' }, { value: 'immersive', label: 'Imersivo (800–1.500)' },
@@ -44,4 +46,6 @@ export const PREF_OPTIONS: {
   ],
   ordering: [{ value: 'natural', label: 'Natural' }, { value: 'by-approach', label: 'Por abordagem' }, { value: 'varied', label: 'Variada' }],
   riskDisplay: [{ value: 'immersive', label: 'Imersivo (sem rótulos)' }, { value: 'general', label: 'Geral' }, { value: 'detailed', label: 'Detalhado' }],
+  mode: [{ value: 'chapters', label: 'Por capítulos (a história segue até a próxima decisão)' }, { value: 'turns', label: 'Uma ação por vez (etapa 6)' }],
+  reports: [{ value: 'milestones', label: 'Em marcos (recolhido)' }, { value: 'every-turn', label: 'A cada ação (aberto)' }, { value: 'on-request', label: 'Só quando eu pedir' }],
 };
