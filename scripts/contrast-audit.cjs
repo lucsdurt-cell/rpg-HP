@@ -225,6 +225,9 @@ function focusCheck() {
   await page.getByRole('textbox', { name: /Exatamente o que o personagem diz/ }).fill('Posso me sentar aqui?').catch(() => {});
   await page.getByRole('button', { name: 'Enviar', exact: true }).click().catch(() => {});
   await page.waitForTimeout(400);
+  // Etapa 7.2: "Continuar a história" — passagem narrada como livro (quando há acontecimentos).
+  await page.getByRole('button', { name: /Continuar a história/ }).click().catch(() => {});
+  await page.waitForTimeout(600);
 
   // Etapa 4: dados reais para as telas de tempo (modelo de rotinas, projeto, compromisso,
   // lembrete e uma semana vivida), criados pela própria interface.
@@ -278,6 +281,14 @@ function focusCheck() {
       const finish = page.getByRole('button', { name: 'Concluir capítulo' });
       if (await finish.count() && await finish.isEnabled()) { await finish.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('história/concluir capítulo'), { root: '[role=dialog],[role=alertdialog]' }); await page.keyboard.press('Escape'); }
       if (SHOTS && w === 1440) await page.screenshot({ path: `${SHOTS}/${theme}-historia.png`, fullPage: true });
+      // Etapa 7.2 — modo leitura (painéis recolhidos, atalhos) e saída.
+      const reading = page.getByRole('button', { name: 'Modo leitura' });
+      if (await reading.count()) {
+        await reading.click().catch(() => {});
+        await page.waitForTimeout(150);
+        await scan(tag('história/modo leitura'));
+        await page.getByRole('button', { name: 'Sair do modo leitura' }).click().catch(() => {});
+      }
       // Etapa 6 — Configurações: narrativa da campanha e provedor de IA (modo proxy com campos visíveis).
       await go('/campanha/configuracoes');
       await page.getByRole('combobox', { name: 'Provedor' }).selectOption('proxy').catch(() => {});

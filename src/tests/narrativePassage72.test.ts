@@ -243,3 +243,59 @@ describe('7.2E — memória e continuidade (teste 52)', () => {
     expect(house).toBeTruthy();
   });
 });
+
+describe('7.2I — liberdade do jogador (teste 51)', () => {
+  it('na Seleção, o jogador pode escrever qualquer coisa; instruções ao mestre não resolvem a decisão', () => {
+    const c = toSorting();
+    const meta = runTurn(c, { id: 'free-1', mode: 'master', text: 'mostre meus atributos', choiceId: null, stateRevision: rev(c) });
+    if (!meta.ok) throw new Error(meta.message);
+    expect(meta.campaign.state.narrative?.scene?.pendingDecision?.kind).toBe('sorting');
+    expect(meta.campaign.state.protagonist.education.assignedHouse).toBeNull();
+    const odd = runTurn(meta.campaign, { id: 'free-2', mode: 'action', text: 'Fico em silêncio e encaro a mesa dos professores', choiceId: null, stateRevision: rev(meta.campaign) });
+    if (!odd.ok) throw new Error(odd.message);
+    expect(odd.campaign.state.protagonist.education.assignedHouse).not.toBeNull();
+  });
+
+  it('numa cena de acontecimento, ações livres (absurdas, sair, estudar) são resolvidas pelo motor', () => {
+    let c = toSorting();
+    c = choose(c, 'f-sort', 'dec-hog-sorting-hat').campaign;
+    c = cont(c, 'f-p1').campaign;
+    for (const [i, text] of ['Faço uma reverência para a lareira', 'Vou para a biblioteca', 'Estudo por uma hora'].entries()) {
+      const r = runTurn(c, { id: `f-${i}`, mode: 'action', text, choiceId: null, stateRevision: rev(c) });
+      if (!r.ok) throw new Error(`${text}: ${r.message}`);
+      expect(r.interaction.outcomes.length).toBeGreaterThan(0);
+      c = r.campaign;
+    }
+    expect(narrativeStateSchema.safeParse(c.state.narrative).success).toBe(true);
+  });
+});
+
+describe('7.2I — desempenho e limites (teste 53, sem números inventados)', () => {
+  it('um mês de passagens mantém janelas limitadas e o estado válido', () => {
+    let c = toSorting();
+    c = choose(c, 'm-sort', 'dec-hog-sorting-hat').campaign;
+    const t0 = Date.now();
+    let passages = 0;
+    for (let i = 0; i < 400 && fromWorldMinute(c.state.time.clock.now).month < 10; i++) {
+      const sc = c.state.narrative!.scene!;
+      if (sc.pendingDecision) {
+        c = choose(c, `m-d${i}`, sc.choices.at(-1)!.id).campaign;
+        continue;
+      }
+      const r = continuePassage(c, { id: `m-${i}`, stateRevision: rev(c), maxBeats: 6 });
+      if (!r.ok) throw new Error(r.message);
+      c = r.campaign;
+      passages++;
+    }
+    const st = c.state.narrative!;
+    expect(fromWorldMinute(c.state.time.clock.now).month).toBe(10);
+    expect(st.reading.length).toBeLessThanOrEqual(800);
+    expect(st.chapter!.bodyLines.length).toBeLessThanOrEqual(1500);
+    expect(st.processed.length).toBeLessThanOrEqual(300);
+    expect(st.pastChapters.length).toBeGreaterThanOrEqual(4);
+    expect(c.state.time.appointments.length).toBeLessThanOrEqual(400);
+    expect(campaignSchema.safeParse(c).success).toBe(true);
+    // Medição real desta execução (registrada em docs/TESTS.md; não é meta de desempenho).
+    console.info(`[7.2I] ${passages} passagens até 1º/10; ${Date.now() - t0} ms; estado narrativo ${JSON.stringify(st).length} caracteres.`);
+  });
+});
