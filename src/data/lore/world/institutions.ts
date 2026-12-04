@@ -35,7 +35,7 @@ export const INSTITUTIONS: InstitutionDefinition[] = [
     structure: ['Ministro da Magia', 'Departamento de Execução das Leis da Magia (Seção de Aurores, Seção de Controle do Uso Indevido da Magia)', 'Departamento de Mistérios', 'Departamento de Cooperação Internacional em Magia', 'Departamento de Jogos e Esportes Mágicos', 'Departamento para Regulamentação e Controle das Criaturas Mágicas', 'Seção de Controle do Mau Uso dos Artefatos dos Trouxas'],
     summary: 'Governo bruxo britânico. Os ministros dos livros são Cornélio Fudge, Rufo Scrimgeour, Pio Thicknesse (sob a Maldição Imperius) e Kingsley Shacklebolt.',
     facts: [
-      fact('ministry:fudge', 'Cornélio Fudge é o Ministro da Magia e nega o retorno de Voldemort até junho de 1996.', 'public', { valid: span(null, d(1996, 7, null, 'i')) }),
+      fact('ministry:fudge', 'Cornélio Fudge é o Ministro da Magia.', 'public', { valid: span(null, d(1996, 7, null, 'i')) }),
       fact('ministry:scrimgeour', 'Rufo Scrimgeour, ex-chefe dos aurores, é Ministro da Magia.', 'public', { valid: span(d(1996, 7, null, 'i'), d(1997, 8, 1, 'i')) }),
       fact('ministry:fallen', 'O Ministério cai sob o controle de Voldemort; Pio Thicknesse é ministro sob a Maldição Imperius e nascidos trouxas são perseguidos.', 'public', { valid: span(d(1997, 8, 1, 'i'), d(1998, 5, 2, 's')) }),
       fact('ministry:kingsley', 'Kingsley Shacklebolt é Ministro da Magia interino depois da Batalha de Hogwarts.', 'public', { valid: since(1998, 5, 2, 's') }),

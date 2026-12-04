@@ -8,6 +8,8 @@
 import { MASTER_INSTRUCTIONS, MASTER_INSTRUCTIONS_VERSION, NARRATE_TASK } from '@/data/narrative/masterInstructions';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { Interaction } from '@/services/validation/narrativeSchemas';
+import { LORE_ENTITIES } from '@/data/lore';
+import { epochFor } from '@/engine/lore/canon';
 import { continuityFor } from './continuity';
 import { narrativeSubject } from './subject';
 import { clip } from './text';
@@ -25,6 +27,8 @@ export interface NarrationRequest {
     falas_do_jogador: string[];
     /** Fatos críticos confirmados (7.2 §22): data, casa, capítulo, marcos, decisão pendente. */
     continuidade?: string[];
+    /** Época canônica (etapa 7): quem dirige e ensina em Hogwarts e a história pública anterior à campanha. */
+    epoca?: string[];
     dados_nao_confiaveis: {
       texto_do_jogador: string;
       memorias: string[];
@@ -57,6 +61,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
         .map((o) => ({ acao: o.actionId, resultado: o.summary, reacoes: o.reactions.map((r) => ({ id: r.personId, tipo: r.reaction })), consequencias: o.consequences.map((x) => x.text) })),
       falas_do_jogador: it.intent.steps.map((x) => x.quote).filter(Boolean),
       continuidade: cont.fatos,
+      epoca: epochFor(LORE_ENTITIES, c, 8),
       dados_nao_confiaveis: {
         texto_do_jogador: clip(it.originalText || it.choiceText, 1000),
         memorias: memories.slice(0, 12).map((m) => clip(m, 400)),

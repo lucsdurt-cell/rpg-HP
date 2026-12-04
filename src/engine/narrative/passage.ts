@@ -20,6 +20,8 @@ import { dayIndexOf, fromWorldMinute, minuteOfDay, weekdayOf } from '@/engine/ti
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { ChapterBody } from '@/services/validation/memorySchemas';
 import type { NarrativeState } from '@/services/validation/narrativeSchemas';
+import { LORE_ENTITIES } from '@/data/lore';
+import { canonCast } from '@/engine/lore/canon';
 import { shapeBeatScene, nextBeat, type BeatPick } from './beats';
 import { completeChapter } from './chapters';
 import { openScene, rememberProcessed } from './state';
@@ -176,7 +178,7 @@ export function continuePassage(campaign: CampaignRecord, input: PassageInput): 
       stateRevision: rev,
       placeId: b.placeId,
       chapterTitle,
-      shape: (draft) => shapeBeatScene(draft, b, { subject: sub2, prefs: st.prefs, house, transition }),
+      shape: (draft) => shapeBeatScene(draft, b, { subject: sub2, prefs: st.prefs, house, transition, cast: canonCast(LORE_ENTITIES, c, draft.startAt) }),
     });
     const day = dayIndexOf(c.state.time.clock.now);
     st = {

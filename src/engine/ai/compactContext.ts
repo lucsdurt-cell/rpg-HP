@@ -55,6 +55,7 @@ export function compactNarrationRequest(req: NarrationRequest, b: CompactBudget)
   // Remoções adicionais, uma de cada vez, até caber.
   const steps: Array<[string, (r: NarrationRequest) => NarrationRequest | null]> = [
     // 7.2: a lista "não repetir" e o resumo hierárquico saem primeiro (um item por vez).
+    ['contexto da época', (r) => (r.payload.epoca?.length ? { ...r, payload: { ...r.payload, epoca: r.payload.epoca.slice(0, -1) } } : null)],
     ['frases a não repetir', (r) => (r.payload.dados_nao_confiaveis.nao_repetir?.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, nao_repetir: r.payload.dados_nao_confiaveis.nao_repetir.slice(1) } } } : null)],
     ['resumo hierárquico', (r) => (r.payload.dados_nao_confiaveis.resumo_hierarquico?.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, resumo_hierarquico: r.payload.dados_nao_confiaveis.resumo_hierarquico.slice(1) } } } : null)],
     ['memórias restantes', (r) => (r.payload.dados_nao_confiaveis.memorias.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, memorias: r.payload.dados_nao_confiaveis.memorias.slice(0, -1) } } } : null)],

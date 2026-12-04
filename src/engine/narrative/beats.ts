@@ -94,16 +94,20 @@ export function fillBeatText(text: string, o: { house: HouseId | null; day: numb
 
 const PARAGRAPHS_BY_LENGTH: Record<NarrativePrefs['length'], number> = { brief: 2, normal: 3, immersive: 5, literary: 99, epic: 99, adaptive: 4 };
 
-export function beatPeople(b: BeatDef, s: NarrativeSubject): ScenePerson[] {
+/** Elenco canônico (etapa 7): troca só o nome e o papel exibidos; o id estável `npc:<chave>` continua. */
+export type BeatCast = Record<string, { name: string; role: string }>;
+
+export function beatPeople(b: BeatDef, s: NarrativeSubject, cast: BeatCast = {}): ScenePerson[] {
   const roles = b.roles.map((k) => {
     const r = BEAT_ROLES[k];
-    return r ? { id: `npc:${k}`, name: r.name, role: r.role, temperament: r.temperament, source: 'generic' as const, available: true } : null;
+    const c = cast[k];
+    return r ? { id: `npc:${k}`, name: c?.name ?? r.name, role: c?.role ?? r.role, temperament: r.temperament, source: 'generic' as const, available: true } : null;
   });
   return [...(b.withFamily && s.livesWithFamily ? s.family.slice(0, 3) : []), ...roles.filter((x): x is NonNullable<typeof x> => x !== null)].slice(0, 12);
 }
 
 /** Texto do acontecimento em blocos (narração e falas), na voz e na extensão escolhidas. */
-export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: Voice; prefs: NarrativePrefs; house: HouseId | null; campaignId: string }): DialogueBlock[] {
+export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: Voice; prefs: NarrativePrefs; house: HouseId | null; campaignId: string; cast?: BeatCast }): DialogueBlock[] {
   const day = dayIndexOf(o.at);
   const slot = b.id.includes('afternoon') ? 1 : 0;
   const variant = pick(b.variants, `${o.campaignId}:${b.id}:${day}`);
@@ -114,20 +118,20 @@ export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: 
     const text = voice(fillBeatText(m ? (m[2] as string) : raw, { house: o.house, day, slot }), o.voice);
     if (m) {
       const role = BEAT_ROLES[m[1] as string];
-      return { id: `${o.sceneId}-b${i}`, speakerKind: 'npc' as const, speakerId: `npc:${m[1]}`, speaker: role?.name ?? 'Alguém', text };
+      return { id: `${o.sceneId}-b${i}`, speakerKind: 'npc' as const, speakerId: `npc:${m[1]}`, speaker: o.cast?.[m[1] as string]?.name ?? role?.name ?? 'Alguém', text };
     }
     return { id: `${o.sceneId}-b${i}`, speakerKind: 'narrator' as const, speakerId: null, speaker: 'Narrador', text };
   });
 }
 
 /** Molda a cena montada pelo SceneManager com os dados do acontecimento. */
-export function shapeBeatScene(draft: NarrativeScene, b: BeatDef, o: { subject: NarrativeSubject; prefs: NarrativePrefs; house: HouseId | null; transition: string | null }): NarrativeScene {
+export function shapeBeatScene(draft: NarrativeScene, b: BeatDef, o: { subject: NarrativeSubject; prefs: NarrativePrefs; house: HouseId | null; transition: string | null; cast?: BeatCast }): NarrativeScene {
   const s = o.subject;
   const v = { ...s.voice, perspective: o.prefs.perspective };
   const day = dayIndexOf(draft.startAt);
-  const blocks = beatBlocks(b, { sceneId: draft.id, at: draft.startAt, voice: v, prefs: o.prefs, house: o.house, campaignId: s.campaignId });
+  const blocks = beatBlocks(b, { sceneId: draft.id, at: draft.startAt, voice: v, prefs: o.prefs, house: o.house, campaignId: s.campaignId, cast: o.cast });
   const opening: DialogueBlock[] = [...(o.transition ? [{ id: `${draft.id}-t`, speakerKind: 'narrator' as const, speakerId: null, speaker: 'Narrador', text: o.transition }] : []), ...blocks].slice(0, 30);
-  const present = beatPeople(b, s);
+  const present = beatPeople(b, s, o.cast);
   const place = findPlace(b.placeId);
   const location = fillBeatText(b.location ?? place?.label ?? draft.location, { house: o.house, day, slot: 0 }).slice(0, 120);
   const last = blocks.filter((x) => x.speakerKind === 'narrator').at(-1)?.text ?? draft.situation;
