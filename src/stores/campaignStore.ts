@@ -8,6 +8,7 @@ import { readyEngineClient } from '@/services/webllm/engineRegistry';
 import { WEBLLM_BUDGET } from '@/data/rules/webllmRules';
 // Esquemas temporais já fazem parte do pacote inicial (o esquema da campanha inclui o estado temporal).
 import { advanceRequestSchema, type TimeAdvanceRequest } from '@/services/validation/timeSchemas';
+import type { SchoolCommandResult } from '@/engine/school/commands';
 import { AutoCheckpointRules } from '@/data/rules/memoryRules';
 import { useSessionStore } from './sessionStore';
 import type { CommandResult, CommandSource } from '@/engine/mechanics/commands';
@@ -113,6 +114,11 @@ interface CampaignState {
    * configuração. Reações e relações vêm do motor social, nunca de texto gerado.
    */
   dispatchSocial: (command: unknown) => Promise<SocialCommandResult>;
+  /**
+   * Vida escolar (etapa 10): matrícula, métodos, planos de estudo, biblioteca, clubes, transgressões
+   * declaradas… Notas, pontos e aprendizado vêm do motor escolar, nunca de texto.
+   */
+  dispatchSchool: (command: unknown) => Promise<SchoolCommandResult>;
 }
 
 /**
@@ -135,10 +141,19 @@ async function withHistory(c: CampaignRecord): Promise<CampaignRecord> {
   } catch {
     // Idem para a vida social: o estado anterior é preservado e a simulação é refeita depois.
   }
+  try {
+    // Vida escolar (etapa 10): depois da história e da vida social (professores e colegas dependem delas).
+    const { syncCampaignSchool } = await import('@/engine/school/context');
+    out = syncCampaignSchool(out).campaign;
+  } catch {
+    // Idem: a escola é determinística e é sincronizada de novo na próxima gravação.
+  }
   return out;
 }
 
 let activeRun: { cancel: () => void } | null = null;
+/** Trechos restantes de um avanço dividido nos marcos do ano letivo (etapa 10). */
+let pendingLegs: { campaignId: string; target: number; request: TimeAdvanceRequest } | null = null;
 let opCounter = 0;
 let aiCallsThisSession = 0;
 let storyAbort: AbortController | null = null;
@@ -584,8 +599,23 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       const parsed = advanceRequestSchema.safeParse({ ...input, operationId });
       if (!parsed.success) return { ok: false, message: `Pedido inválido: ${parsed.error.issues[0]?.message ?? ''}` };
       const sim = simFromCampaign(campaign);
-      const started = startAdvance(sim, parsed.data);
+      let started = startAdvance(sim, parsed.data);
       if (!started.ok) return { ok: false, message: started.message };
+      // Etapa 10 (§204): avanços que atravessam marcos do ano letivo são feitos em trechos; entre eles a
+      // escola sincroniza (matrícula, rotinas de aula, provas). O pedido segue igual, só o destino é o marco.
+      const finalTarget = started.sim.time.advance?.target ?? null;
+      if (finalTarget !== null && campaign.state.school) {
+        const { schoolMilestones } = await import('@/engine/school/advance');
+        const legs = schoolMilestones(campaign.state.time.clock.now, finalTarget);
+        if (legs.length > 1) {
+          const legReq = { ...parsed.data, target: { kind: 'until' as const, at: legs[0]! } };
+          const legStart = startAdvance(sim, legReq);
+          if (legStart.ok) {
+            started = legStart;
+            pendingLegs = { campaignId: campaign.id, target: finalTarget, request: parsed.data };
+          }
+        }
+      }
       const op = started.sim.time.advance;
       const span = op ? op.target - op.startedAt : 0;
       const longRun = span > 30 * 1440;
@@ -593,7 +623,15 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       // Checkpoint automático ANTES de avanços longos (o estado ainda é o anterior ao avanço).
       if (longAdvance) await getCampaignRepository().autoCheckpoint?.(campaign.id, 'pre-advance', 'Antes do avanço longo').catch(() => false);
       const next = { ...applySim(campaign, started.sim.time, started.sim.char.mechanics), updatedAt: new Date().toISOString() };
-      return runStarted(next, longRun, `adv:${operationId}`, longAdvance);
+      const outcome = await runStarted(next, longRun, `adv:${operationId}`, longAdvance);
+      // Próximo trecho escolar: só se este terminou completo (interrupção e cancelamento param tudo).
+      const legs = pendingLegs;
+      pendingLegs = null;
+      const now = get().campaign;
+      if (outcome.ok && legs && now?.id === legs.campaignId && now.state.time.advance?.status === 'completed' && now.state.time.clock.now < legs.target) {
+        return get().advanceTime({ ...legs.request, operationId: undefined, target: { kind: 'until', at: legs.target } });
+      }
+      return outcome;
     },
     async continueAdvance() {
       const blocked = guard();
@@ -665,6 +703,25 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       if (err) return { ok: false, code: 'save-failed', message: err };
       set({ campaign: next });
       return result;
+    },
+    async dispatchSchool(command) {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, code: 'no-campaign', message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, code: 'read-only', message: blocked };
+      if (get().advanceUi?.running) return { ok: false, code: 'advance-running', message: 'Aguarde o fim do avanço do tempo.' };
+      const { executeSchoolCommand } = await import('@/engine/school/commands');
+      const base = await withHistory(campaign);
+      if (!base.state.school) return { ok: false, code: 'no-school', message: 'A vida escolar não pôde ser preparada.' };
+      const result = executeSchoolCommand(base, command, 'player');
+      if (!result.ok) return result;
+      if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      const next = await withHistory({ ...result.campaign, updatedAt: new Date().toISOString() });
+      const type = (command as { type?: unknown } | null)?.type;
+      const err = await persist(next, { type: `school:${String(type ?? 'unknown')}` });
+      if (err) return { ok: false, code: 'save-failed', message: err };
+      set({ campaign: next });
+      return { ...result, campaign: next };
     },
     async narrate(op) {
       const blocked = guard();

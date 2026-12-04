@@ -5,6 +5,7 @@
  */
 import type { AffinityAreaId, AttributeId } from '@/types/creationEnums';
 import type { ExperienceCategoryId, KnowledgeAreaId } from './knowledgeAreas';
+import { SCHOOL_ACTIVITIES } from './schoolActivities';
 
 export type ActivityCategory = 'theory' | 'magical-practice' | 'physical' | 'mental' | 'social' | 'research' | 'combat' | 'flight';
 
@@ -150,6 +151,8 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     knowledge: { area: 'teaching', theory: 0.3, practice: 0.7, defaultSubject: 'didatica' },
     experience: 'teaching',
   },
+  // Etapa 10: aula, estudo e prática de cada disciplina de Hogwarts (geradas a partir dos dados).
+  ...SCHOOL_ACTIVITIES,
 ];
 
 export const ACTIVITY_BY_ID: ReadonlyMap<string, ActivityDefinition> = new Map(ACTIVITIES.map((a) => [a.id, a]));

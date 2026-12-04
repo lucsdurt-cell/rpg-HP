@@ -88,8 +88,15 @@ export function nextBeat(s: NarrativeSubject, st: Pick<NarrativeState, 'flags' |
 }
 
 /** Substitui marcadores próprios dos acontecimentos ({casa}, {materia}). */
-export function fillBeatText(text: string, o: { house: HouseId | null; day: number; slot: number }): string {
-  return text.replace(/\{casa\}/g, o.house ? HOUSE_LABEL[o.house] : 'casa').replace(/\{materia\}/g, subjectFor(o.day, o.slot));
+export function fillBeatText(text: string, o: { house: HouseId | null; day: number; slot: number; subject?: string }): string {
+  return text.replace(/\{casa\}/g, o.house ? HOUSE_LABEL[o.house] : 'casa').replace(/\{materia\}/g, o.subject ?? subjectFor(o.day, o.slot));
+}
+
+/** Aula real da grade (etapa 10): disciplina, professor e uma fala do perfil de ensino. */
+export interface BeatSchoolClass {
+  subjectName: string;
+  teacherName: string;
+  teacherLine: string | null;
 }
 
 const PARAGRAPHS_BY_LENGTH: Record<NarrativePrefs['length'], number> = { brief: 2, normal: 3, immersive: 5, literary: 99, epic: 99, adaptive: 4 };
@@ -108,7 +115,7 @@ export function beatPeople(b: BeatDef, s: NarrativeSubject, cast: BeatCast = {})
 }
 
 /** Texto do acontecimento em blocos (narração e falas), na voz e na extensão escolhidas. */
-export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: Voice; prefs: NarrativePrefs; house: HouseId | null; campaignId: string; cast?: BeatCast }): DialogueBlock[] {
+export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: Voice; prefs: NarrativePrefs; house: HouseId | null; campaignId: string; cast?: BeatCast; school?: BeatSchoolClass | null }): DialogueBlock[] {
   const day = dayIndexOf(o.at);
   const slot = b.id.includes('afternoon') ? 1 : 0;
   const variant = pick(b.variants, `${o.campaignId}:${b.id}:${day}`);
@@ -116,7 +123,8 @@ export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: 
   const kept = variant.slice(0, Math.max(2, max));
   return kept.map((raw, i) => {
     const m = /^@([a-z-]+):\s*(.*)$/s.exec(raw);
-    const text = voice(fillBeatText(m ? (m[2] as string) : raw, { house: o.house, day, slot }), o.voice);
+    const teacherLine = m && m[1] === 'professora' && o.school?.teacherLine ? o.school.teacherLine : null;
+    const text = voice(fillBeatText(teacherLine ?? (m ? (m[2] as string) : raw), { house: o.house, day, slot, subject: o.school?.subjectName }), o.voice);
     if (m) {
       const role = BEAT_ROLES[m[1] as string];
       return { id: `${o.sceneId}-b${i}`, speakerKind: 'npc' as const, speakerId: `npc:${m[1]}`, speaker: o.cast?.[m[1] as string]?.name ?? role?.name ?? 'Alguém', text };
@@ -126,15 +134,15 @@ export function beatBlocks(b: BeatDef, o: { sceneId: string; at: number; voice: 
 }
 
 /** Molda a cena montada pelo SceneManager com os dados do acontecimento. */
-export function shapeBeatScene(draft: NarrativeScene, b: BeatDef, o: { subject: NarrativeSubject; prefs: NarrativePrefs; house: HouseId | null; transition: string | null; cast?: BeatCast }): NarrativeScene {
+export function shapeBeatScene(draft: NarrativeScene, b: BeatDef, o: { subject: NarrativeSubject; prefs: NarrativePrefs; house: HouseId | null; transition: string | null; cast?: BeatCast; school?: BeatSchoolClass | null }): NarrativeScene {
   const s = o.subject;
   const v = { ...s.voice, perspective: o.prefs.perspective };
   const day = dayIndexOf(draft.startAt);
-  const blocks = beatBlocks(b, { sceneId: draft.id, at: draft.startAt, voice: v, prefs: o.prefs, house: o.house, campaignId: s.campaignId, cast: o.cast });
+  const blocks = beatBlocks(b, { sceneId: draft.id, at: draft.startAt, voice: v, prefs: o.prefs, house: o.house, campaignId: s.campaignId, cast: o.cast, school: o.school });
   const opening: DialogueBlock[] = [...(o.transition ? [{ id: `${draft.id}-t`, speakerKind: 'narrator' as const, speakerId: null, speaker: 'Narrador', text: o.transition }] : []), ...blocks].slice(0, 30);
   const present = beatPeople(b, s, o.cast);
   const place = findPlace(b.placeId);
-  const location = fillBeatText(b.location ?? place?.label ?? draft.location, { house: o.house, day, slot: 0 }).slice(0, 120);
+  const location = fillBeatText(b.location ?? place?.label ?? draft.location, { house: o.house, day, slot: 0, subject: o.school?.subjectName }).slice(0, 120);
   const last = blocks.filter((x) => x.speakerKind === 'narrator').at(-1)?.text ?? draft.situation;
   const scene: NarrativeScene = {
     ...draft,

@@ -74,8 +74,8 @@ describe('Interface principal (desktop 1440 px)', () => {
   });
 
   it('marca o item ativo da navegação', async () => {
-    renderApp('/demo/modulo/hogwarts');
-    const link = await screen.findByRole('link', { name: /^Hogwarts/ });
+    renderApp('/demo/modulo/mapa');
+    const link = await screen.findByRole('link', { name: /^Mapa/ });
     expect(link).toHaveAttribute('aria-current', 'page');
   });
 

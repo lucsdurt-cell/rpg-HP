@@ -24,7 +24,7 @@ import { beliefOf, type SelfContext } from '@/engine/history/conditions';
 import { executeHistoryCommand } from '@/engine/history/commands';
 import { hashRoll } from '@/engine/history/core';
 import { HistoryRules } from '@/data/rules/historyRules';
-import { dateOf, minuteOfDate, weekdayOf } from '@/engine/time/calendar';
+import { dateOf, dayNumber, minuteOfDate, weekdayOf, weekdayOfDayNumber } from '@/engine/time/calendar';
 import type { HistoryState } from '@/services/validation/historySchemas';
 import {
   SOCIAL_SCHEMA_VERSION, type GeneratedNpc, type InteractionKind, type NpcInstance, type SocialEvent, type SocialReport, type SocialState,
@@ -34,6 +34,32 @@ import { maybeFormGroup, maybeMentor, syncCanonGroups, weeklyGroups } from './gr
 import { believe, fadeMemories, remember, spreadRumors } from './knowledge';
 import { decayEmotions, effectiveTraits, feel, growNeeds, initialNeeds, moodOf, satisfyNeeds, type TraitVector } from './personality';
 import { applyProgress, initialAttrUnits, queueTraining, transientCharacter } from './progression';
+import { npcClassSubjects, schoolYearOf } from '@/engine/school/timetable';
+import { NPC_KNOWLEDGE_SLUG } from '@/data/school/subjects';
+
+/**
+ * Etapa 10: a aula de um NPC estudante segue a MESMA grade horária do protagonista (ano e casa). O
+ * conhecimento continua registrado nos assuntos que o motor social já usava (compatibilidade dos saves).
+ */
+function npcLessonSubjects(i: { entryYear: number | null; house?: string | null }, at: number, half: 0 | 1, weight: number): string[] {
+  if (i.entryYear === null) return [];
+  const d = dateOf(at);
+  const startYear = d.month >= 9 ? d.year : d.year - 1;
+  const year = schoolYearOf(i.entryYear, startYear);
+  if (year === null) return [];
+  const house = i.house === 'gryffindor' || i.house === 'hufflepuff' || i.house === 'ravenclaw' || i.house === 'slytherin' ? i.house : null;
+  // Um dia representativo que vale vários (avanços longos) usa as aulas da semana inteira, com repetição.
+  const dn = dayNumber(d);
+  const days = weight > 1 ? [0, 1, 2, 3, 4, 5, 6].map((k) => dn - weekdayOfDayNumber(dn) + k) : [dn];
+  const out: string[] = [];
+  for (const day of days) {
+    for (const sid of npcClassSubjects(startYear, year, house, day, half)) {
+      const slug = NPC_KNOWLEDGE_SLUG[sid];
+      if (slug) out.push(slug);
+    }
+  }
+  return weight > 1 ? out : [...new Set(out)];
+}
 import { ageAt, aliveAt, generatedIdentity, identityOf, loreRoster, type NpcIdentity } from './registry';
 import { applyInteraction, attitude, categoriesOf, compatibility, EdgeIndex, weeklyDrift } from './relationships';
 import { growInterest, romanceBlock } from './romance';
@@ -361,8 +387,9 @@ function dailyStep(w: Work, day: number, weight: number): void {
       if (plan.fixed) {
         const def = plan.fixed.activity === CLASS_ACTIVITY.id ? CLASS_ACTIVITY : NPC_ACTIVITY_BY_ID.get(plan.fixed.activity);
         if (def) {
-          const subject = def.id === CLASS_ACTIVITY.id ? CLASS_SUBJECTS[(day + SLOT_IDS.indexOf(slot)) % CLASS_SUBJECTS.length]! : (def.subject ?? null);
-          if (s.config.npcIndependentProgression) queueTraining(inst, def.id, subject, plan.fixed.hours * weight);
+          const lessons = def.id === CLASS_ACTIVITY.id ? npcLessonSubjects(i, at, slot === 'morning' ? 0 : 1, weight) : [];
+          const subjects = def.id === CLASS_ACTIVITY.id ? (lessons.length ? lessons : [CLASS_SUBJECTS[(day + SLOT_IDS.indexOf(slot)) % CLASS_SUBJECTS.length]!]) : [def.subject ?? null];
+          if (s.config.npcIndependentProgression) for (const subject of subjects) queueTraining(inst, def.id, subject, (plan.fixed.hours * weight) / subjects.length);
           satisfyNeeds(inst, def.needs, plan.fixed.hours);
           const key = def.id === CLASS_ACTIVITY.id && i.entryYear !== null ? `hw:class:${i.entryYear}:${slot}` : meetKey(i, inSchool, placeFor(def.place, inSchool));
           if (def.social !== 'solo') (groups.get(key) ?? groups.set(key, []).get(key)!).push({ id: inst.id, interaction: def.interaction });
@@ -531,7 +558,16 @@ function weeklyStep(w: Work, at: number, weeks: number, applyProgression: boolea
         if (s.config.npcIndependentProgression) queueTraining(inst, dec.chosen.activity.id, dec.chosen.activity.subject ?? specialtySubject(i, dec.chosen.activity.id), hours);
         if (s.config.npcIndependentGoals) progressGoals(inst, dec.chosen.activity.id, hours);
         inst.last = { activity: dec.chosen.activity.id, place: placeFor(dec.chosen.activity.place, atSchoolCache.get(inst.id)!), at, with: [], why: dec.reason.slice(0, 240) };
-        if (i.role === 'student' && atSchoolCache.get(inst.id) && s.config.npcIndependentProgression) queueTraining(inst, CLASS_ACTIVITY.id, CLASS_SUBJECTS[Math.floor(at / DAY) % CLASS_SUBJECTS.length]!, 14 * weeks);
+        // Etapa 10: as ~14 h semanais de aula dividem-se entre todas as disciplinas obrigatórias (antes, o passo
+        // semanal caía sempre no mesmo assunto da rotação diária).
+        if (i.role === 'student' && atSchoolCache.get(inst.id) && s.config.npcIndependentProgression) {
+          // Mesmas horas de aula do aluno detalhado (3 h de manhã + 2 h à tarde, 5 dias), nas aulas reais da semana.
+          for (const [half, h] of [[0, 15], [1, 10]] as const) {
+            const week = npcLessonSubjects(i, at, half, 5);
+            const list = week.length ? week : CLASS_SUBJECTS;
+            for (const subj of list) queueTraining(inst, CLASS_ACTIVITY.id, subj, (h * weeks) / list.length);
+          }
+        }
       }
       growNeeds(inst, t, 7 * weeks);
       if (s.config.npcEmotionsEnabled) decayEmotions(inst, at);

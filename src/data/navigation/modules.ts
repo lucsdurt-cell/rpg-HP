@@ -164,7 +164,15 @@ export const MODULE_CATEGORIES: readonly ModuleCategory[] = [
         path: '',
       },
       planned('mapa', 'Mapa', Map, 17, 'Locais conhecidos do mundo bruxo e exploração.'),
-      planned('hogwarts', 'Hogwarts', Castle, 10, 'Disciplinas, professores, horários e vida escolar.'),
+      {
+        id: 'hogwarts',
+        label: 'Hogwarts',
+        icon: Castle,
+        status: 'available',
+        stage: 10,
+        description: 'A escola como instituição viva: matrícula, disciplinas, horários, professores, avaliações, boletim, biblioteca, casas e clubes.',
+        path: 'hogwarts',
+      },
       planned('quadribol', 'Quadribol', Trophy, 14, 'Times, partidas, vassouras e competições.'),
       planned('criaturas', 'Criaturas', PawPrint, 7, 'Bestiário e criaturas encontradas.'),
       {

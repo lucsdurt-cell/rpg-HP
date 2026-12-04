@@ -42,6 +42,7 @@ import {
 import { appendBody, appendReading, readingFrom } from './chapters';
 import { resolveSorting } from './decisions';
 import { naturalAdvance } from './timeCommands';
+import { resolveSchoolAction, schoolActionOf } from '@/engine/school/intent';
 import { consequencesOf, isMemorableDecision } from './consequences';
 import { applySceneSocial, resolveSocialChoice } from '@/engine/npc/narrative';
 import { npcReactions } from './dialogue';
@@ -232,6 +233,7 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
   let decisionBlocks: DialogueBlock[] | null = null;
   let resolvedDecision = false;
   const pending = scene0.pendingDecision;
+  const schoolAct = !choice && intent.mode === 'action' && !pending ? schoolActionOf(campaign, input.text) : null;
 
   // 2. Instruções ao mestre (§92): não passam o tempo, não são falas.
   if (intent.mode === 'master') {
@@ -293,6 +295,13 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     outcomes.push({ ...blank(null, undefined, 'automatic', summary), actionId: accept ? 'accept' : 'refuse', approach: choice.approach });
     decisionBlocks = [{ id: `${input.id}-s0`, speakerKind: 'narrator', speakerId: null, speaker: 'Narrador', text: summary }];
     resolvedDecision = true;
+  } else if (schoolAct) {
+    // Pedido escolar reconhecido (etapa 10, §239): resolvido pelos motores escolar e temporal.
+    const r = resolveSchoolAction(c, schoolAct, input.id);
+    c = r.campaign;
+    followUp = r.followUp;
+    const def = findAction(r.actionId) ?? null;
+    outcomes.push({ ...blank(def, intent.steps[0], r.grade, r.summary, r.grade === 'automatic' ? '' : r.summary), minutes: r.minutes, report: r.report });
   } else if (intent.steps.length === 0) {
     outcomes.push(blank(null, undefined, 'clarification', intent.clarification || 'Ação não interpretada.', intent.clarification));
   } else {

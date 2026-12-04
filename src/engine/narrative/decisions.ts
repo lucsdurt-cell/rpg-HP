@@ -20,6 +20,8 @@ import type { DialogueBlock, NarrativeScene, SceneChoice, StepOutcome } from '@/
 import { clip, voice, type Voice } from './text';
 
 /** Afinidades de cada casa com atributos efetivos (cada ponto efetivo soma 1 ao peso). */
+import { hatInputOf, hatReading } from '@/engine/school/sorting';
+
 export const SORTING_RULES = {
   base: 10,
   affinity: {
@@ -67,9 +69,13 @@ export function sortingRequestFrom(choice: SceneChoice | null, text: string): So
 export function sortingWeights(c: CampaignRecord, req: SortingRequest): Record<HouseId, number> {
   const ch = engineCharacterFromCampaign(c);
   const desired = c.state.protagonist.education.desiredHouse;
+  const attrs: Record<string, number> = {};
+  for (const h of HOUSE_IDS) for (const a of SORTING_RULES.affinity[h]) attrs[a] = Math.max(0, Math.floor(attributeView(ch, a).effective));
+  // Etapa 10: compatibilidade pela personalidade, valores, motivações e arquétipo (nunca linhagem).
+  const hat = hatReading(hatInputOf(c, attrs)).weights;
   const out = {} as Record<HouseId, number>;
   for (const h of HOUSE_IDS) {
-    let w = SORTING_RULES.base + SORTING_RULES.affinity[h].reduce((sum, a) => sum + Math.max(0, Math.floor(attributeView(ch, a).effective)), 0);
+    let w = hat[h];
     if (req.kind === 'request' && req.house === h) w *= SORTING_RULES.requestFactor;
     else if (req.kind !== 'request' && req.kind !== 'avoid' && desired === h) w *= SORTING_RULES.desiredFactor;
     if (req.kind === 'avoid' && req.house === h) w = 0;

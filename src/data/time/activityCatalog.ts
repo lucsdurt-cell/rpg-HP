@@ -5,6 +5,7 @@
  * multitarefa, local e recursos. A IA futura não declara durações: usa estas definições.
  */
 import type { Bucket } from '@/services/validation/timeSchemas';
+import { SUBJECTS, classActivityId, lessonActivityId, practiceActivityId, studyActivityId, type SubjectDefinition } from '@/data/school/subjects';
 
 export type EngineAction =
   | { kind: 'train'; activityId: string }
@@ -44,6 +45,17 @@ export interface TimeActivityDefinition {
 const a = (d: Omit<TimeActivityDefinition, 'canHost' | 'canBeSecondary' | 'continuous' | 'requires' | 'interruptible' | 'development' | 'description'> & Partial<TimeActivityDefinition>): TimeActivityDefinition => ({
   canHost: false, canBeSecondary: false, continuous: false, requires: [], interruptible: true, development: false, description: '', ...d,
 });
+
+/** Etapa 10: aula, estudo e prática de cada disciplina (motor: atividades `lesson-/study-/practice-` da etapa 3). */
+const NON_MAGICAL_SUBJECTS = new Set(['history', 'astronomy', 'arithmancy', 'runes', 'muggle-studies']);
+function schoolTimeActivities(s: SubjectDefinition): TimeActivityDefinition[] {
+  const magical = !NON_MAGICAL_SUBJECTS.has(s.id);
+  return [
+    a({ id: classActivityId(s.id), label: `Aula de ${s.name}`, bucket: 'class', engine: { kind: 'train', activityId: lessonActivityId(s.id) }, attention: 'full', physical: s.id === 'flying' ? 2 : 0, magical: magical ? 1 : 0, duration: { min: 45, default: 60, max: 180 }, continuous: true, requires: s.id === 'flying' ? ['flying-area'] : ['classroom'], development: true, description: `Aula de ${s.name} na escola (etapa 10).` }),
+    a({ id: studyActivityId(s.id), label: `Estudo de ${s.name}`, bucket: 'study', engine: { kind: 'train', activityId: studyActivityId(s.id) }, attention: 'full', physical: 0, magical: 0, duration: { min: 15, default: 60, max: 360 }, requires: ['books'], development: true, description: `Estudo individual de ${s.name}.` }),
+    a({ id: practiceActivityId(s.id), label: `Prática de ${s.name}`, bucket: 'training', engine: { kind: 'train', activityId: practiceActivityId(s.id) }, attention: 'full', physical: s.id === 'flying' ? 2 : 0, magical: magical ? 2 : 0, duration: { min: 15, default: 60, max: 240 }, requires: s.id === 'flying' ? ['flying-area'] : magical ? ['practice-space'] : ['books'], development: true, description: `Prática individual de ${s.name}.` }),
+  ];
+}
 
 export const TIME_ACTIVITIES: readonly TimeActivityDefinition[] = [
   // Necessidades básicas
@@ -90,6 +102,9 @@ export const TIME_ACTIVITIES: readonly TimeActivityDefinition[] = [
   a({ id: 'direct-training', label: 'Treino direto', bucket: 'training', engine: { kind: 'none' }, attention: 'full', physical: 1, magical: 1, duration: { min: 5, default: 60, max: 960 }, continuous: true, interruptible: false, description: 'Treino executado por comando direto do motor; o efeito já foi aplicado, o calendário só registra o tempo ocupado.' }),
   a({ id: 'direct-rest', label: 'Descanso direto', bucket: 'rest', engine: { kind: 'none' }, attention: 'none', physical: 0, magical: 0, duration: { min: 5, default: 60, max: 1440 }, continuous: true, description: 'Descanso executado por comando direto do motor; o efeito já foi aplicado.' }),
   a({ id: 'test-event', label: 'Acontecimento de teste', bucket: 'other', engine: { kind: 'time' }, attention: 'full', physical: 0, magical: 0, duration: { min: 5, default: 60, max: 600 }, description: 'Usado apenas em testes e demonstrações identificadas.' }),
+  // Escola (etapa 10): detenção é tempo supervisionado, sem ganho de conhecimento.
+  a({ id: 'detention', label: 'Detenção', bucket: 'other', engine: { kind: 'time' }, attention: 'partial', physical: 1, magical: 0, duration: { min: 30, default: 120, max: 240 }, continuous: true, description: 'Tarefa supervisionada fora do horário (consequência disciplinar).' }),
+  ...SUBJECTS.flatMap(schoolTimeActivities),
 ];
 
 const BY_ID = new Map(TIME_ACTIVITIES.map((x) => [x.id, x]));

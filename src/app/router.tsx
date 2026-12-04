@@ -34,6 +34,7 @@ const ImportPage = lazyNamed(() => import('@/pages/menu/ImportPage'), 'ImportPag
 const RecoveryPage = lazyNamed(() => import('@/pages/menu/RecoveryPage'), 'RecoveryPage');
 const TimelinePage = lazyNamed(() => import('@/pages/world/TimelinePage'), 'TimelinePage');
 const RelationshipsPage = lazyNamed(() => import('@/pages/social/RelationshipsPage'), 'RelationshipsPage');
+const HogwartsPage = lazyNamed(() => import('@/pages/hogwarts/HogwartsPage'), 'HogwartsPage');
 const NotFoundPage = lazyNamed(() => import('@/pages/NotFoundPage'), 'NotFoundPage');
 
 const gameChildren: RouteObject[] = [
@@ -47,6 +48,7 @@ const gameChildren: RouteObject[] = [
   { path: 'enciclopedia', element: <InGameEncyclopediaPage /> },
   { path: 'linha-do-tempo', element: <TimelinePage /> },
   { path: 'relacionamentos', element: <RelationshipsPage /> },
+  { path: 'hogwarts', element: <HogwartsPage /> },
   { path: 'diario', element: <JournalPage /> },
   { path: 'memorias', element: <MemoriesPage /> },
   { path: 'salvamentos', element: <SavesPage /> },
