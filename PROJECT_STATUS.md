@@ -1,11 +1,53 @@
 # Estado do projeto
 
-- **Versão:** 0.7.1-alpha.4 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento
+- **Versão:** 0.7.2-alpha.1 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento;
+  etapa 7.2 (mestre narrativo por capítulos) implementada, aguardando revisão do usuário
 - **Próxima etapa:** 07 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
 - Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
   `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`
 - Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho da etapa no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 7.2 — Reformulação do mestre narrativo (v0.7.2-alpha.1)
+
+Detalhes, auditoria, arquitetura e decisões: `docs/ETAPA_07_2.md`. Guias: `docs/CHAPTER_BASED_NARRATIVE.md`,
+`docs/LITERARY_NARRATIVE_GUIDELINES.md`, `docs/NARRATIVE_PACING.md`, `docs/MEANINGFUL_DECISIONS.md`.
+
+### Implementado (blocos 7.2A–J)
+- **Passagens:** "Continuar a história" / "Próximo" encadeia acontecimentos (`data/narrative/storyBeats.ts`)
+  até um ponto de decisão, uma decisão obrigatória da agenda, uma pausa natural ou o limite do ritmo;
+  o tempo passa pelo motor temporal (tempo livre, sono, `occupyWith`); nunca escolhe pelo jogador.
+- **História de chegada:** Expresso → lago → saguão → **Seleção** (decisão crítica; o motor decide a
+  casa uma única vez) → banquete → primeira noite → horários; depois cotidiano escolar (aulas,
+  refeições, biblioteca, terrenos, sala comunal, fim de semana) e vida em casa nas férias; decisões
+  comuns sorteadas pelo motor (dever copiado, desafio da floresta).
+- **Capítulos:** novo capítulo em marcos, toda segunda-feira e quando longo; nunca com decisão
+  pendente; corpo integral sem truncamento silencioso; texto corrido do capítulo para leitura.
+- **Escolhas:** numeradas, 6 a 20 (padrão 12), sem duração (opcional), riscos só quando relevantes.
+- **Tempo natural:** próxima semana, fim de semana, férias, fim do semestre, fim do ano letivo,
+  próxima aula/refeição, N minutos…décadas, com ou sem rotinas — sempre pelo motor temporal.
+- **Continuidade:** fatos críticos, resumo hierárquico e "não repetir" no contexto do narrador.
+- **WebLLM:** passagens reescritas cena a cena em texto corrido, com streaming limpo (sem `<think>`),
+  cancelamento e validação; texto local mantido em qualquer falha.
+- **Interface:** capítulo como livro, modo leitura (painéis recolhidos, atalhos), preferências de
+  leitura (visual v3) e da narrativa por campanha.
+- **Compatibilidade:** campanha 3 → 4 / narrativa 1 → 2 com migração automática ao abrir (original
+  guardado como anexo e migração registrada); checkpoints migrados na leitura.
+
+### Limitações e problemas conhecidos
+- O narrador local tem texto finito: acontecimentos cotidianos repetem variantes ao longo das
+  semanas. A extensão "Literário" só é atingida com o WebLLM; o local escreve trechos menores.
+- Acontecimentos existem para a chegada a Hogwarts, o cotidiano escolar e a vida em casa. Adultos
+  fora da escola e sem família ainda não têm acontecimentos ("nada relevante adiante").
+- O cenário "Mais um dia de aula" (meio do ano) não passa pela Seleção e a casa fica indefinida.
+- A IA via proxy (provedor pago opcional) reescreve só turnos, não passagens.
+- O texto do WebLLM para passagens não foi testado com um modelo real (só respostas simuladas).
+- `showRewards`, `showChance`, `stopOnCritical` e `autoMinorActions` existem no formato, mas não
+  aparecem nas Configurações porque ainda não mudam nada (decisões críticas sempre param).
+
+### Ponto de retomada
+Commits locais no ramo `claude/project-thread-qqlrud` (push/PR só com confirmação do usuário).
+A etapa 8 não foi iniciada.
 
 ## Etapa 6 (concluída)
 

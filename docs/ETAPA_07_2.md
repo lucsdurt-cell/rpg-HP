@@ -9,15 +9,15 @@ Progresso por bloco (atualizado ao fim de cada um):
 | Bloco | Estado |
 |---|---|
 | 7.2A Auditoria e arquitetura | ✅ este documento |
-| 7.2B Capítulos, cenas e pontos de decisão | ○ |
-| 7.2C Reformulação das escolhas | ○ |
-| 7.2D Integração temporal transparente | ○ |
-| 7.2E Memória e continuidade | ○ |
-| 7.2F WebLLM e geração extensa | ○ |
-| 7.2G Interface literária | ○ |
-| 7.2H Migrações e compatibilidade | ○ |
-| 7.2I Testes e validação | ○ |
-| 7.2J Documentação final | ○ |
+| 7.2B Capítulos, cenas e pontos de decisão | ✅ passagens, acontecimentos e pontos de decisão (`passage.ts`, `beats.ts`, `storyBeats.ts`) |
+| 7.2C Reformulação das escolhas | ✅ escolhas numeradas 6–20 (padrão 12), sem duração, decisões fixas enquanto pendentes |
+| 7.2D Integração temporal transparente | ✅ comandos naturais de tempo (`timeCommands.ts`), esperas pelo motor temporal |
+| 7.2E Memória e continuidade | ✅ fatos críticos, resumo hierárquico e "não repetir" (`continuity.ts`) |
+| 7.2F WebLLM e geração extensa | ✅ passagens reescritas pelo WebLLM cena a cena, streaming limpo e cancelável (sem teste com modelo real) |
+| 7.2G Interface literária | ✅ capítulo como livro, modo leitura, preferências de leitura (visual v3) |
+| 7.2H Migrações e compatibilidade | ✅ narrativa 1 → 2 e campanha 3 → 4 com migração automática |
+| 7.2I Testes e validação | ✅ 22 testes novos (cenário Nico Fieldcamp), auditoria de contraste do modo leitura |
+| 7.2J Documentação final | ✅ documentação e versão 0.7.2-alpha.1 |
 
 ## 7.2A — Auditoria do sistema atual (v0.7.1-alpha.4)
 
@@ -185,3 +185,17 @@ Backup automático antes da migração (etapa 5).
   povoar cenas; não conclui a etapa 7 nem decide acontecimentos canônicos. Com o cânone desligado,
   as cenas usam personagens originais/genéricos.
 - Nenhum benchmark de geração longa será declarado sem execução real no navegador do usuário.
+
+## Resultado (7.2J)
+
+Ver `PROJECT_STATUS.md` (implementado, limitações) e `docs/TESTS.md` (execução real). Guias novos:
+`CHAPTER_BASED_NARRATIVE.md`, `LITERARY_NARRATIVE_GUIDELINES.md`, `NARRATIVE_PACING.md`,
+`MEANINGFUL_DECISIONS.md`.
+
+Desvios em relação à arquitetura proposta acima:
+- Os acontecimentos ficaram num único arquivo de dados (`data/narrative/storyBeats.ts`), não numa
+  pasta `beats/*`.
+- O WebLLM não gera um plano em JSON: reescreve o texto de cada cena já decidida pelo motor (mais
+  seguro com janela de 4096 tokens; o motor continua escolhendo os acontecimentos).
+- `showRewards`, `showChance`, `stopOnCritical` e `autoMinorActions` existem no formato, mas não
+  aparecem nas Configurações porque ainda não mudam nada.

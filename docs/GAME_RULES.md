@@ -273,3 +273,13 @@ programa acontecimentos — nunca altera atributos.
   aviso da etapa em que o sistema completo chega.
 - Capítulos só terminam sem decisão pendente; o texto integral fica nas Memórias.
 - A IA externa é opcional e só melhora o texto; nunca decide resultados.
+
+## Narrativa por capítulos (etapa 7.2)
+
+- "Continuar a história" (ou escrever "Próximo", "Continue", "Prossiga") avança até o próximo ponto
+  relevante; nunca escolhe pelo protagonista.
+- **Seleção:** o jogador decide o que pede ao Chapéu; o motor decide a casa (atributos, pedido,
+  preferência da criação e sorteio). Permanente.
+- O tempo passa pelo motor temporal; pedidos como "pule para as férias de Natal" ou "avance até o fim
+  do semestre sem rotinas" são entendidos (`NARRATIVE_PACING.md`).
+- Decisões comuns podem surgir no cotidiano (sorteadas pelo motor) e têm consequências na memória.

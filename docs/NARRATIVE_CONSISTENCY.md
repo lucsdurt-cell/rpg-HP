@@ -17,3 +17,9 @@ Os avisos do mestre (relatório mecânico, limitações de etapas futuras) **sem
 mantidos mesmo quando o texto da IA é aceito.
 
 Regenerar a descrição muda só o texto (contador `regenerations`); resultados e relógio não mudam.
+
+## Etapa 7.2 — texto de passagens
+
+`checkPassageText` valida o texto do WebLLM para uma cena: extensão, repetição, números/regras do
+motor expostos e casa citada antes da Seleção. Reprovado → texto local mantido e falha contada
+(`countPassageFailure`). A passagem só troca a leitura da cena; nunca o estado mecânico.

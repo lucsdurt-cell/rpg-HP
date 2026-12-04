@@ -25,3 +25,13 @@ memórias, resumo recente). Nenhuma chave, id de armazenamento ou dado de outra 
 ```
 
 Limites: até 40 blocos, 2 000 caracteres por bloco, 24 000 no total, profundidade ≤ 6.
+
+## Versão 0.7.2-1 (etapa 7.2)
+
+- Regras 8–10: não repetir o que já foi apresentado, respeitar os fatos críticos, nunca resolver
+  decisão pendente.
+- `PASSAGE_TASK`: reescrever a cena de uma passagem em prosa corrida, texto simples (sem JSON e sem
+  `<think>`), com a extensão alvo. Prompt montado por `buildPassagePrompt`
+  (`engine/narrative/passageText.ts`).
+- Pacote: `continuidade` (fatos críticos, nunca descartado), `dados_nao_confiaveis.resumo_hierarquico`
+  e `nao_repetir` (descartados primeiro pela compactação).

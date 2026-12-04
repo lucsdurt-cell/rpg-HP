@@ -150,3 +150,10 @@ Detalhes em `docs/ARCHITECTURE.md`.
 - A Enciclopédia não tem verbetes (etapa 7).
 - Módulos da navegação marcados com "Etapa N" abrem apenas páginas informativas.
 - Testado em Chromium; Firefox, Safari e leitores de tela reais ainda não foram verificados.
+
+## Narrativa por capítulos (etapa 7.2)
+
+Na História, "Continuar a história" (ou "Próximo") narra até o próximo ponto de decisão: a chegada a
+Hogwarts, a Seleção (o motor decide a casa), o banquete e a vida escolar. Peça tempo em linguagem
+natural ("pule para as férias de Natal"). "Modo leitura" recolhe os painéis. Guias em
+`docs/CHAPTER_BASED_NARRATIVE.md`.
