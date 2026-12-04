@@ -99,8 +99,9 @@ export type BeatCast = Record<string, { name: string; role: string }>;
 
 export function beatPeople(b: BeatDef, s: NarrativeSubject, cast: BeatCast = {}): ScenePerson[] {
   const roles = b.roles.map((k) => {
-    const r = BEAT_ROLES[k];
-    const c = cast[k];
+    const c = cast[k] ?? b.cast?.[k];
+    // Papéis genéricos vêm de BEAT_ROLES; NPCs da vida social (etapa 9) vêm só do elenco da cena.
+    const r = BEAT_ROLES[k] ?? (c ? { name: c.name, role: c.role, temperament: 'curious' as const } : null);
     return r ? { id: `npc:${k}`, name: c?.name ?? r.name, role: c?.role ?? r.role, temperament: r.temperament, source: 'generic' as const, available: true } : null;
   });
   return [...(b.withFamily && s.livesWithFamily ? s.family.slice(0, 3) : []), ...roles.filter((x): x is NonNullable<typeof x> => x !== null)].slice(0, 12);

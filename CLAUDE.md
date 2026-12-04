@@ -160,6 +160,20 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   padrão. Textos de acontecimentos são resumos originais. Toda definição nova passa em
   `validateDefinitions`. Parâmetros em `data/rules/historyRules.ts` (versionar; `docs/BALANCING.md`
   §15). Detalhes: `docs/ETAPA_08.md` e guias ligados.
+- **Vida social (etapa 9):** a campanha guarda `state.social` (opcional, `SOCIAL_SCHEMA_VERSION`
+  próprio, criado na primeira sincronização na data ATUAL — nunca inventar passado nem migrar). A
+  simulação roda até `state.time.clock.now` por `syncCampaignSocial` (depois de `syncHistory`, em
+  `withHistory`); nenhum relógio próprio. Mudanças do jogador só por `executeSocialCommand`
+  (`useCampaignStore.dispatchSocial`); a IA só usa `AI_ALLOWED_SOCIAL_COMMANDS` (consulta). Reações vêm
+  da personalidade, relações e memória do NPC, nunca do mestre. Relações direcionais com categorias
+  derivadas (nunca gravadas); só relações pré-existentes do cânone são semeadas. Anti-"farm": repetição
+  decrescente e teto semanal. Romance com bloqueios absolutos (idade, adulto–menor, autoridade,
+  família; `ageAppropriateRelationships` sempre `true`; nada sexual). Conhecimento individual: NPC só
+  age sobre o que sabe (`beliefOf`); ações históricas autônomas só pelo comando `npc-action`. Objetivos
+  são metas de esforço, nunca resultados inventados. Números ocultos e conhecimento privado só com as
+  opções da Configuração. Progressão dos NPCs só pelo motor das etapas 3/4. Tudo determinístico
+  (`hashRoll`), nunca `Math.random`. Parâmetros em `data/rules/npcRules.ts` (versionar;
+  `docs/BALANCING.md` §16). Detalhes: `docs/ETAPA_09.md` e guias `NPC_*`.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;

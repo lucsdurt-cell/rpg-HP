@@ -93,6 +93,8 @@ export interface BeatDef {
   chance?: number;
   /** Ponto natural de pausa: devolve a palavra ao jogador mesmo sem decisão. */
   stop?: boolean;
+  /** Elenco próprio (etapa 9: cenas sociais com NPCs da biblioteca), somado ao elenco canônico. */
+  cast?: Record<string, { name: string; role: string }>;
 }
 
 const H = (h: number, m = 0) => h * 60 + m;

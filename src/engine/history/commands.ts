@@ -8,6 +8,7 @@
  * - Nada ressuscita, nada destruído volta, e nenhuma correção apaga o registro original (§85).
  * - Mudanças de modo e alterações iniciais só antes de qualquer acontecimento vivido na campanha.
  */
+import { NPC_HISTORY_ACTION_BY_ID } from '@/data/history/npcActions';
 import { HistoryRules } from '@/data/rules/historyRules';
 import { CHECK_PROFILES } from '@/data/rules/narrativeRules';
 import { INITIAL_ALTERATIONS } from '@/data/history/interventions';
@@ -105,6 +106,25 @@ function handle(state: HistoryState, cmd: HistoryCommand, ctx: HistoryCommandCon
       });
       const notes = applyEffects(w, branch.effects as Effect[], cmd.at, rec.id, 'local');
       return done([success ? 'Deu certo.' : 'Não deu certo.', ...notes].join(' '), rec.id);
+    }
+    case 'npc-action': {
+      if (!ENGINE_SOURCES.includes(source)) return reject('needs-engine', 'Ações autônomas de NPCs só vêm da simulação social validada pelo motor.');
+      const def = NPC_HISTORY_ACTION_BY_ID.get(cmd.actionId);
+      if (!def) return reject('unknown-action', 'Ação de NPC desconhecida.');
+      const mark = `npc:${def.id}`;
+      if (h.interventions[mark] !== undefined) return reject('already-attempted', 'Essa pessoa já tentou isso.');
+      if (!isAlive(h, def.actor, cmd.at)) return reject('actor-dead', `${personName(def.actor)} não está vivo.`);
+      for (const p of def.alive) if (!isAlive(h, p, cmd.at)) return reject('dead-participant', `${personName(p)} não está vivo.`);
+      const b = beliefOf({ h, self: ctx.self }, def.actor, def.knows.key);
+      if (!b || HistoryRules.beliefRank[b] < HistoryRules.beliefRank[def.knows.min]) return reject('does-not-know', 'Quem agiria não sabe o bastante sobre isso.');
+      const branch = cmd.result === 'success' ? def.success : def.failure;
+      h.interventions[mark] = cmd.at;
+      const rec = addRecord(w, {
+        at: cmd.at, kind: 'intervention', eventId: null, title: def.label, text: branch.text, scale: 'interpersonal', visibility: 'local', causes: [], subjects: [def.actor, ...def.alive].slice(0, 16),
+        known: false, origin: source === 'test' ? 'test' : 'engine', precision: 'day', preCampaign: false, operationId: cmd.operationId,
+      });
+      const notes = applyEffects(w, branch.effects as Effect[], cmd.at, rec.id, 'local');
+      return done([cmd.result === 'success' ? 'Deu certo.' : 'Não deu certo.', ...notes].join(' '), rec.id);
     }
     case 'learn': {
       if (!ENGINE_SOURCES.includes(source)) return reject('needs-engine', 'Conhecimento só muda por acontecimentos, notícias ou cenas validadas.');

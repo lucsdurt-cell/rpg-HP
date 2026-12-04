@@ -275,3 +275,27 @@ Parâmetros de contexto, não de mecânica (temas e provedores nunca alteram reg
 | Teto de escala de acontecimentos originais | IA: entre pessoas; jogador/narrativa: local | Proporcionalidade (§14) |
 | Notícias por continuação | 2 | O cotidiano não vira só jornal |
 | Oportunidade recusada volta depois de | 30 dias | Deixar passar não fecha a porta para sempre |
+
+## 16. Autonomia dos NPCs e vida social (etapa 9, `data/rules/npcRules.ts`, versão 0.9.0-1)
+
+| Parâmetro | Valor | Motivo |
+|-----------|------:|--------|
+| Pesos da utilidade | objetivo 0,28 · personalidade 0,22 · necessidades 0,20 · relações 0,10 · oportunidade 0,08 · urgência 0,07 · risco 0,05 | Objetivos e jeito de ser pesam mais; o contexto ajusta |
+| Sorteio entre as melhores | 3 alternativas dentro de 0,12 | A melhor nota não é destino |
+| Desvio de personalidade | 2 por acontecimento, 15 no total | Mudança gradual, nunca por conversa comum |
+| Teto semanal de ganho por par | 8 pontos | Contra exploração ("farm") |
+| Rendimento decrescente da repetição | 1/(1 + 0,8·n) na semana | Repetir a mesma coisa rende cada vez menos |
+| Teto pela compatibilidade | 35 + 60·compatibilidade (afinidade, afeto, conforto) | Convivência sozinha não faz todo mundo melhor amigo |
+| Esfriamento sem contato | após 90 dias; até 2 pontos/mês × (1 − vínculo/100); piso de 60 % | Amizades antigas não somem |
+| Promessa cumprida / quebrada (importância 1–3) | +3/+5/+8 confiança · −5/−10/−18 confiança e +3/+8/+15 ressentimento (metade com justificativa) | Proporcional |
+| Romance | paixão ≥ 13 anos; namoro ≥ 14; adulto ≥ 17; diferença entre menores ≤ 2; aceitar exige romance ≥ 45 e confiança ≥ 40 | Segurança e consentimento |
+| Rumores | 12 %/dia por relação; distorção 10 %; crença ≥ 65; vida 60 dias | Boatos andam, mas não para sempre |
+| Memória | 40 por NPC; −8 nitidez/mês para triviais; importância ≥ 60 preservada | Esquecer detalhes, não marcos |
+| Níveis | 40 detalhados (≥ 60) · 400 intermediários (≥ 25) · resto agregado | Custo previsível |
+| Modo diário | até 21 dias; depois semanal (dia útil ×5, fim de semana ×2) | Precisão quando importa, velocidade em saltos |
+| Dias por sincronização | 3660 | Uma década por vez; o resto continua depois |
+| Estimativa de atributos | aos 11 anos 2–10 pelo perfil; +1,2 a +12 por ano^0,85 | Comparável ao protagonista sem roteiro |
+
+Medições reais (Node/Vitest, sintético): 1000 decisões 17–26 ms; 7 dias com 100/1 000/10 000 NPCs
+sintéticos 316–505 / 263–481 / 371–435 ms; um ano da campanha de Nico 0,7–0,9 s (241 KB); dez anos
+4,1–5,6 s, estado estável em ~758 KB.

@@ -1,5 +1,46 @@
 # Testes
 
+## Etapa 9 — execução de 04/12/2026 (v0.9.0)
+
+- `npm run lint`: sem erros nem avisos.
+- `npx tsc -p tsconfig.app.json --noEmit`: sem erros (2 corrigidos antes: índice de atributo sem tipo
+  e `node:fs` no teste de desempenho).
+- `npm run test`: 61 arquivos, 768 testes, todos passando. Depois da subida de versão, o teste do menu
+  esperava "0.8.0"/"Etapa 08"; corrigido e re-executado só esse arquivo (9 passando).
+- `npm run build`: concluído; a página Relacionamentos fica num pedaço próprio (19,8 kB) e o motor
+  social em pedaços carregados sob demanda (fora do pacote inicial). O aviso de pedaço grande é o do
+  WebLLM, já existente.
+- `npm run audit:contrast`: 5306 telas (140 a mais que na etapa 8, das abas de Relacionamentos, da ficha com uma ação real e da
+  configuração com números ligados), 410 722 elementos medidos, 0 problemas (4 isentos em componentes
+  desabilitados, já existentes).
+- Novos testes:
+  - `socialAcceptance` (32): cenário de Nico (camada criada na data atual, sem passado inventado),
+    salvamentos antigos, determinismo, autonomia de uma semana e de um mês sem o protagonista,
+    explicação das decisões, Hermione estuda sozinha e só sabe o que praticou, ganhos diferentes,
+    Fred e Jorge sem resultado de invenção inventado, anti-"farm", amizade gradual com memórias,
+    assimetria, rivalidade sem inimizade, promessa quebrada e reparação parcial, vínculo que sobrevive
+    a dois anos sem contato, bloqueios de romance e consentimento, conhecimento individual, rumor falso
+    pelas relações reais, efeito borboleta (Hermione conta à professora e a linha temporal registra),
+    0 divergências só com o cânone, disponibilidade, IA só consulta, idempotência, isolamento entre
+    campanhas, troca de resolução, um ano letivo válido no esquema, recuperação, variedade das falas,
+    cena social sem duração e sem rótulo, narrador e ficha sem números nem conhecimento privado.
+  - `socialInterface` (5): menu lateral → aba Pessoas, cada aba por `?aba=`, conversar pela ficha muda
+    a relação pela loja (sem números ocultos), configuração gravada, demonstração sem dados.
+  - `socialPerformance` (6), medições SINTÉTICAS em Node/Vitest (não navegador), nesta máquina, em
+    duas execuções (isolada e na suíte completa):
+
+    | Medição | Resultado |
+    |---|---|
+    | 1000 decisões de Hermione | 16,6–25,6 ms |
+    | 100 NPCs sintéticos, 7 dias / +28 dias | 316–505 ms / 206–315 ms; 353 KB |
+    | 1 000 NPCs sintéticos, 7 dias / +28 dias | 263–481 ms / 215–287 ms; 1,7 MB |
+    | 10 000 NPCs sintéticos, 7 dias | 371–435 ms; 12,2 MB (8 detalhados, 400 intermediários, 9 628 agregados) |
+    | Campanha de Nico, 1 ano | 697–867 ms; estado social 241 KB |
+    | Campanha de Nico, 10 anos | 4,1–5,6 s; tamanho por ano 235 → 758 KB, estável a partir do 7º ano |
+
+- Não executado: desempenho em navegador real e em aparelho modesto, consumo de memória do processo,
+  Firefox, Safari e leitores de tela reais; narrador com modelo real (só o local e respostas simuladas).
+
 ## Etapa 8 — execução de 04/12/2026 (v0.8.0)
 
 - `npm run lint`: sem erros nem avisos.

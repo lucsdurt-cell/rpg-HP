@@ -14,7 +14,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | 07.1 | WebLLM como motor principal do mestre narrativo | 🔶 Parte 1 (v0.7.1-alpha.1): protótipo, gerenciador e adaptador; medições reais pendentes |
 | 07.2 | Reformulação do mestre narrativo (capítulos, decisões, tempo transparente) | 🔶 Implementada (v0.7.2-alpha.1), aguardando revisão |
 | 08 | Linha do tempo, efeito borboleta e consequências | 🔶 Implementada (v0.8.0), aguardando revisão: 72 acontecimentos, motor causal, notícias, oportunidades históricas, página Linha do tempo |
-| 09 | Autonomia dos NPCs, amizades e relacionamentos | Planejada |
+| 09 | Autonomia dos NPCs, amizades e relacionamentos | 🔶 Implementada (v0.9.0), aguardando revisão: NPCs com rotina, objetivos, emoções, memória e progressão próprios; relações direcionais; romance com bloqueios etários; rumores; ações históricas autônomas; página Relacionamentos |
 | 10 | Hogwarts, disciplinas, professores e vida escolar | Planejada |
 | 11 | Especializações, treinamento e grimório | Planejada |
 | 12 | Combate, duelos, equipamentos e varinhas | Planejada |
@@ -31,7 +31,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 
 | Módulo | Etapa | | Módulo | Etapa |
 |---|---|---|---|---|
-| Ficha de personagem | 2 ✅ | | Relacionamentos | 9 |
+| Ficha de personagem | 2 ✅ | | Relacionamentos | 9 ✅ |
 | Tempo, Calendário e agenda, Rotinas, Projetos | 4 ✅ | | | |
 | Atributos | 3 ✅ | | Família | 18 |
 | Especializações, Talentos, Grimório, Treinamento | 11 | | Reputação, Profissões, Instituições, Mapa | 17 |
@@ -41,3 +41,10 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | Quadribol | 14 | | Conquistas | 6 |
 | Criaturas, Enciclopédia (verbetes) | 7 | | Legado | 19 |
 | Linha do tempo 8 ✅, Estatísticas históricas | 8 | | Salvamentos (completo) | 5 ✅ |
+
+## Autonomia dos NPCs e vida social (etapa 9)
+
+- Implementada na v0.9.0 (blocos 9A–9O, ver `docs/ETAPA_09.md`). Página **Vida social →
+  Relacionamentos** com abas Pessoas, Grupos, Promessas, Diário social e Configuração (`?aba=`).
+- Fica para depois: escola completa (10), combate (12), quadribol completo (14), invenções (15),
+  economia (16), casamento, filhos e genealogia (18), envelhecimento e morte natural (19).

@@ -403,3 +403,25 @@ Fluxo: ação/continuação/avanço → relógio muda → `withHistory` (loja, i
 `syncHistory` até `clock.now` → estado salvo junto com a campanha. Passagens chamam
 `syncCampaignHistory` a cada passo para contar notícias e oferecer oportunidades; `runTurn`
 resolve decisões `historical` pelo motor (`narrative-resolve` + `intervene`).
+
+## Autonomia dos NPCs e vida social (etapa 9)
+
+| Camada | Onde | Papel |
+|--------|------|-------|
+| Vocabulário e tipos | `src/data/npc/vocabulary.ts`, `src/types/npc.ts` | Traços, valores, emoções, dimensões, categorias |
+| Esquemas | `src/services/validation/socialSchemas.ts` | Estado `state.social` (versão 1) e comandos sociais |
+| Dados | `src/data/npc/{profiles,goals,activities,schedules,relations,groups,secrets,dialogue,population}.ts` | Perfis, objetivos, atividades, rotinas, sementes canônicas |
+| Ações históricas | `src/data/history/npcActions.ts` | Ações autônomas que mudam a linha temporal (`npc-action`) |
+| Regras | `src/data/rules/npcRules.ts` | Parâmetros versionados (`NPC_RULES_VERSION`) |
+| Motor | `src/engine/npc/{registry,personality,decision,schedule,progression,relationships,romance,knowledge,groups,simulate}.ts` | Identidade, decisões, relações, simulação adaptativa |
+| Comandos | `src/engine/npc/commands.ts` | `executeSocialCommand` (idempotente, validado, IA só consulta) |
+| Ponte | `src/engine/npc/context.ts`, `narrative.ts` | Campanha → contexto; iniciativas viram cenas; contexto percebido para o narrador |
+| Falas | `src/engine/dialogue/compose.ts` | Fala composta por intenção, voz, humor e relação |
+| Visões | `src/engine/npc/view.ts` | Lista de pessoas, ficha, grupos, promessas, diário, simulação |
+| Interface | `src/pages/social/*` | Módulo Relacionamentos (`/campanha/relacionamentos`) |
+
+Fluxo: relógio muda → `withHistory` (loja) → `syncHistory` → `syncCampaignSocial` (cria a camada na
+data atual se faltar, simula até `clock.now`, reaplica a história se um NPC agiu) → salvo junto com a
+campanha. Ações do jogador: `useCampaignStore.dispatchSocial` → `executeSocialCommand`. Na narrativa,
+`continuePassage` oferece iniciativas (`soc:<id>`) e `runTurn` resolve a decisão `social` e aplica
+`applySceneSocial` a ações com alvo `npc:<slug>`.

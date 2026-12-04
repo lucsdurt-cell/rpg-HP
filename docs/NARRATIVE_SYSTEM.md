@@ -74,3 +74,16 @@ de `data/narrative/storyBeats.ts` até um ponto de decisão. Estado novo em `sta
   "deixar para lá" ou uma ação livre registram a oportunidade como recusada.
 - O narrador com IA recebe `historia_da_campanha` (só registros conhecidos e não secretos) em
   `dados_nao_confiaveis`.
+
+## Etapa 9 — vida social na narrativa
+
+- Iniciativas de NPCs (hoje: convite, pedido de ajuda e cobrança; o formato já aceita conversa a sós,
+  convite para grupo e momento romântico)
+  viram cenas com decisão `social` de duas opções (aceitar/recusar), sem duração e sem rótulo de
+  certo ou errado; a reação vem do NPC pelo comando social. Ação livre durante essa decisão conta
+  como recusa educada.
+- Ações da cena com alvo `npc:<slug>` (conversar, ajudar, provocar, pedir desculpas, desafiar…) mudam
+  a relação pelo comando social (`applySceneSocial`). Sem alvo, nada muda.
+- O narrador com IA recebe `relacoes_percebidas`: categoria, tom, humor visível e o que a pessoa
+  fazia — nunca números, segredos ou memórias privadas.
+- Falas de NPCs são compostas por `composeLine` (ver `docs/DIALOGUE_SYSTEM.md`).

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getCampaignRepository, type CampaignRepository, type SaveHint } from '@/services/storage/campaignRepository';
+import type { SocialCommandResult } from '@/engine/npc/commands';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { InputMode } from '@/services/validation/narrativeSchemas';
 import type { WebLlmEngineClient } from '@/services/webllm/engineClient';
@@ -107,17 +108,34 @@ interface CampaignState {
    * só da sincronização com o relógio e de intervenções resolvidas na narrativa.
    */
   dispatchHistory: (command: unknown) => Promise<HistoryCommandResult>;
+  /**
+   * Vida social (etapa 9): ações do jogador com NPCs (conversar, ajudar, prometer, contar algo…) e
+   * configuração. Reações e relações vêm do motor social, nunca de texto gerado.
+   */
+  dispatchSocial: (command: unknown) => Promise<SocialCommandResult>;
 }
 
-/** Sincroniza a linha temporal com o relógio antes de gravar (motor carregado sob demanda). */
+/**
+ * Sincroniza a linha temporal e depois a vida social (etapa 9) com o relógio antes de gravar
+ * (motores carregados sob demanda). Ações autônomas de NPCs podem mudar a história: a sincronização
+ * social já reaplica a da história quando isso acontece.
+ */
 async function withHistory(c: CampaignRecord): Promise<CampaignRecord> {
+  let out = c;
   try {
     const { syncCampaignHistory } = await import('@/engine/history/narrative');
-    return syncCampaignHistory(c).campaign;
+    out = syncCampaignHistory(out).campaign;
   } catch {
     // Falha da história nunca impede salvar o resto: a sincronização é refeita depois (determinística).
     return c;
   }
+  try {
+    const { syncCampaignSocial } = await import('@/engine/npc/context');
+    out = syncCampaignSocial(out).campaign;
+  } catch {
+    // Idem para a vida social: o estado anterior é preservado e a simulação é refeita depois.
+  }
+  return out;
 }
 
 let activeRun: { cancel: () => void } | null = null;
@@ -621,6 +639,29 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       const next = await withHistory({ ...base, updatedAt: new Date().toISOString(), state: { ...base.state, history: result.state } });
       const type = (command as { type?: unknown } | null)?.type;
       const err = await persist(next, { type: `history:${String(type ?? 'unknown')}` });
+      if (err) return { ok: false, code: 'save-failed', message: err };
+      set({ campaign: next });
+      return result;
+    },
+    async dispatchSocial(command) {
+      const blocked = guard();
+      const campaign = get().campaign;
+      if (!campaign) return { ok: false, code: 'no-campaign', message: 'Nenhuma campanha ativa.' };
+      if (blocked) return { ok: false, code: 'read-only', message: blocked };
+      if (get().advanceUi?.running) return { ok: false, code: 'advance-running', message: 'Aguarde o fim do avanço do tempo.' };
+      const [{ executeSocialCommand }, { protagonistContext }, { historyCtx }] = await Promise.all([
+        import('@/engine/npc/commands'), import('@/engine/npc/context'), import('@/engine/history/context'),
+      ]);
+      const base = await withHistory(campaign);
+      const social = base.state.social;
+      if (!social) return { ok: false, code: 'no-social', message: 'A vida social não pôde ser preparada.' };
+      const hc = historyCtx(base);
+      const result = executeSocialCommand(social, command, { self: protagonistContext(base), seed: base.seed, history: base.state.history ?? null, historySelf: hc.self, startAt: hc.startAt }, 'player');
+      if (!result.ok) return result;
+      if (get().campaign !== campaign) return { ok: false, code: 'stale', message: 'A campanha mudou durante a operação; nada foi aplicado.' };
+      const next: CampaignRecord = { ...base, updatedAt: new Date().toISOString(), state: { ...base.state, social: result.state, ...(result.history ? { history: result.history } : {}) } };
+      const type = (command as { type?: unknown } | null)?.type;
+      const err = await persist(next, { type: `social:${String(type ?? 'unknown')}` });
       if (err) return { ok: false, code: 'save-failed', message: err };
       set({ campaign: next });
       return result;

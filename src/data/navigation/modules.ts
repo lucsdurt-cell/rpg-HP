@@ -191,7 +191,15 @@ export const MODULE_CATEGORIES: readonly ModuleCategory[] = [
     id: 'vida-social',
     label: 'Vida social',
     modules: [
-      planned('relacionamentos', 'Relacionamentos', HeartHandshake, 9, 'Amizades, rivalidades e afetos com NPCs autônomos.'),
+      {
+        id: 'relacionamentos',
+        label: 'Relacionamentos',
+        icon: HeartHandshake,
+        status: 'available',
+        stage: 9,
+        description: 'Pessoas que vivem por conta própria: amizades, rivalidades, grupos, promessas e afetos que mudam com o tempo.',
+        path: 'relacionamentos',
+      },
       planned('familia', 'Família', Users, 18, 'Família, casamento, filhos e genealogia.'),
       planned('reputacao', 'Reputação', Medal, 17, 'Como instituições e grupos veem o personagem.'),
       planned('profissoes', 'Profissões', Briefcase, 17, 'Carreiras e ocupações no mundo bruxo.'),

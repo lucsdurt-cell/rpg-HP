@@ -182,6 +182,8 @@ const common = { operationId: tl(120), at: worldMinuteSchema };
 
 export const historyCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('intervene'), ...common, interventionId: tl(96), result: z.enum(['success', 'failure']).optional() }),
+  /** Ação histórica autônoma de um NPC (etapa 9): só o motor social, com teste já resolvido. */
+  z.object({ type: z.literal('npc-action'), ...common, actionId: tl(96), result: z.enum(['success', 'failure']) }),
   z.object({ type: z.literal('learn'), ...common, holderId: tl(96), key: tl(96), belief: z.enum(BELIEF_IDS), via: t(60) }),
   z.object({ type: z.literal('share'), ...common, fromId: tl(96), toIds: z.array(tl(96)).min(1).max(20), key: tl(96), via: t(60) }),
   z.object({ type: z.literal('person-death'), ...common, who: tl(96), cause: tl(200) }),
