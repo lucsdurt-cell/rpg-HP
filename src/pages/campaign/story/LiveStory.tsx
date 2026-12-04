@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { BookCheck, CalendarDays, Clock, Forward, MapPin, ScrollText, Shuffle, Sparkles, Users } from 'lucide-react';
+import { BookCheck, BookOpen, CalendarDays, Clock, Forward, MapPin, ScrollText, Shuffle, Sparkles, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { buttonClasses } from '@/components/ui/buttonStyles';
 import { useCampaignStore, type NarrativeOp, type NarrativeOutcome } from '@/stores/campaignStore';
 import { storyView } from '@/engine/narrative/presentation';
 import { choiceIndexFromText } from '@/engine/narrative/choices';
+import { isContinueCommand } from '@/engine/narrative/commandWords';
 import { ChoiceList } from '@/components/narrative/ChoiceList';
 import { NarrativeChapter } from '@/components/narrative/NarrativeChapter';
 import { Badge } from '@/components/ui/Badge';
@@ -49,6 +50,16 @@ export function LiveStory({ intro }: { intro: Chapter }) {
     const id = pending.current?.key === key ? pending.current.id : newOpId('act');
     pending.current = { key, id };
     const r = await run({ kind: 'turn', input: { id, ...input, stateRevision: view?.stateRevision } });
+    if (r.ok || r.code !== 'save-failed') pending.current = null;
+    return r.ok;
+  };
+
+  /** "Próximo": a história segue até o próximo ponto relevante (nunca escolhe pelo jogador). */
+  const continueStory = async () => {
+    const key = `continue:${view?.stateRevision ?? 0}`;
+    const id = pending.current?.key === key ? pending.current.id : newOpId('pas');
+    pending.current = { key, id };
+    const r = await run({ kind: 'continue', id });
     if (r.ok || r.code !== 'save-failed') pending.current = null;
     return r.ok;
   };
@@ -147,10 +158,15 @@ export function LiveStory({ intro }: { intro: Chapter }) {
         </h2>
         <ChoiceList choices={view.choices} busy={busy || !!disabled} onChoose={(c) => void act(`choice:${c.id}`, { mode: 'action', text: '', choiceId: c.id })} />
         <div className="flex flex-wrap justify-center gap-2">
-          <Button size="sm" disabled={busy || !!disabled} leftIcon={<Shuffle aria-hidden className="size-4" />} onClick={() => void run({ kind: 'other-options' })}>
+          {!view.pendingDecision && (
+            <Button size="sm" variant="primary" disabled={busy || !!disabled} leftIcon={<BookOpen aria-hidden className="size-4" />} onClick={() => void continueStory()}>
+              Continuar a história
+            </Button>
+          )}
+          <Button size="sm" disabled={busy || !!disabled || !!view.pendingDecision} leftIcon={<Shuffle aria-hidden className="size-4" />} onClick={() => void run({ kind: 'other-options' })}>
             Outras opções
           </Button>
-          <Button size="sm" disabled={busy || !!disabled} leftIcon={<Forward aria-hidden className="size-4" />} onClick={() => void run({ kind: 'next-scene' })}>
+          <Button size="sm" disabled={busy || !!disabled || !!view.pendingDecision} leftIcon={<Forward aria-hidden className="size-4" />} onClick={() => void run({ kind: 'next-scene' })}>
             Próxima cena
           </Button>
           <Button size="sm" disabled={busy || !!disabled || !!view.finishBlocked} title={view.finishBlocked ?? undefined} leftIcon={<BookCheck aria-hidden className="size-4" />} onClick={() => setConfirmFinish(true)}>
@@ -159,6 +175,8 @@ export function LiveStory({ intro }: { intro: Chapter }) {
         </div>
         {view.finishBlocked && <p className="text-center text-xs text-ink-muted">Concluir capítulo: {view.finishBlocked}</p>}
         <NarrativeComposer campaignId={campaign.id} busy={busy} disabled={disabled} onSubmit={(text, mode) => {
+            // "Próximo", "Continue", "Prossiga"… continuam a história (7.2 §37).
+            if (isContinueCommand(text)) return continueStory();
             // Digitar só o número de uma escolha ("3") equivale a escolhê-la.
             const idx = choiceIndexFromText(text, view.choices.length);
             const picked = idx === null ? null : view.choices[idx];

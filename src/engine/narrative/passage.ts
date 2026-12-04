@@ -14,7 +14,6 @@ import type { HouseId } from '@/data/narrative/storyBeats';
 import { executeCommand } from '@/engine/mechanics/commands';
 import { campaignContext, engineCharacterFromCampaign } from '@/engine/mechanics/factory';
 import type { EntryInput } from '@/engine/memory/records';
-import { normalizeText } from '@/engine/memory/normalize';
 import { occupyWith, openRequiredDecision } from '@/engine/time/advance';
 import { applySim, simFromCampaign } from '@/engine/time/campaignTime';
 import { dayIndexOf, fromWorldMinute, minuteOfDay, weekdayOf } from '@/engine/time/calendar';
@@ -39,11 +38,7 @@ export type PassageResult =
   | { ok: true; campaign: CampaignRecord; entries: EntryInput[]; bodies: Omit<ChapterBody, 'campaignId'>[]; beats: string[]; stop: PassageStop; message: string }
   | { ok: false; code: string; message: string };
 
-/** "Próximo", "Prox", "Continue", "Continua", "Prossiga", "Próximo capítulo" (7.2 §37). */
-export function isContinueCommand(text: string): boolean {
-  const n = normalizeText(text).replace(/[.!…]+$/g, '').trim();
-  return /^(proximo|prox|continue|continua|continuar|prossiga|prosseguir|seguir|segue|proximo capitulo|proxima cena|e depois)$/.test(n);
-}
+export { isContinueCommand } from './commandWords';
 
 function withState(c: CampaignRecord, st: NarrativeState): CampaignRecord {
   return { ...c, state: { ...c.state, narrative: st } };

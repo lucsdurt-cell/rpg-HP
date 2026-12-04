@@ -199,3 +199,34 @@ describe('7.2B — vida em casa fora do período letivo', () => {
     expect(one.campaign.state.narrative?.scene?.present.some((p) => p.source === 'family')).toBe(true);
   });
 });
+
+describe('7.2D — comandos naturais de tempo (teste 50)', () => {
+  it('"Avance até o final do semestre mantendo minhas rotinas de estudo" vira um avanço do motor temporal', async () => {
+    const { naturalAdvance } = await import('@/engine/narrative/timeCommands');
+    const c = nico();
+    const now = c.state.time.clock.now;
+    const sem = naturalAdvance('Avance até o final do semestre mantendo minhas rotinas de estudo', now)!;
+    expect(sem.keepRoutines).toBe(true);
+    expect(sem.target.kind).toBe('until');
+    const end = fromWorldMinute((sem.target as { at: number }).at);
+    expect([end.year, end.month, end.day]).toEqual([1991, 12, 20]);
+    const ferias = naturalAdvance('avance até as férias', now)!;
+    expect(fromWorldMinute((ferias.target as { at: number }).at)).toMatchObject({ year: 1991, month: 12, day: 21 });
+    const semana = naturalAdvance('pule para a próxima semana', now)!;
+    expect(fromWorldMinute((semana.target as { at: number }).at)).toMatchObject({ month: 9, day: 2, hour: 7 });
+    expect(naturalAdvance('avance cinco anos', now)?.target).toEqual({ kind: 'duration', amount: 5, unit: 'year' });
+    expect(naturalAdvance('avance dois dias sem minhas rotinas', now)?.keepRoutines).toBe(false);
+    expect(naturalAdvance('vou estudar feitiços', now)).toBeNull();
+  });
+
+  it('o pedido escrito na história vira um avanço confirmado pelo motor temporal, nunca pelo texto', () => {
+    let c = toSorting();
+    c = choose(c, 'adv-sort', 'dec-hog-sorting-hat').campaign;
+    const r = runTurn(c, { id: 'adv-1', mode: 'auto', text: 'Avance até o final do semestre mantendo minhas rotinas de estudo', choiceId: null, stateRevision: rev(c) });
+    if (!r.ok) throw new Error(r.message);
+    expect(r.followUp?.kind).toBe('advance');
+    expect(r.followUp?.request.keepRoutines).toBe(true);
+    // O relógio não mudou no turno: quem passa o tempo é o motor temporal, depois.
+    expect(r.campaign.state.time.clock.now).toBe(c.state.time.clock.now);
+  });
+});

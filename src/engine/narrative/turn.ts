@@ -40,6 +40,7 @@ import {
 } from '@/services/validation/narrativeSchemas';
 import { appendBody, appendReading, readingFrom } from './chapters';
 import { resolveSorting } from './decisions';
+import { naturalAdvance } from './timeCommands';
 import { consequencesOf, isMemorableDecision } from './consequences';
 import { npcReactions } from './dialogue';
 import { interpretLocal } from './interpreter';
@@ -170,19 +171,6 @@ export function leaveDestination(s: NarrativeSubject, currentPlace: string): str
   return currentPlace === 'street' ? 'home-living' : 'street';
 }
 
-function advanceRequestFrom(text: string): Omit<TimeAdvanceRequest, 'operationId'> | null {
-  const n = normalizeText(text);
-  const base = { policy: 'balanced' as const, stopOn: [], keepRoutines: true, report: 'summary' as const };
-  if (/amanha/.test(n)) return { ...base, target: { kind: 'tomorrow' } };
-  if (/restante do dia|resto do dia/.test(n)) return { ...base, target: { kind: 'next-period' } };
-  const m = /\b(\d{1,3}|um|uma|dois|duas|tres|quatro|cinco|seis|sete)\s+(hora|horas|dia|dias|semana|semanas|mes|meses|ano|anos)\b/.exec(n);
-  if (!m) return null;
-  const words: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7 };
-  const amount = /^\d/.test(m[1] as string) ? Number(m[1]) : (words[m[1] as string] ?? 1);
-  const u = m[2] as string;
-  const unit = u.startsWith('hora') ? 'hour' : u.startsWith('dia') ? 'day' : u.startsWith('semana') ? 'week' : u.startsWith('mes') ? 'month' : 'year';
-  return { ...base, target: { kind: 'duration', amount: Math.max(1, Math.min(1000, amount)), unit } };
-}
 
 function main0(outcomes: StepOutcome[]): StepOutcome | null {
   return outcomes.find((o) => !o.skipped && o.grade !== 'meta' && o.grade !== 'clarification') ?? null;
@@ -364,14 +352,15 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
         minutes = 0;
       }
       if (def.resolution === 'time-advance') {
-        const req = advanceRequestFrom(step.text);
+        const nat = naturalAdvance(step.text, c.state.time.clock.now);
+        const req = nat ? { target: nat.target, policy: nat.policy, stopOn: nat.stopOn, keepRoutines: nat.keepRoutines, report: nat.report } : null;
         if (!req) {
-          outcomes.push(blank(def, step, 'clarification', 'Por quanto tempo? Ex.: "avançar um dia", "pular para amanhã", "avançar 2 semanas".'));
+          outcomes.push(blank(def, step, 'clarification', 'Até quando? Ex.: "pular para amanhã", "avançar 2 semanas", "pule para a próxima semana", "avance até as férias", "até o final do semestre mantendo minhas rotinas".'));
           halted = true;
           continue;
         }
         followUp = { kind: 'advance', request: req };
-        outcomes.push({ ...blank(def, step, 'automatic', 'Avanço do tempo solicitado ao motor temporal (rotinas, interrupções e relatório reais).'), minutes: 0 });
+        outcomes.push({ ...blank(def, step, 'automatic', `Avanço do tempo ${nat?.label ?? ''} pedido ao motor temporal (${req.keepRoutines ? 'mantendo as rotinas' : 'sem as rotinas não básicas'}; interrupções e relatório reais).`.replace(/\s+/g, ' ')), minutes: 0 });
         halted = true; // o restante só depois do avanço
         continue;
       }

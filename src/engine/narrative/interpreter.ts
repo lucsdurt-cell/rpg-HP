@@ -40,7 +40,7 @@ const RULES: Rule[] = [
   { action: 'write-note', re: /\b(anoto|anotar|escrevo no diario|escrever no diario|registro no diario)\b/ },
   { action: 'project-work', re: /\btrabalh\w* (no|em|n[oa]) (meu )?projeto\b/ },
   { action: 'query', re: /\b(mostr\w*|consult\w*|ver|veja|quais sao|como esta|como estao)\b.*\b(atributos?|agenda|projetos?|rotinas?|energia|fadiga|ficha)\b/ },
-  { action: 'advance-time', re: /\b(pul\w* para|avanc\w*|pass\w*|resum\w* o restante)\b.*\b(amanha|dia|dias|semana|semanas|mes|meses|ano|anos|horas?)\b/ },
+  { action: 'advance-time', re: /\b(pul\w*|avanc\w*|pass\w*|resum\w* o restante|adiant\w*|salt\w*)\b.*\b(amanha|dia|dias|semana|semanas|mes|meses|ano|anos|horas?|decadas?|ferias|semestre|periodo|ano letivo|fim de semana|final de semana|proxima aula|proxima refeicao)\b/ },
   { action: 'sleep', re: /\b(durmo|dormir|vou dormir|cochil\w*|deito para dormir)\b/ },
   { action: 'eat', re: /\b(como|comer|almoc\w*|janto|jantar|tomo cafe|lanch\w*)\b(?!.*\bse\b)/ },
   { action: 'review', re: /\b(revis\w*)\b/ },
