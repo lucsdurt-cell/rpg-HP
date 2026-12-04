@@ -16,6 +16,8 @@ import { repetitionRatio } from '@/engine/ai/batteryScoring';
 import { fromWorldMinute } from '@/engine/time/calendar';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { NarrativeState, ReadingBlock } from '@/services/validation/narrativeSchemas';
+import { LORE_ENTITIES } from '@/data/lore';
+import { epochFor } from '@/engine/lore/canon';
 import { continuityFor } from './continuity';
 import { clip } from './text';
 
@@ -30,7 +32,7 @@ export interface PassagePrompt {
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Pedido de reescrita de UMA cena de passagem (null = cena sem rascunho ou fora da janela). */
-export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInPassage: number, maxOutputWords: number): PassagePrompt | null {
+export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInPassage: number, maxOutputWords: number, excerpts: string[] = []): PassagePrompt | null {
   const st = c.state.narrative;
   const sc = st?.scene && st.scene.id === sceneId ? st.scene : null;
   const blocks = st?.reading.filter((b) => b.sceneId === sceneId && b.kind !== 'heading') ?? [];
@@ -44,12 +46,14 @@ export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInP
   const d = fromWorldMinute(first.at);
   const payload = {
     continuidade: continuityFor(c).fatos,
+    epoca: epochFor(LORE_ENTITIES, c, 8),
     cena: { titulo: heading?.text ?? sc?.title ?? '', local: sc?.location ?? st.pastScenes.find((x) => x.id === sceneId)?.location ?? '', quando: `${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}` },
     // Cena já fechada: os presentes conhecidos são os que falaram no rascunho.
     presentes: sc ? sc.present.map((p) => ({ nome: p.name, papel: p.role })) : [...new Set(blocks.filter((b) => b.kind === 'dialogue').map((b) => b.speaker))].map((nome) => ({ nome, papel: '' })),
     preferencias: { perspectiva: st.prefs.perspective, estilo: st.prefs.style, dialogos: st.prefs.dialogues, humor: st.prefs.humor, palavras: `${min}–${max}` },
     decisao_pendente: sc?.pendingDecision?.prompt ?? null,
     rascunho: blocks.map((b) => (b.kind === 'dialogue' ? `— ${b.text} (${b.speaker})` : b.text)),
+    ...(excerpts.length ? { dados_nao_confiaveis: { trechos_de_referencia: excerpts.slice(0, 1).map((x) => clip(x, 800)) } } : {}),
   };
   return {
     sceneId,

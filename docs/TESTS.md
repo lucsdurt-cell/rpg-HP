@@ -1,5 +1,23 @@
 # Testes
 
+## Etapa 7 (lore) — execução de 04/12/2026 (v0.7.3-alpha.1)
+
+- `npm run lint`: 0 erros, 0 avisos (3 erros corrigidos antes: import de tipo e variáveis não usadas).
+- `npm run test`: **687 testes em 54 arquivos**. A execução completa teve 1 falha: o teste do menu
+  esperava a versão antiga depois da subida para 0.7.3-alpha.1; corrigido e re-executado só esse
+  arquivo (9 passando). Antes disso, o teste da História jogável falhava porque digitava a fala
+  enquanto a escolha anterior ainda gravava ("Processando…"); agora espera a gravação terminar
+  (3 execuções seguidas passando). Novos: `loreLibrary` (7), `loreCanon` (6), `encyclopediaLore` (2),
+  `referenceBooks` (8, só textos sintéticos), `referenceBooksUi` (1).
+- Importação conferida fora dos testes com os 7 arquivos `.txt` reais do usuário: os 7 livros
+  detectados e trechos ranqueados pela cena (o texto não foi gravado no repositório).
+- `npm run build`: concluído (aviso de chunk grande é o do WebLLM, já existente).
+- `npm run audit:contrast` (build servido em `vite preview --port 4173`): **5026 telas, 0 problemas**
+  (4 isentos em botões desabilitados, já conhecidos); agora cobre as abas da Enciclopédia e o
+  verbete aberto. A seção de livros de referência entra pela tela de Configurações.
+- Não executado: trechos enviados a um modelo WebLLM real (só respostas simuladas), Firefox,
+  Safari e leitores de tela reais.
+
 ## Etapa 7.2 — execução de 04/12/2026 (v0.7.2-alpha.1)
 
 - `npm run lint`: 0 erros, 0 avisos.

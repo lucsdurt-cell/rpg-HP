@@ -346,7 +346,7 @@ História (pages/campaign/story/*) → campaignStore.narrate(op)
 | 4 Calendário e rotinas | ✅ `engine/time/`, `engine/scheduler/`, `data/time/`, `data/rules/timeRules.ts`, `services/time/`, `pages/time/`, `components/time/` |
 | 5 Salvamento e memória | ✅ `services/persistence/`, `engine/memory/`, `data/rules/memoryRules.ts`, `pages/saves/`, `pages/records/`, `pages/menu/ImportPage`/`RecoveryPage` |
 | 6 Mestre de RPG | ✅ `engine/narrative/`, `data/narrative/`, `data/rules/narrativeRules.ts`, `services/narrative/`, `pages/campaign/story/`, `server/` (proxy opcional) |
-| 7 Lore | `data/canon/`, `data/characters/`, `data/locations/`, `data/creatures/` |
+| 7 Lore | 🔶 `data/lore/` (biblioteca), `engine/lore/` (cânone por data, enciclopédia), `engine/reference/` + `services/reference/` (livros importados localmente), `pages/encyclopedia/`, `pages/settings/ReferenceBooksSection` |
 | 8 Linha do tempo | `engine/world/`, `engine/events/`, `pages/timeline/` |
 | 9 NPCs | `engine/relationships/`, `engine/world/` |
 | 10 Hogwarts | `engine/education/`, `pages/hogwarts/` |

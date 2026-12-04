@@ -1,12 +1,31 @@
 # Estado do projeto
 
-- **Versão:** 0.7.2-alpha.1 — etapa 06/20 concluída; etapa 7 pausada; etapa 7.1 (WebLLM) em andamento;
-  etapa 7.2 (mestre narrativo por capítulos) implementada, aguardando revisão do usuário
-- **Próxima etapa:** 07 — conforme `docs/ROADMAP.md` (**aguardando autorização**; não iniciada)
+- **Versão:** 0.7.3-alpha.1 — etapa 06/20 concluída; etapa 7 (lore) em andamento com a biblioteca
+  dos sete livros entregue; etapa 7.1 (WebLLM) em andamento; etapa 7.2 implementada
+- **Próxima etapa:** 08 — **não iniciar sem autorização**
 - Requisitos da etapa 6: `docs/ETAPA_06.md`; narrativa: `docs/NARRATIVE_SYSTEM.md`,
   `docs/CHOICE_SYSTEM.md`, `docs/ACTION_RESOLUTION.md`; IA: `docs/AI_INTEGRATION.md`,
-  `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`
-- Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho da etapa no ramo `claude/project-thread-qqlrud`.
+  `docs/NARRATIVE_PROMPTS.md`, `docs/NARRATIVE_CONSISTENCY.md`; lore: `docs/LORE.md`
+- Repositório: GitHub `lucsdurt-cell/rpg-hp`, trabalho no ramo `claude/project-thread-qqlrud`.
+
+## Etapa 7 — Lore dos sete livros (v0.7.3-alpha.1)
+
+### Implementado (blocos 7A–7G)
+- Biblioteca com 414 verbetes em resumos originais (`src/data/lore/`), ids estáveis, proveniência e
+  validação automática (ids únicos, referências resolvidas, famílias, resumos curtos).
+- Narrador usa equipe de Hogwarts por ano letivo e a época pública anterior ao início da campanha.
+- Enciclopédia com verbetes, categorias e política de fontes.
+- Livros de referência importados localmente (Configurações), trechos só para o WebLLM e só de
+  livros cujo ano letivo já começou.
+
+### Limitações e problemas conhecidos
+- Parte dos nomes de personagens ainda não segue a tradução brasileira (por exemplo "Rubeus" em vez
+  de "Rúbeo"); a maioria dos verbetes está marcada como não conferida (só 9 datas conferidas).
+- O mundo segue o calendário canônico da equipe de Hogwarts; mudanças feitas pela campanha ainda
+  não alteram a biblioteca (fica para as etapas de mundo e NPCs).
+- Trechos dos livros só chegam ao WebLLM; o narrador local e o proxy não os usam. Não há chave para
+  desligar os trechos além de remover os livros.
+- Personalidades detalhadas e comportamento autônomo dos NPCs canônicos ainda não existem.
 
 ## Etapa 7.2 — Reformulação do mestre narrativo (v0.7.2-alpha.1)
 
@@ -46,7 +65,7 @@ Detalhes, auditoria, arquitetura e decisões: `docs/ETAPA_07_2.md`. Guias: `docs
   aparecem nas Configurações porque ainda não mudam nada (decisões críticas sempre param).
 
 ### Ponto de retomada
-Commits locais no ramo `claude/project-thread-qqlrud` (push/PR só com confirmação do usuário).
+PRs no ramo `claude/project-thread-qqlrud` são mesclados automaticamente (pedido do usuário).
 A etapa 8 não foi iniciada.
 
 ## Etapa 6 (concluída)

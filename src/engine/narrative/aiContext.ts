@@ -8,6 +8,8 @@
 import { MASTER_INSTRUCTIONS, MASTER_INSTRUCTIONS_VERSION, NARRATE_TASK } from '@/data/narrative/masterInstructions';
 import type { CampaignRecord } from '@/services/validation/creationSchemas';
 import type { Interaction } from '@/services/validation/narrativeSchemas';
+import { LORE_ENTITIES } from '@/data/lore';
+import { epochFor } from '@/engine/lore/canon';
 import { continuityFor } from './continuity';
 import { narrativeSubject } from './subject';
 import { clip } from './text';
@@ -25,6 +27,8 @@ export interface NarrationRequest {
     falas_do_jogador: string[];
     /** Fatos críticos confirmados (7.2 §22): data, casa, capítulo, marcos, decisão pendente. */
     continuidade?: string[];
+    /** Época canônica (etapa 7): quem dirige e ensina em Hogwarts e a história pública anterior à campanha. */
+    epoca?: string[];
     dados_nao_confiaveis: {
       texto_do_jogador: string;
       memorias: string[];
@@ -33,11 +37,13 @@ export interface NarrationRequest {
       resumo_hierarquico?: string[];
       /** Começos de narrações recentes que não devem ser repetidos. */
       nao_repetir?: string[];
+      /** Trechos dos livros importados pelo jogador (só no navegador dele; só livros já "alcançados" pela data). */
+      trechos_de_referencia?: string[];
     };
   };
 }
 
-export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memories: string[] = []): NarrationRequest | null {
+export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memories: string[] = [], excerpts: string[] = []): NarrationRequest | null {
   const st = c.state.narrative;
   const sc = st?.scene;
   if (!st || !sc) return null;
@@ -57,12 +63,14 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
         .map((o) => ({ acao: o.actionId, resultado: o.summary, reacoes: o.reactions.map((r) => ({ id: r.personId, tipo: r.reaction })), consequencias: o.consequences.map((x) => x.text) })),
       falas_do_jogador: it.intent.steps.map((x) => x.quote).filter(Boolean),
       continuidade: cont.fatos,
+      epoca: epochFor(LORE_ENTITIES, c, 8),
       dados_nao_confiaveis: {
         texto_do_jogador: clip(it.originalText || it.choiceText, 1000),
         memorias: memories.slice(0, 12).map((m) => clip(m, 400)),
         resumo_recente: sc.interactions.slice(-4, -1).flatMap((x) => x.outcomes.map((o) => clip(o.summary, 200))),
         resumo_hierarquico: cont.resumo,
         nao_repetir: cont.naoRepetir,
+        ...(excerpts.length ? { trechos_de_referencia: excerpts.slice(0, 3).map((x) => clip(x, 800)) } : {}),
       },
     },
   };

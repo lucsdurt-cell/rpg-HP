@@ -44,7 +44,7 @@ import type {
 import type { AffinityAreaId } from '@/types/creationEnums';
 import type { Confidence, ImplementationStatus, RelationType } from '@/services/validation/loreSchemas';
 
-export const LORE_LIBRARY_VERSION = '0.7.0-1';
+export const LORE_LIBRARY_VERSION = '0.7.3-1';
 
 /* ---------------- Datas ---------------- */
 

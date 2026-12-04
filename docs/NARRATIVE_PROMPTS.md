@@ -35,3 +35,13 @@ Limites: até 40 blocos, 2 000 caracteres por bloco, 24 000 no total, profundida
   (`engine/narrative/passageText.ts`).
 - Pacote: `continuidade` (fatos críticos, nunca descartado), `dados_nao_confiaveis.resumo_hierarquico`
   e `nao_repetir` (descartados primeiro pela compactação).
+
+## Versão 0.7.3-1 (etapa 7, lore)
+
+- Abertura: o narrador conta histórias "no mundo bruxo dos livros, com personagens e acontecimentos
+  da própria campanha".
+- Regra 10 nova: `epoca` e `dados_nao_confiaveis.trechos_de_referencia` são referências do cânone
+  (nomes, lugares, costumes, clima da época); não copiar frases, não antecipar o futuro, não tratar
+  como acontecido na campanha o que não está em `continuidade`. A antiga regra 10 (JSON) passou a 11.
+- Pacote: `epoca` (`engine/lore/canon.ts#epochFor`) e, só no WebLLM com livros importados,
+  `trechos_de_referencia`. A compactação descarta primeiro os trechos e depois a época.
