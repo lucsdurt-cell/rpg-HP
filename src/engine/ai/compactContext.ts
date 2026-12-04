@@ -7,7 +7,9 @@
  *   1. memórias limitadas ao orçamento e recortadas;
  *   2. resumo recente limitado;
  *   3. situação da cena recortada;
- *   4. se ainda exceder: remove memórias, depois o resumo, depois o estilo personalizado.
+ *   4. se ainda exceder: remove frases a não repetir, o resumo hierárquico (7.2), memórias,
+ *      depois o resumo recente, depois o estilo personalizado.
+ * Os fatos de continuidade (data, casa, capítulo, decisão pendente) nunca são removidos.
  * Devolve o que foi descartado para a interface informar (nunca descarta em silêncio).
  */
 import type { NarrationRequest } from '@/engine/narrative/aiContext';
@@ -52,6 +54,9 @@ export function compactNarrationRequest(req: NarrationRequest, b: CompactBudget)
   };
   // Remoções adicionais, uma de cada vez, até caber.
   const steps: Array<[string, (r: NarrationRequest) => NarrationRequest | null]> = [
+    // 7.2: a lista "não repetir" e o resumo hierárquico saem primeiro (um item por vez).
+    ['frases a não repetir', (r) => (r.payload.dados_nao_confiaveis.nao_repetir?.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, nao_repetir: r.payload.dados_nao_confiaveis.nao_repetir.slice(1) } } } : null)],
+    ['resumo hierárquico', (r) => (r.payload.dados_nao_confiaveis.resumo_hierarquico?.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, resumo_hierarquico: r.payload.dados_nao_confiaveis.resumo_hierarquico.slice(1) } } } : null)],
     ['memórias restantes', (r) => (r.payload.dados_nao_confiaveis.memorias.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, memorias: r.payload.dados_nao_confiaveis.memorias.slice(0, -1) } } } : null)],
     ['resumo recente', (r) => (r.payload.dados_nao_confiaveis.resumo_recente.length ? { ...r, payload: { ...r.payload, dados_nao_confiaveis: { ...r.payload.dados_nao_confiaveis, resumo_recente: [] } } } : null)],
     ['estilo personalizado', (r) => (r.payload.preferencias.estilo_personalizado ? { ...r, payload: { ...r.payload, preferencias: { ...r.payload.preferencias, estilo_personalizado: '' } } } : null)],

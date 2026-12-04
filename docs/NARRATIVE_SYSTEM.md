@@ -55,3 +55,11 @@ id da ação como `operationId`.
 Sem combate, feitiços, poções, quadribol, comércio ou transformações mecânicas: essas ações são
 narradas como tentativa com aviso da etapa futura. Iniciativas espontâneas de NPCs, eventos dramáticos
 e arcos novos dependem das etapas 8 e 9.
+
+## Etapa 7.2 — passagens e capítulos
+
+Além do turno (`runTurn`), a História tem a **passagem** (`continuePassage`): encadeia acontecimentos
+de `data/narrative/storyBeats.ts` até um ponto de decisão. Estado novo em `state.narrative`
+(versão 2): `flags`, `recentBeats`, `reading` (leitura do capítulo), `scene.beatId` e
+`pendingDecision.kind/beatId`. Modo `chapters` (padrão) ou `turns`. Detalhes em
+`CHAPTER_BASED_NARRATIVE.md`, `MEANINGFUL_DECISIONS.md`, `NARRATIVE_PACING.md`.

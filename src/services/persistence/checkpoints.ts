@@ -11,7 +11,7 @@ import { CHECKPOINT_KIND_LABEL } from '@/engine/memory/presentation';
 import { cyrb53 } from '@/engine/memory/checksum';
 import { indexOf } from '@/engine/memory/records';
 import { checksumOf } from '@/engine/memory/checksum';
-import { campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
+import { CAMPAIGN_SCHEMA_VERSION, campaignSchema, type CampaignRecord } from '@/services/validation/creationSchemas';
 import { changeRecordSchema, chapterBodySchema, memoryEntrySchema, type ChangeRecord, type ChapterBody, type MemoryEntry } from '@/services/validation/memorySchemas';
 import { BACKUP_KINDS, type CampaignMeta, type Checkpoint, type CheckpointKind } from '@/services/validation/persistenceSchemas';
 import { decodePayload, encodePayload } from './codec';
@@ -44,6 +44,16 @@ const snapshotSchema = z.object({
   bodies: z.array(chapterBodySchema),
   changes: z.array(changeRecordSchema),
 });
+
+/** Checkpoints de versões anteriores: o estado é migrado na leitura (o checkpoint gravado não muda). */
+async function migrateSnapshotState(raw: unknown): Promise<unknown> {
+  const r = raw as { state?: { schemaVersion?: unknown } } | null;
+  const version = r?.state?.schemaVersion;
+  if (!r || typeof version !== 'number' || version >= CAMPAIGN_SCHEMA_VERSION) return raw;
+  const { migrateCampaignEnvelope } = await import('@/services/storage/campaignMigrations');
+  const res = migrateCampaignEnvelope(version, r.state);
+  return res.campaign ? { ...r, state: res.campaign } : raw;
+}
 
 /** Rótulos vivem no módulo de apresentação (leve); mantidos aqui por compatibilidade. */
 export const KIND_LABEL = CHECKPOINT_KIND_LABEL;
@@ -136,7 +146,7 @@ export async function loadSnapshot(db: WwDatabase, campaignId: string, cpId: str
   if (typeof blob.payload === 'string' && `c53-${cyrb53(text)}` !== cp.checksum) throw new PersistenceError('invalid', 'O checkpoint está danificado (soma de verificação não confere).');
   const raw: unknown = JSON.parse(text);
   if (typeof blob.payload !== 'string' && `c53-${cyrb53(JSON.stringify(raw))}` !== cp.checksum) throw new PersistenceError('invalid', 'O checkpoint está danificado (soma de verificação não confere).');
-  const parsed = snapshotSchema.safeParse(raw);
+  const parsed = snapshotSchema.safeParse(await migrateSnapshotState(raw));
   if (!parsed.success) {
     const i = parsed.error.issues[0];
     throw new PersistenceError('invalid', `O checkpoint não é compatível com esta versão (${i?.path.slice(0, 4).join('.')}: ${i?.message}).`);

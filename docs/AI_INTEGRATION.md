@@ -28,3 +28,10 @@ navegador ── POST JSON (sem chave) ──► server/narrative-proxy.mjs ─�
   permanece, marcada como `safe-local`, e o jogador vê um aviso curto.
 - **Uso:** chamadas, falhas e tokens informados pelo provedor ficam em `state.narrative.usage`. O jogo
   não estima preços (valores mudam; consulte o provedor).
+
+## Etapa 7.2 — passagens
+
+Só o WebLLM reescreve passagens (`services/narrative/webllmPassage.ts`), cena a cena, em segundo
+plano, com streaming de texto simples ("Mostrar o texto do modelo local enquanto é escrito") e botão
+"Parar". O proxy continua reescrevendo apenas turnos. Sem modelo carregado, tudo funciona com o
+narrador local. Não testado com modelo real (apenas respostas simuladas).

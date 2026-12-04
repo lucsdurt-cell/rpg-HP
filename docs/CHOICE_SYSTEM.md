@@ -23,3 +23,10 @@ Arquivo principal: `src/engine/narrative/choiceGenerator.ts`. Sementes: `data/na
 
 As escolhas dependem só do estado (cena, lote, preferências, cenário) e de hashes; a mesma campanha
 gera as mesmas escolhas. Nenhuma escolha consome os geradores persistidos.
+
+## Etapa 7.2
+
+- Quantidade: compacta 6, equilibrada 10, ampla 12 (padrão), estendida 15, personalizada até 20.
+- Numeradas (1, 2, 3…), sem duração por padrão (`showDuration`); riscos só quando relevantes.
+- Em ponto de decisão, as escolhas vêm do acontecimento e ficam fixas até a decisão (regenerar e
+  "outras opções" não as trocam). Ver `MEANINGFUL_DECISIONS.md`.

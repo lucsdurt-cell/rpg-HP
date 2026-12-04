@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceLabel, formatEstimatedTime, isChoiceSelectable, requiresConfirmation, unavailableReason } from '@/engine/narrative/choices';
+import { choiceIndexFromText, choiceLabel, formatEstimatedTime, isChoiceSelectable, requiresConfirmation, unavailableReason } from '@/engine/narrative/choices';
 import { validateCustomAction } from '@/engine/narrative/customAction';
 import { ALL_MODULES, findModule } from '@/data/navigation/modules';
 import { ROADMAP } from '@/data/roadmap';
@@ -7,9 +7,12 @@ import { formatGameDate, formatHouse, formatMoney, initialsOf, percent } from '@
 
 describe('Regras de escolhas', () => {
   it('gera rótulos A–Z e ciclos', () => {
-    expect(choiceLabel(0)).toBe('A');
-    expect(choiceLabel(25)).toBe('Z');
-    expect(choiceLabel(26)).toBe('A2');
+    expect(choiceLabel(0)).toBe('1');
+    expect(choiceLabel(25)).toBe('26');
+    expect(choiceIndexFromText('3', 12)).toBe(2);
+    expect(choiceIndexFromText('opção 12.', 12)).toBe(11);
+    expect(choiceIndexFromText('13', 12)).toBeNull();
+    expect(choiceIndexFromText('3 vezes', 12)).toBeNull();
     expect(() => choiceLabel(-1)).toThrow();
   });
   it('avalia disponibilidade e confirmação', () => {

@@ -133,6 +133,14 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   Números de desempenho só de execuções reais exportadas pelo protótipo (`/laboratorio/webllm`).
   Parâmetros em `data/rules/webllmRules.ts` (versionar; `docs/BALANCING.md` §13). Detalhes:
   `docs/WEBLLM_INTEGRATION.md`.
+- **Narrativa por capítulos (etapa 7.2):** "Continuar"/"Próximo" passa por `continuePassage`
+  (`engine/narrative/passage.ts`, via `useCampaignStore.narrate({kind:'continue'})`); acontecimentos
+  só em `data/narrative/storyBeats.ts`; o motor escolhe e sorteia acontecimentos e decisões, a IA só
+  reescreve o texto da cena (`checkPassageText`, texto local em qualquer falha). Nenhuma continuação
+  resolve decisão pendente; a Seleção é decidida pelo motor uma única vez (`assignedHouse`). Escolhas
+  numeradas 6–20, sem duração por padrão. Pedidos de tempo em linguagem natural só por
+  `naturalAdvance` → `advanceTime`. Parâmetros em `PassageRules`/`SORTING_RULES` (versionar;
+  `docs/BALANCING.md` §14). Detalhes: `docs/CHAPTER_BASED_NARRATIVE.md` e afins.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;

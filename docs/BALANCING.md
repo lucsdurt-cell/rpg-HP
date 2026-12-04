@@ -246,3 +246,16 @@ Parâmetros de contexto, não de mecânica (temas e provedores nunca alteram reg
 - Temperaturas: narração 0,75; reparo 0,2. Repetição acima de 30 % de trigramas repetidos recusa
   a resposta.
 - Valores iniciais, sem medição real; revisar com os relatórios exportados do protótipo.
+
+## 14. Passagens e Seleção (etapa 7.2, `data/rules/narrativeRules.ts` 0.7.2-1, `engine/narrative/decisions.ts`)
+
+| Parâmetro | Valor |
+|---|---|
+| Acontecimentos por continuação | contemplativo 2, lento 3, equilibrado 4, rápido 6, adaptativo 4 |
+| Espera máxima numa continuação | 18 h |
+| Quebra de capítulo por extensão | 700 linhas do corpo (e toda segunda-feira na rotina escolar) |
+| Noite (esperas viram sono) | 22:00–06:30 |
+| Seleção: peso base | 10 + atributos efetivos afins (3 por casa) |
+| Seleção: pedido explícito | ×8 na casa pedida; "não quero X" zera X |
+| Seleção: preferência da criação | ×2 quando não há pedido |
+| Decisões comuns | dever copiado 0,2; desafio da floresta 0,25 |

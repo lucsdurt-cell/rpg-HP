@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { NARRATIVE_SIZE_REM } from '@/services/validation/preferencesSchema';
+import { NARRATIVE_SIZE_REM, READING_LINE_VALUE, READING_WIDTH_REM } from '@/services/validation/preferencesSchema';
 import { useMediaQuery } from './useMediaQuery';
 
 /**
@@ -24,5 +24,7 @@ export function useApplyPreferences(): void {
     root.dataset.motion = reduced ? 'reduced' : 'full';
     root.style.setProperty('--ww-ui-scale', String(Number(prefs.uiScale) / 100));
     root.style.setProperty('--ww-narrative-size', NARRATIVE_SIZE_REM[prefs.narrativeSize]);
+    root.style.setProperty('--ww-reading-max', READING_WIDTH_REM[prefs.readingWidth]);
+    root.style.setProperty('--ww-reading-line', READING_LINE_VALUE[prefs.readingLineHeight]);
   }, [prefs, systemReduced]);
 }

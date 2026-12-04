@@ -158,7 +158,7 @@ describe('Separação entre demonstração e campanha', () => {
     await screen.findByRole('heading', { name: 'As Margens do Livro Errado' });
     expect(useSessionStore.getState().isDemo).toBe(true);
 
-    await user.click(screen.getByRole('button', { name: /Opção A/ }));
+    await user.click(screen.getByRole('button', { name: /Opção 1/ }));
     expect(useSessionStore.getState().activeCampaignId).toBeNull();
     expect(Object.keys(localStorage).filter((k) => k !== 'wwrpg:preferences')).toEqual([]);
     expect(await getCampaignRepository().listCampaigns()).toEqual([]);

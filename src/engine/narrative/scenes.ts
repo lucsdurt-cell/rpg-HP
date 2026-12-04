@@ -77,6 +77,7 @@ export function buildScene(input: SceneInput): NarrativeScene {
     location: location.slice(0, 120),
     placeId: place.id,
     scenarioOpening: opening !== null,
+    beatId: '',
     context: voice(opening?.situation ?? pick(place.situations, `${k}:sit`), v),
     present,
     opening: blocks,

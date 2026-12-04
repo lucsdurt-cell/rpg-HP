@@ -225,7 +225,7 @@
 .ww-narrative {
   font-family: var(--ww-font-narrative);
   font-size: var(--ww-narrative-size);
-  line-height: 1.8;
+  line-height: var(--ww-reading-line, 1.75);
   color: var(--ww-text);
 }
 .ww-narrative p + p {

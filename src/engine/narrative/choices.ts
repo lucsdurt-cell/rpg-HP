@@ -5,14 +5,21 @@
  */
 import type { ChoiceRisk, NarrativeChoice } from '@/types/domain';
 
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-/** A, B, C… e depois A2, B2… para listas muito longas. */
+/** Numeração clara das escolhas (etapa 7.2 §34): 1, 2, 3… */
 export function choiceLabel(index: number): string {
   if (!Number.isInteger(index) || index < 0) throw new RangeError('Índice de escolha inválido');
-  const letter = LETTERS[index % LETTERS.length] as string;
-  const cycle = Math.floor(index / LETTERS.length);
-  return cycle === 0 ? letter : `${letter}${cycle + 1}`;
+  return String(index + 1);
+}
+
+/**
+ * O jogador pode digitar só o número de uma escolha ("3", "opção 3", "3."). Devolve o índice
+ * (0-based) ou null. Qualquer outro texto é ação livre.
+ */
+export function choiceIndexFromText(text: string, count: number): number | null {
+  const m = /^\s*(?:op[cç][aã]o\s*)?(\d{1,2})\s*[.)]?\s*$/i.exec(text);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= count ? n - 1 : null;
 }
 
 /** Uma escolha só é selecionável se disponível e com todos os requisitos atendidos. */

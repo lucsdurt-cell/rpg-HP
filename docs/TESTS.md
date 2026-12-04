@@ -1,5 +1,24 @@
 # Testes
 
+## Etapa 7.2 — execução de 04/12/2026 (v0.7.2-alpha.1)
+
+- `npm run lint`: 0 erros, 0 avisos.
+- `npm run test`: **663 testes em 49 arquivos**. A primeira execução completa teve 1 falha: o teste do
+  menu esperava a versão antiga depois da subida para 0.7.2-alpha.1; corrigido e re-executado só
+  esse arquivo (9 passando). Novos: `narrativePassage72` (16, cenário "Nico Fieldcamp": chegada →
+  Seleção, idempotência, pesos da Seleção, banquete e primeira semana, semana escolar, vida em casa,
+  comandos de tempo, continuidade, liberdade, limites de um mês), `passageText72` (5: limpeza de
+  `<think>`, validação, troca da leitura da cena), `storyReading72` (1: livro, "Continuar a história",
+  modo leitura).
+- Medido no teste de limites (Vitest, contêiner): um mês de jogo, da chegada até 1º/10, em
+  **38 passagens, 399 ms**, estado narrativo final com **44 412 caracteres**.
+- `npm run build`: concluído (aviso de chunk grande é o do WebLLM, já existente).
+- `npm run audit:contrast` (build servido em `vite preview --port 4173`): **4946 telas, 0 problemas**
+  (4 isentos em botões desabilitados, já conhecidos). Cobre a História com "Continuar a história" e o
+  modo leitura em todos os temas.
+- Não executado: passagens reescritas por um modelo WebLLM real (só respostas simuladas), Firefox,
+  Safari e leitores de tela reais.
+
 ## Etapa 7.1 (versão independente) — execução de 03/12/2026 (v0.7.1-alpha.4)
 
 - `npm run lint`: 0 erros, 0 avisos. `npm run test`: **634 testes passando em 44 arquivos**. Novo:

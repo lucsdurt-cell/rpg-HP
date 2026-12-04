@@ -76,6 +76,11 @@ describe('diagnóstico de acesso', () => {
     expect(describeEngineError(new Error('Cannot fetch ... status 404')).message).toMatch(/404/);
     expect(describeEngineError(new Error('HTTP 403 Forbidden')).message).toMatch(/403/);
     expect(describeEngineError(new TypeError("Failed to execute 'add' on 'Cache': Request failed")).message).toMatch(/não pôde ser baixado/);
+    const abort = Object.assign(new Error("Failed to execute 'mapAsync' on 'GPUBuffer': Buffer was unmapped before mapping was resolved."), { name: 'AbortError' });
+    expect(describeEngineError(abort)).toMatchObject({ deviceLost: true });
+    expect(describeEngineError(abort).message).toMatch(/memória de vídeo/);
+    const notLoaded = Object.assign(new Error('Model not loaded before trying to complete ChatCompletionRequest.'), { name: 'ModelNotLoadedError' });
+    expect(describeEngineError(notLoaded)).toMatchObject({ deviceLost: true });
   });
 });
 

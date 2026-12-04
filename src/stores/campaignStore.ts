@@ -31,6 +31,8 @@ export type NarrativeOp =
   | { kind: 'start' }
   | { kind: 'turn'; input: { id: string; mode: InputMode; text: string; choiceId: string | null; proposedIntent?: unknown; stateRevision?: number } }
   | { kind: 'next-scene' }
+  /** Continua a história até o próximo ponto relevante ("Próximo", 7.2 §37). */
+  | { kind: 'continue'; id: string }
   | { kind: 'finish-chapter' }
   | { kind: 'regenerate'; interactionId: string }
   | { kind: 'other-options' }
@@ -69,6 +71,10 @@ interface CampaignState {
   loadError: string | null;
   openNotice: OpenNotice | null;
   advanceUi: AdvanceUiState | null;
+  /** Texto de uma passagem sendo escrito pela IA (streaming, 7.2 §38). Nunca gravado até validar. */
+  storyStream: { sceneId: string; title: string; text: string; index: number; total: number } | null;
+  /** Interrompe a escrita da passagem pela IA (o texto local continua). */
+  cancelStoryText: () => void;
   /** Restaura a última campanha aberta (habilita "Continuar campanha" após recarregar). */
   hydrateLast: () => Promise<void>;
   load: (id: string) => Promise<boolean>;
@@ -100,6 +106,7 @@ interface CampaignState {
 let activeRun: { cancel: () => void } | null = null;
 let opCounter = 0;
 let aiCallsThisSession = 0;
+let storyAbort: AbortController | null = null;
 const AUTOSAVE_MS = 1_000;
 
 /* ---------------- Sessão aberta: bloqueio, sincronização e tempo de jogo ---------------- */
@@ -213,6 +220,62 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     return applied.accepted ? null : `A IA não pôde ser usada (${applied.issues[0] ?? 'falha'}); narração local mantida.`;
   }
 
+  /**
+   * Reescreve, em segundo plano, o texto das cenas novas de uma passagem pelo WebLLM (7.2 §38).
+   * Só com um modelo já carregado; uma cena por vez; streaming visível; cancelável. Nada mecânico
+   * muda: só a leitura da cena, depois de `checkPassageText`. Qualquer falha mantém o texto local.
+   */
+  async function narratePassageWithAi(sceneIds: string[]): Promise<void> {
+    if (sceneIds.length === 0) return;
+    const { loadProviderConfig } = await import('@/services/narrative/providerConfig');
+    const cfg = loadProviderConfig();
+    if (cfg.kind !== 'webllm') return;
+    const client = readyEngineClient();
+    if (!client) return;
+    const [pt, { narratePassageWebLlm }] = await Promise.all([import('@/engine/narrative/passageText'), import('@/services/narrative/webllmPassage')]);
+    storyAbort?.abort();
+    const abort = new AbortController();
+    storyAbort = abort;
+    const words = Math.round(WEBLLM_BUDGET[cfg.webllm.consumption].outputTokens / 1.6);
+    try {
+      for (let i = 0; i < sceneIds.length; i++) {
+        if (abort.signal.aborted) break;
+        if (aiCallsThisSession >= cfg.maxCallsPerSession) break;
+        const sceneId = sceneIds[i] as string;
+        const c = get().campaign;
+        const prompt = c ? pt.buildPassagePrompt(c, sceneId, sceneIds.length, words) : null;
+        if (!c || !prompt) continue;
+        const title = c.state.narrative?.reading.find((b) => b.sceneId === sceneId && b.kind === 'heading')?.text ?? '';
+        const streaming = c.state.narrative?.prefs.streaming !== false;
+        set({ storyStream: { sceneId, title, text: '', index: i + 1, total: sceneIds.length } });
+        aiCallsThisSession += 1;
+        const r = await narratePassageWebLlm(client, prompt, {
+          signal: abort.signal,
+          onText: streaming ? (text) => set((s) => (s.storyStream?.sceneId === sceneId ? { storyStream: { ...s.storyStream, text } } : {})) : undefined,
+        });
+        const now = get().campaign;
+        const st = now?.state.narrative;
+        if (!now || now.id !== c.id || !st) break;
+        const check = r.ok ? pt.checkPassageText(r.text, now, prompt.targetWords) : null;
+        const nextSt = r.ok && check?.ok ? pt.applyPassageText(st, sceneId, r.text, r.usage) : r.ok || r.kind === 'failed' ? pt.countPassageFailure(st) : null;
+        if (!nextSt) break; // cancelado ou recusado: nada a gravar
+        const next = { ...now, state: { ...now.state, narrative: nextSt } };
+        if (await persist(next, { type: 'narrative:ai-text', periodic: false })) break;
+        set({ campaign: next });
+        if (!r.ok && r.kind === 'failed') break; // falha do modelo (ex.: perda da GPU): não insiste
+      }
+    } finally {
+      if (storyAbort === abort) storyAbort = null;
+      set({ storyStream: null });
+    }
+  }
+
+  /** Cenas abertas por uma passagem (títulos novos no texto corrido), em ordem. */
+  function newSceneIds(before: CampaignRecord, after: CampaignRecord): string[] {
+    const had = new Set((before.state.narrative?.reading ?? []).filter((b) => b.kind === 'heading').map((b) => b.sceneId));
+    return (after.state.narrative?.reading ?? []).filter((b) => b.kind === 'heading' && !had.has(b.sceneId)).map((b) => b.sceneId);
+  }
+
   function guard(): string | null {
     const s = get();
     if (!s.campaign) return 'Nenhuma campanha ativa.';
@@ -313,6 +376,10 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     loadError: null,
     openNotice: null,
     advanceUi: null,
+    storyStream: null,
+    cancelStoryText() {
+      storyAbort?.abort();
+    },
     async hydrateLast() {
       if (get().campaign) return;
       const repo = getCampaignRepository();
@@ -393,7 +460,8 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     async close() {
       activeRun?.cancel();
       await endSession();
-      set({ campaign: null, status: 'idle', advanceUi: null, saveStatus: 'none', saveMessage: null, readOnlyReason: null, openNotice: null, loadError: null });
+      storyAbort?.abort();
+      set({ campaign: null, status: 'idle', advanceUi: null, storyStream: null, saveStatus: 'none', saveMessage: null, readOnlyReason: null, openNotice: null, loadError: null });
       useSessionStore.getState().setActiveCampaign(null);
     },
     async flush() {
@@ -519,6 +587,7 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       let hint: SaveHint;
       let message = '';
       let followUp: { kind: 'advance'; request: AdvanceInput } | null = null;
+      let newScenes: string[] = [];
       switch (op.kind) {
         case 'start': {
           if (st) return { ok: true, message: 'A narrativa já começou: a cena atual foi mantida.' };
@@ -534,6 +603,16 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
           hint = { type: 'narrative:turn', operationId: `nar:${op.input.id}`, entries: r.entries };
           followUp = r.followUp;
           message = r.interaction.outcomes.map((o) => o.summary).join(' ');
+          break;
+        }
+        case 'continue': {
+          const { continuePassage } = await import('@/engine/narrative/passage');
+          const r = continuePassage(campaign, { id: op.id, stateRevision: rev });
+          if (!r.ok) return { ok: r.code === 'duplicate', code: r.code, message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:passage', operationId: `nar:${op.id}`, entries: r.entries, bodies: r.bodies };
+          message = r.message;
+          newScenes = newSceneIds(campaign, r.campaign);
           break;
         }
         case 'next-scene': {
@@ -581,11 +660,29 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       const err = await persist(next, hint);
       if (err) return { ok: false, code: 'save-failed', message: err };
       set({ campaign: next });
+      if (newScenes.length) void narratePassageWithAi(newScenes);
       // Texto pela IA (opcional): só troca a descrição de um resultado já gravado.
       const target = op.kind === 'turn' ? op.input.id : op.kind === 'regenerate' ? op.interactionId : null;
       if (target && next.state.narrative?.scene?.interactions.some((i) => i.id === target)) {
         const ai = await enhanceWithAi(target);
         if (ai) message = `${message} ${ai}`.trim();
+      }
+      // Só carrega o motor de passagens quando a cena veio de um acontecimento ou de uma decisão.
+      if (op.kind === 'turn' && !followUp && st?.scene && st.prefs.mode === 'chapters' && st.prefs.autoContinue && (st.scene.pendingDecision || st.scene.beatId)) {
+        // Modo por capítulos: depois de uma decisão, a história segue até o próximo ponto relevante.
+        const pas = await import('@/engine/narrative/passage');
+        const cur = get().campaign;
+        const it = cur?.state.narrative?.scene?.interactions.find((i) => i.id === op.input.id);
+        if (cur?.state.narrative && it && pas.shouldAutoContinue(st, cur.state.narrative, it)) {
+          const r2 = pas.continuePassage(cur, { id: `${op.input.id}:p`, stateRevision: cur.state.narrative.scene?.refs.stateRevision ?? 0 });
+          if (r2.ok) {
+            const err2 = await persist(r2.campaign, { type: 'narrative:passage', operationId: `nar:${op.input.id}:p`, entries: r2.entries, bodies: r2.bodies });
+            if (err2) return { ok: false, code: 'save-failed', message: `${message} ${err2}`.trim() };
+            set({ campaign: r2.campaign });
+            message = `${message} ${r2.message}`.trim();
+            void narratePassageWithAi(newSceneIds(cur, r2.campaign));
+          }
+        }
       }
       if (followUp) {
         // Avanço pedido na narrativa: executado pelo motor temporal real; depois, cena de transição.

@@ -16,6 +16,10 @@ interface UiState {
   mobileNavOpen: boolean;
   mobileContextOpen: boolean;
   activeModal: ModalId;
+  /** Modo leitura (7.2 §33): painéis recolhidos e só o texto da história; lembra o estado anterior. */
+  readingMode: boolean;
+  readingRestore: { left: boolean; right: boolean } | null;
+  setReadingMode: (on: boolean) => void;
   notifications: GameNotification[];
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
@@ -38,6 +42,16 @@ export const useUiStore = create<UiState>((set) => ({
   mobileNavOpen: false,
   mobileContextOpen: false,
   activeModal: null,
+  readingMode: false,
+  readingRestore: null,
+  setReadingMode: (on) =>
+    set((s) =>
+      on
+        ? s.readingMode
+          ? {}
+          : { readingMode: true, readingRestore: { left: s.leftPanelOpen, right: s.rightPanelOpen }, leftPanelOpen: false, rightPanelOpen: false }
+        : { readingMode: false, leftPanelOpen: s.readingRestore?.left ?? s.leftPanelOpen, rightPanelOpen: s.readingRestore?.right ?? s.rightPanelOpen, readingRestore: null },
+    ),
   notifications: [],
   toggleLeftPanel: () => set((s) => ({ leftPanelOpen: !s.leftPanelOpen })),
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),

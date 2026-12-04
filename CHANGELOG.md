@@ -2,6 +2,41 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.2-alpha.1] — 2026-12-04 — Etapa 07.2: mestre narrativo por capítulos
+
+Campanhas antigas são migradas ao abrir (narrativa 1 → 2, campanha 3 → 4), com o original guardado
+como anexo. Nada já escrito é reescrito.
+
+### Adicionado
+- Passagens: "Continuar a história" / "Próximo" encadeia acontecimentos até um ponto de decisão,
+  uma decisão obrigatória da agenda, uma pausa natural ou o limite do ritmo, passando o tempo pelo
+  motor temporal (`engine/narrative/passage.ts`, `data/narrative/storyBeats.ts`).
+- Chegada a Hogwarts (Expresso, lago, saguão, Seleção, banquete, primeira noite, horários),
+  cotidiano escolar, fins de semana e vida em casa.
+- Seleção das casas como decisão crítica: o jogador pede, o motor decide (pesos e sorteio
+  persistido), uma única vez. Decisões comuns sorteadas no cotidiano.
+- Comandos naturais de tempo: próxima semana, fim de semana, férias, fim do semestre/ano letivo,
+  próxima aula/refeição, N minutos a décadas, com ou sem rotinas.
+- Continuidade no contexto do narrador: fatos críticos, resumo hierárquico, "não repetir".
+- WebLLM reescreve passagens cena a cena com streaming de texto simples (sem `<think>`), botão
+  "Parar" e validação (`checkPassageText`); texto local em qualquer falha.
+- Capítulo como livro (`ChapterBook`), modo leitura com atalhos, preferências de leitura
+  (entrelinha, largura, esconder mecânica; preferências visuais v3) e preferências da narrativa
+  (modo, relatórios, continuar sozinho, parar em decisões, duração, streaming).
+- Guias: `CHAPTER_BASED_NARRATIVE.md`, `LITERARY_NARRATIVE_GUIDELINES.md`, `NARRATIVE_PACING.md`,
+  `MEANINGFUL_DECISIONS.md`; `ETAPA_07_2.md` com auditoria e progresso.
+- 22 testes novos (cenário de aceitação "Nico Fieldcamp", só em teste).
+
+### Alterado
+- Escolhas numeradas, 6 a 20 (padrão 12), sem duração por padrão.
+- Capítulos novos em marcos, toda segunda-feira na rotina escolar e quando longos; nunca com
+  decisão pendente.
+- Instruções do mestre 0.7.2-1 (`PASSAGE_TASK`, regras 8–10).
+
+### Limitações
+- Narrador local com variantes finitas; "Literário" só com WebLLM; WebLLM em passagens não testado
+  com modelo real; adultos sem família ainda sem acontecimentos; proxy reescreve só turnos.
+
 ## [0.7.1-alpha.4] — 2026-12-03 — Etapa 07.1: versão independente (fora do Claude)
 
 A política de segurança que bloqueia o download é da visualização do Claude, não do RPG (que não

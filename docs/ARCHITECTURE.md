@@ -368,3 +368,18 @@ História (pages/campaign/story/*) → campaignStore.narrate(op)
 - Domínios crescem via campos opcionais ou `extensions`, sempre com `schemaVersion`.
 - Grandes volumes (milhares de capítulos): capítulos ficarão no IndexedDB e serão carregados
   sob demanda; a interface nunca recebe a campanha inteira de uma vez.
+
+## Narrativa por capítulos (etapa 7.2)
+
+| Módulo | Camada | Papel |
+|---|---|---|
+| `data/narrative/storyBeats.ts` | data | Acontecimentos da história e do cotidiano |
+| `engine/narrative/beats.ts` | engine | Próximo acontecimento válido, texto e presentes |
+| `engine/narrative/passage.ts` | engine | `continuePassage`: encadeamento, esperas, paradas |
+| `engine/narrative/decisions.ts` | engine | Seleção e decisões significativas |
+| `engine/narrative/timeCommands.ts` | engine | Pedidos de tempo em linguagem natural |
+| `engine/narrative/continuity.ts` | engine | Fatos críticos, resumo, "não repetir" |
+| `engine/narrative/passageText.ts` | engine | Prompt, limpeza e validação do texto de passagens |
+| `services/narrative/webllmPassage.ts` | services | Geração em streaming pelo WebLLM |
+| `pages/campaign/story/ChapterBook.tsx` | pages | Capítulo como livro |
+| `stores/uiStore.ts` (`readingMode`) | stores | Modo leitura |

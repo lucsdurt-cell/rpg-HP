@@ -102,8 +102,8 @@ describe('Etapa 6 — História jogável', () => {
       await useCampaignStore.getState().narrate({ kind: 'start' });
     });
     renderApp('/campanha/configuracoes');
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Extensão da narração' }), 'very-brief');
-    await waitFor(() => expect(useCampaignStore.getState().campaign?.state.narrative?.prefs.length).toBe('very-brief'));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Extensão da narração' }), 'brief');
+    await waitFor(() => expect(useCampaignStore.getState().campaign?.state.narrative?.prefs.length).toBe('brief'));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Provedor' }), 'proxy');
     await user.type(screen.getByRole('textbox', { name: 'Endereço do proxy' }), 'https://exemplo.dev/narrate?api_key=123');
     await user.click(screen.getByRole('checkbox', { name: /pode cobrar por uso/ }));

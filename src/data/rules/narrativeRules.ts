@@ -5,7 +5,8 @@
 import type { AttributeId } from '@/types/creationEnums';
 import type { NarrativePrefs, OutcomeGrade } from '@/services/validation/narrativeSchemas';
 
-export const NARRATIVE_RULES_VERSION = '0.6.0';
+/** 0.6.0: etapa 6. 0.7.2-1: capítulos, passagens, escolhas sem duração (etapa 7.2). */
+export const NARRATIVE_RULES_VERSION = '0.7.2-1';
 
 /**
  * Testes de capacidade (§47–§51). Chance = 0,5 + amplitude × tanh(inclinação × ln((A + k)/(D + k)))
@@ -56,32 +57,61 @@ export const CHECK_PROFILES: Record<string, { label: string; attributes: { id: A
 };
 
 /** Quantidade de escolhas por modo (§19). Nunca preenche com redundâncias para atingir o número. */
-export const ChoiceCountRules: Record<Exclude<NarrativePrefs['choiceMode'], 'custom'>, number> = { compact: 6, balanced: 8, wide: 12 };
+export const ChoiceCountRules: Record<Exclude<NarrativePrefs['choiceMode'], 'custom'>, number> = { compact: 6, balanced: 10, wide: 12, extended: 15 };
+
+/**
+ * Extensão das narrações em palavras (7.2 §6): objetivos flexíveis, nunca limites rígidos. Cenas
+ * simples não são esticadas e nada é repetido para atingir a meta.
+ */
+export const LengthTargets: Record<Exclude<NarrativePrefs['length'], 'adaptive'>, { min: number; max: number; label: string }> = {
+  brief: { min: 150, max: 350, label: 'Breve' },
+  normal: { min: 400, max: 800, label: 'Normal' },
+  immersive: { min: 800, max: 1500, label: 'Imersivo' },
+  literary: { min: 1500, max: 2500, label: 'Literário' },
+  epic: { min: 2500, max: 4000, label: 'Épico' },
+};
 
 /** Minutos padrão de ações curtas (o motor temporal arredonda para no mínimo 5). */
 export const ActionTiming = { minimumMinutes: 5, speech: 5, conversation: 15, observe: 10, wait: 15, defaultStudy: 120, defaultRest: 60, maxCustomMinutes: 16 * 60 } as const;
 
 /** Janelas do estado narrativo (o restante vai para a memória). */
-export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 400, maxRegenerations: 20 } as const;
+export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 1500, maxRegenerations: 20, reading: 800, flags: 400, recentBeats: 60 } as const;
+
+/**
+ * Passagens (7.2 §7–§9): quantos acontecimentos uma continuação encadeia antes de devolver a palavra,
+ * conforme o ritmo; e quando um capítulo longo vira o próximo (nunca com decisão pendente).
+ */
+export const PassageRules = {
+  beatsByPace: { contemplative: 2, slow: 3, balanced: 4, fast: 6, adaptive: 4 },
+  /** Espera máxima (min) até o próximo acontecimento numa única continuação (o resto é avanço de tempo). */
+  maxWaitMinutes: 18 * 60,
+  /** Linhas do corpo a partir das quais o capítulo termina no próximo ponto natural. */
+  chapterBreakLines: 700,
+  /** Cada semana do cotidiano vira um capítulo (começa na segunda-feira). */
+  weeklyChapters: true,
+  /** Intervalo de sono considerado na espera entre acontecimentos (minutos do dia). */
+  nightStart: 22 * 60,
+  nightEnd: 6 * 60 + 30,
+} as const;
 
 /** Limites de respostas de IA (§106). */
-export const AiResponseLimits = { maxChars: 24_000, maxDepth: 6, maxBlocks: 40, maxChoices: 16, maxRepairAttempts: 1 } as const;
+export const AiResponseLimits = { maxChars: 24_000, maxDepth: 6, maxBlocks: 40, maxChoices: 20, maxRepairAttempts: 1 } as const;
 
 /** Graus que contam como sucesso para fins de narração e memória. */
 export const SUCCESS_GRADES: readonly OutcomeGrade[] = ['exceptional', 'complete', 'success', 'partial', 'success-at-cost'];
 
 /** Preferências iniciais derivadas das preferências da criação (etapa 2). */
 export const DEFAULT_PREFS: NarrativePrefs = {
-  length: 'adaptive',
+  length: 'literary',
   style: 'balanced',
   customStyle: '',
-  dialogues: 'adaptive',
+  dialogues: 'many',
   perspective: 'second',
   pace: 'adaptive',
-  choiceMode: 'balanced',
-  choiceCount: 8,
+  choiceMode: 'wide',
+  choiceCount: 12,
   humor: 'occasional',
-  variety: 'balanced',
+  variety: 'very-wide',
   ordering: 'varied',
   showTags: false,
   showCategories: false,
@@ -89,4 +119,14 @@ export const DEFAULT_PREFS: NarrativePrefs = {
   collapseReports: true,
   immersive: false,
   economy: 'balanced',
+  mode: 'chapters',
+  showDuration: false,
+  showRewards: false,
+  showChance: false,
+  autoMinorActions: true,
+  autoContinue: true,
+  stopOnDecision: true,
+  stopOnCritical: true,
+  reports: 'milestones',
+  streaming: true,
 };

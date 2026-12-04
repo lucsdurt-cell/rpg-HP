@@ -17,6 +17,8 @@ type Migration = (data: unknown) => unknown;
 const MIGRATIONS: Record<number, Migration> = {
   // v1 → v2: adiciona o modo econômico (desligado).
   1: (data) => ({ ...(data && typeof data === 'object' ? data : {}), economyMode: false }),
+  // v2 → v3 (etapa 7.2): preferências de leitura com os padrões.
+  2: (data) => ({ ...(data && typeof data === 'object' ? data : {}), readingLineHeight: 'normal', readingWidth: 'medium', readingHideMechanics: true }),
 };
 
 function safeStorage(): Storage | null {
