@@ -296,6 +296,6 @@ describe('7.2I — desempenho e limites (teste 53, sem números inventados)', ()
     expect(c.state.time.appointments.length).toBeLessThanOrEqual(400);
     expect(campaignSchema.safeParse(c).success).toBe(true);
     // Medição real desta execução (registrada em docs/TESTS.md; não é meta de desempenho).
-    console.info(`[7.2I] ${passages} passagens até 1º/10; ${Date.now() - t0} ms; estado narrativo ${JSON.stringify(st).length} caracteres.`);
+    console.warn(`[7.2I] ${passages} passagens até 1º/10; ${Date.now() - t0} ms; estado narrativo ${JSON.stringify(st).length} caracteres.`);
   });
 });
