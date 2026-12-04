@@ -205,7 +205,13 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       webllm && cfg.webllm.useMemory
         ? await (await import('@/services/narrative/memoryRetrieval')).retrieveNarrationMemories(before, it, WEBLLM_BUDGET[cfg.webllm.consumption].maxMemories)
         : [];
-    const req = buildNarrationRequest(before, it, memories);
+    // Livros importados pelo jogador (etapa 7G): só para o modelo local; nada sai do navegador.
+    const sc = before.state.narrative?.scene;
+    const excerpts =
+      webllm && sc
+        ? await (await import('@/services/reference/actions')).excerptsForScene(before, { names: sc.present.map((p) => p.name), place: sc.location, text: it.originalText || it.choiceText })
+        : [];
+    const req = buildNarrationRequest(before, it, memories, excerpts);
     if (!req) return null;
     aiCallsThisSession += 1;
     const res = webllm
@@ -232,7 +238,7 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
     if (cfg.kind !== 'webllm') return;
     const client = readyEngineClient();
     if (!client) return;
-    const [pt, { narratePassageWebLlm }] = await Promise.all([import('@/engine/narrative/passageText'), import('@/services/narrative/webllmPassage')]);
+    const [pt, { narratePassageWebLlm }, { excerptsForScene }] = await Promise.all([import('@/engine/narrative/passageText'), import('@/services/narrative/webllmPassage'), import('@/services/reference/actions')]);
     storyAbort?.abort();
     const abort = new AbortController();
     storyAbort = abort;
@@ -243,7 +249,9 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
         if (aiCallsThisSession >= cfg.maxCallsPerSession) break;
         const sceneId = sceneIds[i] as string;
         const c = get().campaign;
-        const prompt = c ? pt.buildPassagePrompt(c, sceneId, sceneIds.length, words) : null;
+        const scene = c?.state.narrative?.scene?.id === sceneId ? c.state.narrative.scene : null;
+        const excerpts = c && scene ? await excerptsForScene(c, { names: scene.present.map((p) => p.name), place: scene.location, text: scene.title }, 1) : [];
+        const prompt = c ? pt.buildPassagePrompt(c, sceneId, sceneIds.length, words, excerpts) : null;
         if (!c || !prompt) continue;
         const title = c.state.narrative?.reading.find((b) => b.sceneId === sceneId && b.kind === 'heading')?.text ?? '';
         const streaming = c.state.narrative?.prefs.streaming !== false;

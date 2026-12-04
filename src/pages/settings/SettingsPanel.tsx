@@ -14,6 +14,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import { AiProviderSection } from './AiProviderSection';
 import { NarrativePrefsSection } from './NarrativePrefsSection';
+import { ReferenceBooksSection } from './ReferenceBooksSection';
 
 const FUTURE = [
   { icon: <Gauge />, title: 'Dificuldade', stage: 2 },
@@ -182,6 +183,7 @@ export function SettingsPanel() {
 
       <NarrativePrefsSection />
       <AiProviderSection />
+      <ReferenceBooksSection />
 
       <Card>
         <h2 className="mb-1 font-display text-sm uppercase tracking-[0.18em] text-accent">Em breve</h2>

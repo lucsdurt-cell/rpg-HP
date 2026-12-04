@@ -31,7 +31,9 @@ describe('Biblioteca de lore (etapa 7)', () => {
   it('toda referência a outra entidade existe', () => {
     const missing: string[] = [];
     for (const e of LORE_ENTITIES) {
-      const { id: _self, facts: _facts, ...rest } = e;
+      const rest: Record<string, unknown> = { ...e };
+      delete rest.id;
+      delete rest.facts;
       for (const s of strings(rest)) if (ID_RE.test(s) && !ids.has(s)) missing.push(`${e.id} → ${s}`);
     }
     expect(missing).toEqual([]);

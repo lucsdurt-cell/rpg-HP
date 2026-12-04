@@ -2,6 +2,29 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.3-alpha.1] — 2026-12-04 — Etapa 07 (lore): biblioteca dos sete livros
+
+Nenhum formato de campanha mudou; saves antigos abrem sem migração.
+
+### Adicionado
+- Biblioteca de lore com 414 verbetes em resumos originais (personagens, lugares, instituições,
+  organizações, famílias, acontecimentos 1943–1998, disciplinas, feitiços, poções, ingredientes,
+  criaturas, animais com nome, objetos, vassouras, cultura), nomes da tradução brasileira e
+  proveniência por verbete (`src/data/lore/`).
+- Narrador usa o cânone por data: equipe de Hogwarts do ano letivo nas cenas e "época" com fatos
+  públicos anteriores ao início da campanha, sem segredos nem spoilers (`engine/lore/canon.ts`).
+- Enciclopédia com pesquisa, categorias e detalhe dos verbetes; dentro da campanha esconde o futuro.
+- Configurações → Livros de referência: o jogador importa os próprios `.txt` dos livros; o texto fica
+  só no IndexedDB deste navegador, fora de saves e exportações. O WebLLM recebe trechos curtos de
+  livros cujo ano letivo já começou (`engine/reference/`, `services/reference/`).
+- Testes: `loreLibrary` (7), `loreCanon` (6), `encyclopediaLore` (2), `referenceBooks` (8),
+  `referenceBooksUi` (1).
+
+### Alterado
+- Instruções do mestre 0.7.3-1 (regra 10: época e trechos como referência, sem copiar nem antecipar).
+- A compactação do contexto descarta primeiro trechos dos livros e depois a época.
+- Teste da História jogável espera a gravação da escolha anterior terminar antes da ação livre.
+
 ## [0.7.2-alpha.1] — 2026-12-04 — Etapa 07.2: mestre narrativo por capítulos
 
 Campanhas antigas são migradas ao abrir (narrativa 1 → 2, campanha 3 → 4), com o original guardado

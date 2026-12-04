@@ -37,11 +37,13 @@ export interface NarrationRequest {
       resumo_hierarquico?: string[];
       /** Começos de narrações recentes que não devem ser repetidos. */
       nao_repetir?: string[];
+      /** Trechos dos livros importados pelo jogador (só no navegador dele; só livros já "alcançados" pela data). */
+      trechos_de_referencia?: string[];
     };
   };
 }
 
-export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memories: string[] = []): NarrationRequest | null {
+export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memories: string[] = [], excerpts: string[] = []): NarrationRequest | null {
   const st = c.state.narrative;
   const sc = st?.scene;
   if (!st || !sc) return null;
@@ -68,6 +70,7 @@ export function buildNarrationRequest(c: CampaignRecord, it: Interaction, memori
         resumo_recente: sc.interactions.slice(-4, -1).flatMap((x) => x.outcomes.map((o) => clip(o.summary, 200))),
         resumo_hierarquico: cont.resumo,
         nao_repetir: cont.naoRepetir,
+        ...(excerpts.length ? { trechos_de_referencia: excerpts.slice(0, 3).map((x) => clip(x, 800)) } : {}),
       },
     },
   };

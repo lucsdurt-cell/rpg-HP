@@ -10,7 +10,7 @@ Fonte de dados equivalente no código: `src/data/roadmap.ts`.
 | 04 | Calendário, passagem do tempo e rotinas permanentes | ✅ Concluída (v0.4.0) |
 | 05 | Salvamento, memória persistente e histórico | ✅ Concluída (v0.5.0) |
 | 06 | Mestre de RPG, capítulos e escolhas personalizadas | ✅ Concluída (v0.6.0) |
-| 07 | Lore, personagens canônicos e personalidades | ⏸️ Em andamento, pausada (biblioteca parcial) |
+| 07 | Lore, personagens canônicos e personalidades | 🔶 Biblioteca dos sete livros (v0.7.3-alpha.1): 414 verbetes, narrador por época, Enciclopédia, livros importados localmente; personalidades detalhadas pendentes |
 | 07.1 | WebLLM como motor principal do mestre narrativo | 🔶 Parte 1 (v0.7.1-alpha.1): protótipo, gerenciador e adaptador; medições reais pendentes |
 | 07.2 | Reformulação do mestre narrativo (capítulos, decisões, tempo transparente) | 🔶 Implementada (v0.7.2-alpha.1), aguardando revisão |
 | 08 | Linha do tempo, efeito borboleta e consequências | Planejada |

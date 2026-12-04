@@ -58,7 +58,8 @@ describe('Etapa 6 — História jogável', () => {
     await waitFor(() => expect(useCampaignStore.getState().campaign?.state.narrative?.scene?.interactions.length).toBe(1), { timeout: 8000 });
     expect(await screen.findByRole('article', { name: /^Escolha:/ })).toBeInTheDocument();
 
-    // Ação livre em modo fala: preservada literalmente.
+    // Ação livre em modo fala: preservada literalmente (depois que a escolha anterior terminar de gravar).
+    await waitFor(() => expect(screen.queryByText('Processando…')).not.toBeInTheDocument(), { timeout: 8000 });
     await user.click(screen.getByRole('radio', { name: 'Fala' }));
     const box = screen.getByRole('textbox', { name: /Exatamente o que o personagem diz/ });
     await user.type(box, 'Posso me sentar aqui?');

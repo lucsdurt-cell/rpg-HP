@@ -307,6 +307,19 @@ function focusCheck() {
       await go('/campanha/diario?aba=notas');
       const entry = page.getByRole('button', { name: /Suspeita sobre o zelador/ }).first();
       if (await entry.count()) { await entry.click().catch(() => {}); await page.waitForTimeout(250); await scan(tag('diário/detalhe'), { root: '[role=dialog]' }); await page.keyboard.press('Escape'); }
+      // Etapa 7 (lore): Enciclopédia — abas, verbete aberto; Configurações com livros de referência já entram em /configuracoes.
+      await go('/enciclopedia');
+      await page.waitForFunction(() => !/Carregando/.test(document.body.innerText), null, { timeout: 5000 }).catch(() => {});
+      for (const t of await page.getByRole('tab').allTextContents()) {
+        await page.getByRole('tab', { name: t, exact: true }).click().catch(() => {});
+        await page.waitForTimeout(150);
+        await scan(tag(`enciclopédia/${t}`));
+      }
+      await page.getByRole('tab', { name: 'Verbetes', exact: true }).click().catch(() => {});
+      await page.getByRole('textbox', { name: 'Pesquisar verbetes' }).fill('Hogwarts').catch(() => {});
+      await page.waitForTimeout(200);
+      const lore = page.getByRole('table').getByRole('button').first();
+      if (await lore.count()) { await lore.click().catch(() => {}); await page.waitForTimeout(250); await scan(tag('enciclopédia/verbete'), { root: '[role=dialog]' }); await page.keyboard.press('Escape'); }
       await go('/carregar');
       const more = page.getByRole('button', { name: /Mais ações/ }).first();
       if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(150); await scan(tag('carregar/mais ações')); await page.keyboard.press('Escape'); }

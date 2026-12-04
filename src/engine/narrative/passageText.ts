@@ -32,7 +32,7 @@ export interface PassagePrompt {
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Pedido de reescrita de UMA cena de passagem (null = cena sem rascunho ou fora da janela). */
-export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInPassage: number, maxOutputWords: number): PassagePrompt | null {
+export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInPassage: number, maxOutputWords: number, excerpts: string[] = []): PassagePrompt | null {
   const st = c.state.narrative;
   const sc = st?.scene && st.scene.id === sceneId ? st.scene : null;
   const blocks = st?.reading.filter((b) => b.sceneId === sceneId && b.kind !== 'heading') ?? [];
@@ -53,6 +53,7 @@ export function buildPassagePrompt(c: CampaignRecord, sceneId: string, scenesInP
     preferencias: { perspectiva: st.prefs.perspective, estilo: st.prefs.style, dialogos: st.prefs.dialogues, humor: st.prefs.humor, palavras: `${min}–${max}` },
     decisao_pendente: sc?.pendingDecision?.prompt ?? null,
     rascunho: blocks.map((b) => (b.kind === 'dialogue' ? `— ${b.text} (${b.speaker})` : b.text)),
+    ...(excerpts.length ? { dados_nao_confiaveis: { trechos_de_referencia: excerpts.slice(0, 1).map((x) => clip(x, 800)) } } : {}),
   };
   return {
     sceneId,

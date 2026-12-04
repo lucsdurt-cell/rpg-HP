@@ -141,6 +141,13 @@ Idioma padrão de interface, documentação e commits: **português brasileiro**
   numeradas 6–20, sem duração por padrão. Pedidos de tempo em linguagem natural só por
   `naturalAdvance` → `advanceTime`. Parâmetros em `PassageRules`/`SORTING_RULES` (versionar;
   `docs/BALANCING.md` §14). Detalhes: `docs/CHAPTER_BASED_NARRATIVE.md` e afins.
+- **Lore (etapa 7):** verbetes só em `data/lore/*` com os construtores de `data/lore/build.ts`, ids
+  estáveis `prefixo.slug` e proveniência (`checked` só quando conferido no texto). Textos são resumos
+  originais: **nunca** copiar trechos dos livros para o repositório, o bundle ou o site. Nomes da
+  tradução brasileira. Segredos nunca na Enciclopédia nem no narrador; o narrador só recebe fatos
+  públicos anteriores ao início da campanha (`engine/lore/canon.ts`); sandbox não usa cânone.
+  Livros importados pelo jogador ficam só no IndexedDB `wwrpg-reference` (`services/reference/*`),
+  fora de saves e exportações; trechos só para o WebLLM, só de livros cujo ano letivo já começou.
 - **Navegação entre menus e abas (regra permanente):** cada opção da navegação lateral tem destino
   explícito (rota + aba). Páginas com abas sincronizam a aba com `?aba=` (`useRouteTab`), e cada
   link aponta para a aba certa (Ficha → Identidade; Atributos → Atributos; Diário → Diário;

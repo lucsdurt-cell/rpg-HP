@@ -39,3 +39,39 @@ Registro no código: `src/data/encyclopedia/structure.ts#SOURCE_TIERS`.
   medieval) ou **campaign** (futuro distante, período personalizado). Nenhum fato novo foi
   inventado; contexto político e institucional detalhado fica para a etapa 7.
 - Nomes gerados vêm de pools culturais comuns, sem nomes de personagens canônicos.
+
+## Biblioteca de lore dos sete livros (etapa 7, v0.7.3-alpha.1)
+
+Código: `src/data/lore/` (dados), `src/engine/lore/` (regras puras), `src/engine/reference/` e
+`src/services/reference/` (livros importados pelo jogador). Versão: `LORE_LIBRARY_VERSION`.
+
+### O que existe
+- **414 verbetes** com ids estáveis `prefixo.slug`: 123 personagens, 60 lugares, 10 instituições,
+  5 organizações, 27 famílias, 33 acontecimentos (1943–1998), 15 disciplinas, 43 feitiços,
+  13 poções, 11 ingredientes e plantas, 27 espécies de criaturas, 12 animais com nome, 20 objetos,
+  5 vassouras, esporte, transportes, leis e conceitos.
+- Todos os textos são **resumos originais**; nenhum trecho dos livros está no repositório, no
+  bundle ou no site. Nomes seguem a tradução brasileira, conferidos por busca nos livros.
+- Proveniência por verbete (`provenance`): livro de origem e `verification` — `checked` só quando
+  a data ou o nome foi conferido no texto (9 acontecimentos com datas conferidas); o resto fica
+  `unverified` até conferência.
+- Segredos (`secret`, `knownBy`) nunca aparecem na Enciclopédia nem no contexto do narrador.
+
+### Como o jogo usa
+- **Narrador:** `engine/lore/canon.ts` calcula a equipe de Hogwarts do ano letivo (vice-diretora,
+  guarda-caça, bibliotecária…) e a "época" (fatos públicos e acontecimentos **anteriores ao início
+  da campanha**). Papéis sem data só valem entre 1991 e 1998. Campanhas "sandbox" não usam cânone.
+- **Enciclopédia:** pesquisa, categorias e detalhe; dentro de uma campanha esconde acontecimentos
+  e verbetes posteriores à data do jogo.
+- **Instruções do mestre 0.7.3-1:** regra 10 — usar época e trechos como referência, sem copiar
+  frases nem antecipar acontecimentos.
+
+### Livros importados pelo jogador (opcional)
+- Em **Configurações → Livros de referência** o jogador escolhe os próprios arquivos `.txt` dos
+  livros. O texto fica **só no IndexedDB deste navegador** (`wwrpg-reference`), separado das
+  campanhas: não entra em salvamentos, exportações, checkpoints nem no repositório.
+- O jogo detecta o livro pelo título, divide em trechos por capítulo e indexa termos.
+- Só o **WebLLM (local)** recebe trechos (até 2 por turno, 1 por cena de passagem, 700 caracteres),
+  como dado não confiável, e apenas de livros cujo ano letivo já começou na data da campanha
+  (sem spoilers). O proxy pago nunca recebe trechos. Sandbox não recebe nenhum.
+- Remover um livro (ou todos) nunca toca em campanhas.
