@@ -26,7 +26,7 @@
 - Só 8 intervenções; outras ações ainda não mudam a história. Sem antagonista substituto quando
   Voldemort não volta (a "nova tentativa" depende de um servo).
 - A Enciclopédia ainda não reflete o estado da campanha.
-- Auditoria de contraste: ver `docs/TESTS.md`.
+- Auditoria de contraste: 5166 telas, 0 problemas.
 
 ## Etapa 7 — Lore dos sete livros (v0.7.3-alpha.1)
 

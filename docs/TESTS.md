@@ -6,7 +6,7 @@
 - `npm run test`: 58 arquivos, 725 testes, todos passando.
 - `npm run build`: concluído; o motor e a biblioteca da história ficam num pedaço carregado sob
   demanda (fora do pacote inicial).
-- `npm run audit:contrast`: RESULTADO_AUDITORIA.
+- `npm run audit:contrast`: 5166 telas (140 a mais que na etapa 7, das abas da Linha do tempo e da comparação ligada), 395 675 elementos medidos, 0 problemas (4 isentos em componentes desabilitados, já existentes).
 - Novos testes:
   - `historyTimeline` (29): biblioteca válida e imutável, dependências inválidas detectadas, cânone
     preservado sem intervenção (0 divergências até 2020), variação natural determinística, pequena
