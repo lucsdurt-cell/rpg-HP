@@ -41,6 +41,7 @@
 - Falas curtas compostas; conversas longas entre NPCs aparecem como acontecimentos.
 - 10 000 NPCs sintéticos geram 12 MB de estado (instâncias completas); o jogo real usa ~240 KB por ano.
 - Desempenho medido só em Node (testes sintéticos); sem medição em navegador nem em aparelho modesto.
+- Auditoria de contraste: 5306 telas, 0 problemas.
 
 ## Etapa 8 — Linha temporal dinâmica (v0.8.0)
 

@@ -10,7 +10,9 @@
 - `npm run build`: concluído; a página Relacionamentos fica num pedaço próprio (19,8 kB) e o motor
   social em pedaços carregados sob demanda (fora do pacote inicial). O aviso de pedaço grande é o do
   WebLLM, já existente.
-- `npm run audit:contrast`: AUDIT_PENDING
+- `npm run audit:contrast`: 5306 telas (140 a mais que na etapa 8, das abas de Relacionamentos, da ficha com uma ação real e da
+  configuração com números ligados), 410 722 elementos medidos, 0 problemas (4 isentos em componentes
+  desabilitados, já existentes).
 - Novos testes:
   - `socialAcceptance` (32): cenário de Nico (camada criada na data atual, sem passado inventado),
     salvamentos antigos, determinismo, autonomia de uma semana e de um mês sem o protagonista,
