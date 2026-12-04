@@ -59,6 +59,13 @@ export type Feasibility = (typeof FEASIBILITY_IDS)[number];
 export const INPUT_MODE_IDS = ['auto', 'action', 'dialogue', 'master'] as const;
 export type InputMode = (typeof INPUT_MODE_IDS)[number];
 
+/** Tipos de ponto de decisão (7.2 §8). */
+export const DECISION_KIND_IDS = ['meaningful', 'sorting'] as const;
+export type DecisionKind = (typeof DECISION_KIND_IDS)[number];
+
+/** Blocos do texto corrido do capítulo (leitura como livro, 7.2 §33). */
+export const READING_KIND_IDS = ['heading', 'narration', 'dialogue', 'player', 'thought', 'transition', 'milestone'] as const;
+
 export const SPEAKER_KIND_IDS = ['narrator', 'protagonist', 'npc', 'thought', 'mechanic'] as const;
 
 export const TEMPERAMENT_IDS = ['warm', 'serious', 'strict', 'playful', 'shy', 'irritable', 'sarcastic', 'aloof', 'curious', 'anxious'] as const;
@@ -295,6 +302,8 @@ export const sceneSchema = z.object({
   placeId: t(64),
   /** Cena de abertura do cenário da criação (sementes próprias). */
   scenarioOpening: z.boolean(),
+  /** Acontecimento de história que abriu a cena (7.2; vazio = cena livre da etapa 6). */
+  beatId: t(64),
   context: t(1200),
   present: z.array(scenePersonSchema).max(12),
   /** Abertura da cena (narrador + falas). */
@@ -308,7 +317,13 @@ export const sceneSchema = z.object({
   interactions: z.array(interactionSchema).max(60),
   /** Interações mais antigas resumidas (a cena pode ser longa; §128 carregamento progressivo). */
   olderInteractions: z.number().int().min(0),
-  pendingDecision: z.object({ prompt: tl(300), critical: z.boolean(), choiceIds: z.array(nid).max(MAX_CHOICES) }).nullable(),
+  /**
+   * Ponto de decisão (7.2 §8): a passagem parou aqui e só continua quando o jogador decidir.
+   * `sorting` = Seleção das casas (resolvida pelo motor, nunca pelo texto); `meaningful` = decisão comum.
+   */
+  pendingDecision: z
+    .object({ prompt: tl(300), critical: z.boolean(), choiceIds: z.array(nid).max(MAX_CHOICES), kind: z.enum(DECISION_KIND_IDS), beatId: t(64) })
+    .nullable(),
   status: z.enum(['active', 'done']),
   /** Referências ao estado no momento da cena. */
   refs: z.object({ stateRevision: z.number().int().min(0), clockAt: worldMinuteSchema }),
@@ -363,6 +378,19 @@ export const sagaSchema = z.object({
 });
 export type NarrativeSaga = z.infer<typeof sagaSchema>;
 
+/** Um bloco do capítulo em andamento: o que a página de leitura mostra, em ordem. */
+export const readingBlockSchema = z.object({
+  id: tl(140),
+  kind: z.enum(READING_KIND_IDS),
+  speakerId: nid.nullable(),
+  /** Nome de quem fala (falas) ou vazio (narração). */
+  speaker: t(120),
+  text: tl(4000),
+  at: worldMinuteSchema,
+  sceneId: t(64),
+});
+export type ReadingBlock = z.infer<typeof readingBlockSchema>;
+
 export const sceneSummarySchema = z.object({
   id: nid,
   chapterId: nid,
@@ -400,6 +428,12 @@ export const narrativeStateSchema = z.object({
   arcs: z.array(arcSchema).max(40),
   /** Grandes sagas (etapa 7.2): agrupam arcos, por exemplo "Primeiro ano em Hogwarts". */
   sagas: z.array(sagaSchema).max(40),
+  /** Marcos da história já vividos (ex.: `sorted`, `beat:hog-feast`). Só o motor narrativo grava. */
+  flags: z.array(tl(64)).max(400),
+  /** Acontecimentos cotidianos recentes (para não repetir o mesmo no mesmo dia). */
+  recentBeats: z.array(z.object({ beatId: tl(64), day: z.number().int() })).max(60),
+  /** Texto corrido do capítulo atual (janela; o integral vai para `bodies` ao concluir). */
+  reading: z.array(readingBlockSchema).max(800),
   prefs: narrativePrefsSchema,
   /** Último resultado confirmado (para "explique por que falhou"). */
   lastOutcome: z.object({ interactionId: nid, grade: z.enum(OUTCOME_GRADE_IDS), summary: t(400) }).nullable(),

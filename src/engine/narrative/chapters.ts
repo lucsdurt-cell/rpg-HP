@@ -8,7 +8,7 @@
 import { NarrativeWindows } from '@/data/rules/narrativeRules';
 import type { EntryInput } from '@/engine/memory/records';
 import type { ChapterBody } from '@/services/validation/memorySchemas';
-import type { NarrativeChapter, NarrativeState } from '@/services/validation/narrativeSchemas';
+import type { DialogueBlock, NarrativeChapter, NarrativeState, ReadingBlock } from '@/services/validation/narrativeSchemas';
 import { activeArc } from './arcs';
 import { clip } from './text';
 
@@ -37,6 +37,28 @@ export function newChapter(state: NarrativeState, at: number, title: string): Na
 
 export function appendBody(ch: NarrativeChapter, lines: string[]): NarrativeChapter {
   return { ...ch, bodyLines: [...ch.bodyLines, ...lines.map((l) => l.slice(0, 2000))].slice(-NarrativeWindows.bodyLines) };
+}
+
+/** Acrescenta blocos ao texto corrido do capítulo (janela; o integral está em `bodyLines`). */
+export function appendReading(state: NarrativeState, blocks: ReadingBlock[]): NarrativeState {
+  if (blocks.length === 0) return state;
+  const ids = new Set(blocks.map((b) => b.id));
+  return { ...state, reading: [...state.reading.filter((b) => !ids.has(b.id)), ...blocks].slice(-NarrativeWindows.reading) };
+}
+
+/** Converte blocos de narração/abertura em blocos de leitura. */
+export function readingFrom(blocks: DialogueBlock[], at: number, sceneId: string, prefix: string, firstIsTransition = false): ReadingBlock[] {
+  return blocks
+    .filter((b) => b.speakerKind !== 'mechanic')
+    .map((b, i) => ({
+      id: `${prefix}-r${i}`,
+      kind: firstIsTransition && i === 0 ? 'transition' : b.speakerKind === 'npc' || b.speakerKind === 'protagonist' ? 'dialogue' : b.speakerKind === 'thought' ? 'thought' : 'narration',
+      speakerId: b.speakerId,
+      speaker: b.speakerKind === 'npc' || b.speakerKind === 'protagonist' ? b.speaker : '',
+      text: b.text,
+      at,
+      sceneId,
+    }));
 }
 
 export function canCompleteChapter(state: NarrativeState): { ok: true } | { ok: false; message: string } {
@@ -99,7 +121,7 @@ export function completeChapter(state: NarrativeState, at: number, protagonistId
   void _omit;
   const arcs = state.arcs.map((a) => (a.id === ch.arcId ? { ...a, chapterIds: [...a.chapterIds, ch.id].slice(-400) } : a));
   return {
-    state: { ...state, chapter: null, arcs, pastChapters: [...state.pastChapters, header].slice(-NarrativeWindows.pastChapters) },
+    state: { ...state, chapter: null, reading: [], arcs, pastChapters: [...state.pastChapters, header].slice(-NarrativeWindows.pastChapters) },
     entry,
     body: { id: entry.id, text: text.slice(0, 200_000), dialogues: [], actions: [], mechanicalResults: [] },
   };

@@ -15,7 +15,7 @@ import {
   type NarrativeState,
 } from '@/services/validation/narrativeSchemas';
 import { initialArc } from './arcs';
-import { appendBody, newChapter } from './chapters';
+import { appendBody, appendReading, newChapter, readingFrom } from './chapters';
 import { buildScene, sceneChoices, type SceneInput } from './scenes';
 import { narrativeSubject, type NarrativeSubject } from './subject';
 import { clip } from './text';
@@ -48,6 +48,9 @@ export function startNarrative(c: CampaignRecord, stateRevision: number): Narrat
     pastScenes: [],
     arcs: [arc],
     sagas: [],
+    flags: [],
+    recentBeats: [],
+    reading: [],
     prefs,
     lastOutcome: null,
     processed: [],
@@ -60,25 +63,34 @@ export function startNarrative(c: CampaignRecord, stateRevision: number): Narrat
 export function openScene(
   state: NarrativeState,
   subject: NarrativeSubject,
-  o: Pick<SceneInput, 'reason' | 'stateRevision' | 'placeId' | 'customLocation' | 'transition'>,
+  o: Pick<SceneInput, 'reason' | 'stateRevision' | 'placeId' | 'customLocation' | 'transition'> & {
+    /** Ajusta a cena montada (acontecimentos de história, 7.2). */
+    shape?: (draft: NarrativeScene) => NarrativeScene;
+    /** Título do capítulo, quando esta cena abrir um capítulo novo. */
+    chapterTitle?: string;
+  },
 ): NarrativeState {
   let st = closeScene(state, subject.now);
   const number = st.counters.scene + 1;
-  const draft = buildScene({ subject, prefs: st.prefs, chapterId: st.chapter?.id ?? `chp-${st.counters.chapter + 1}`, number, stateRevision: o.stateRevision, placeId: o.placeId, customLocation: o.customLocation, reason: o.reason, transition: o.transition });
+  const built = buildScene({ subject, prefs: st.prefs, chapterId: st.chapter?.id ?? `chp-${st.counters.chapter + 1}`, number, stateRevision: o.stateRevision, placeId: o.placeId, customLocation: o.customLocation, reason: o.reason, transition: o.transition });
+  const draft = o.shape ? o.shape(built) : built;
   if (!st.chapter) {
-    const ch = newChapter(st, subject.now, draft.title);
+    const ch = newChapter(st, subject.now, o.chapterTitle ?? draft.title);
     st = { ...st, chapter: ch, counters: { ...st.counters, chapter: ch.number }, arcs: st.arcs };
   }
   const chapter = st.chapter as NonNullable<NarrativeState['chapter']>;
   const scene: NarrativeScene = { ...draft, chapterId: chapter.id };
   const characters = [...new Set([...chapter.characters, ...scene.present.map((p) => p.id)])].slice(-80);
   const header = `— ${scene.title} (${scene.location}) —`;
-  return {
+  const locations = [...new Set([...chapter.locations, scene.location])].slice(-40);
+  const heading = { id: `${scene.id}-h`, kind: 'heading' as const, speakerId: null, speaker: '', text: scene.title || scene.location, at: scene.startAt, sceneId: scene.id };
+  const next: NarrativeState = {
     ...st,
     counters: { ...st.counters, scene: number },
     scene,
-    chapter: appendBody({ ...chapter, characters }, [header, ...scene.opening.map((b) => b.text)]),
+    chapter: appendBody({ ...chapter, characters, locations }, [header, ...scene.opening.map((b) => (b.speakerKind === 'npc' ? `${b.speaker}: ${b.text}` : b.text))]),
   };
+  return appendReading(next, [heading, ...readingFrom(scene.opening, scene.startAt, scene.id, scene.id, !!o.transition || !!scene.opening[0]?.id.endsWith('-t'))]);
 }
 
 /** Fecha a cena atual, guardando um resumo curto (o texto integral está no corpo do capítulo). */
@@ -109,7 +121,8 @@ export function appendInteraction(scene: NarrativeScene, it: Interaction): Narra
 /** Novas sugestões de escolha (§90): preserva cena, estado e decisões; não passa o tempo. */
 export function regenerateChoices(state: NarrativeState, scenarioId: string): NarrativeState {
   const sc = state.scene;
-  if (!sc) return state;
+  // Num ponto de decisão, as opções são as da situação (não são trocadas por sugestões genéricas).
+  if (!sc || sc.pendingDecision) return state;
   const batch = sc.choiceBatch + 1;
   return { ...state, scene: { ...sc, choiceBatch: batch, choices: sceneChoices(sc, null, state.prefs, batch, scenarioId) } };
 }

@@ -31,6 +31,8 @@ export type NarrativeOp =
   | { kind: 'start' }
   | { kind: 'turn'; input: { id: string; mode: InputMode; text: string; choiceId: string | null; proposedIntent?: unknown; stateRevision?: number } }
   | { kind: 'next-scene' }
+  /** Continua a história até o próximo ponto relevante ("Próximo", 7.2 §37). */
+  | { kind: 'continue'; id: string }
   | { kind: 'finish-chapter' }
   | { kind: 'regenerate'; interactionId: string }
   | { kind: 'other-options' }
@@ -536,6 +538,15 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
           message = r.interaction.outcomes.map((o) => o.summary).join(' ');
           break;
         }
+        case 'continue': {
+          const { continuePassage } = await import('@/engine/narrative/passage');
+          const r = continuePassage(campaign, { id: op.id, stateRevision: rev });
+          if (!r.ok) return { ok: r.code === 'duplicate', code: r.code, message: r.message };
+          next = r.campaign;
+          hint = { type: 'narrative:passage', operationId: `nar:${op.id}`, entries: r.entries, bodies: r.bodies };
+          message = r.message;
+          break;
+        }
         case 'next-scene': {
           const r = eng.nextScene(campaign, rev + 1);
           if (!r.ok) return { ok: false, code: 'refused', message: r.message };
@@ -586,6 +597,21 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       if (target && next.state.narrative?.scene?.interactions.some((i) => i.id === target)) {
         const ai = await enhanceWithAi(target);
         if (ai) message = `${message} ${ai}`.trim();
+      }
+      if (op.kind === 'turn' && !followUp && st) {
+        // Modo por capítulos: depois de uma decisão, a história segue até o próximo ponto relevante.
+        const pas = await import('@/engine/narrative/passage');
+        const cur = get().campaign;
+        const it = cur?.state.narrative?.scene?.interactions.find((i) => i.id === op.input.id);
+        if (cur?.state.narrative && it && pas.shouldAutoContinue(st, cur.state.narrative, it)) {
+          const r2 = pas.continuePassage(cur, { id: `${op.input.id}:p`, stateRevision: cur.state.narrative.scene?.refs.stateRevision ?? 0 });
+          if (r2.ok) {
+            const err2 = await persist(r2.campaign, { type: 'narrative:passage', operationId: `nar:${op.input.id}:p`, entries: r2.entries, bodies: r2.bodies });
+            if (err2) return { ok: false, code: 'save-failed', message: `${message} ${err2}`.trim() };
+            set({ campaign: r2.campaign });
+            message = `${message} ${r2.message}`.trim();
+          }
+        }
       }
       if (followUp) {
         // Avanço pedido na narrativa: executado pelo motor temporal real; depois, cena de transição.

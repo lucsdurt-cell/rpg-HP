@@ -75,7 +75,24 @@ export const LengthTargets: Record<Exclude<NarrativePrefs['length'], 'adaptive'>
 export const ActionTiming = { minimumMinutes: 5, speech: 5, conversation: 15, observe: 10, wait: 15, defaultStudy: 120, defaultRest: 60, maxCustomMinutes: 16 * 60 } as const;
 
 /** Janelas do estado narrativo (o restante vai para a memória). */
-export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 400, maxRegenerations: 20 } as const;
+export const NarrativeWindows = { interactionsPerScene: 40, pastScenes: 30, pastChapters: 20, processed: 300, bodyLines: 1500, maxRegenerations: 20, reading: 800, flags: 400, recentBeats: 60 } as const;
+
+/**
+ * Passagens (7.2 §7–§9): quantos acontecimentos uma continuação encadeia antes de devolver a palavra,
+ * conforme o ritmo; e quando um capítulo longo vira o próximo (nunca com decisão pendente).
+ */
+export const PassageRules = {
+  beatsByPace: { contemplative: 2, slow: 3, balanced: 4, fast: 6, adaptive: 4 },
+  /** Espera máxima (min) até o próximo acontecimento numa única continuação (o resto é avanço de tempo). */
+  maxWaitMinutes: 18 * 60,
+  /** Linhas do corpo a partir das quais o capítulo termina no próximo ponto natural. */
+  chapterBreakLines: 700,
+  /** Cada semana do cotidiano vira um capítulo (começa na segunda-feira). */
+  weeklyChapters: true,
+  /** Intervalo de sono considerado na espera entre acontecimentos (minutos do dia). */
+  nightStart: 22 * 60,
+  nightEnd: 6 * 60 + 30,
+} as const;
 
 /** Limites de respostas de IA (§106). */
 export const AiResponseLimits = { maxChars: 24_000, maxDepth: 6, maxBlocks: 40, maxChoices: 20, maxRepairAttempts: 1 } as const;

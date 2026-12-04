@@ -181,6 +181,35 @@ export const PLACES: readonly PlaceTemplate[] = [
     ],
   },
   {
+    id: 'great-hall', label: 'Salão principal', kind: 'meal', keywords: ['salao principal', 'grande salao', 'refeitorio', 'banquete', 'mesa da casa'], timeLocationId: 'hogwarts', school: true, roles: [R.classmateA, R.classmateB, R.student],
+    openings: [
+      'Quatro mesas compridas, centenas de vozes ao mesmo tempo e um teto que parece não terminar. Travessas aparecem cheias e somem vazias sem que ninguém as carregue.',
+      'O salão ecoa com talheres, risadas e conversas atravessadas de uma mesa para outra. O cheiro de pão quente chega antes de qualquer pensamento.',
+    ],
+    situations: ['Hora da refeição no salão principal.'],
+    details: ['Na mesa dos professores, alguém lê o jornal sem tocar no prato.', 'Um estudante do último ano repete o mesmo pedaço de torta pela terceira vez.', 'As velas flutuam um pouco mais baixo perto da porta.'],
+    seeds: [
+      { text: 'Comer com calma e ouvir as conversas ao redor', actionId: 'observe', approach: 'observe', tags: ['cautious'], minutes: 30 },
+      { text: 'Perguntar a alguém da mesa como foi o dia', actionId: 'ask', approach: 'talk', tags: ['diplomatic'], target: 'colega-a', needsPeople: true },
+      { text: 'Experimentar o prato mais estranho da mesa', actionId: 'eat', approach: 'experiment', tags: ['unusual', 'humorous'] },
+      { text: 'Sentar perto de quem está sozinho', actionId: 'help', approach: 'help', tags: ['kind'], target: 'colega-b', needsPeople: true },
+    ],
+  },
+  {
+    id: 'castle-grounds', label: 'Terrenos do castelo', kind: 'exploration', keywords: ['jardins', 'gramado', 'terrenos', 'lago', 'patio', 'campo'], timeLocationId: 'hogwarts', school: true, roles: [R.student],
+    openings: [
+      'O vento desce das colinas e arrasta folhas pelo gramado. Ao longe, o lago reflete um céu que muda de ideia a cada minuto.',
+      'Estudantes espalhados pela grama, cada grupo num assunto. A floresta, na borda dos terrenos, parece observar de volta.',
+    ],
+    situations: ['Tempo livre ao ar livre, nos terrenos do castelo.'],
+    details: ['Há uma trilha pouco usada que contorna o lago.', 'Alguém esqueceu um cachecol num banco de pedra.', 'Uma placa avisa que a floresta é proibida aos alunos.'],
+    seeds: [
+      { text: 'Caminhar até a beira do lago', actionId: 'walk', approach: 'investigate', tags: ['cautious'], minutes: 30 },
+      { text: 'Deitar na grama e não pensar em nada', actionId: 'rest', approach: 'rest', tags: ['passive'], minutes: 45 },
+      { text: 'Chegar perto da borda da floresta', actionId: 'sneak', approach: 'investigate', tags: ['risky'], risk: 'high', riskNote: 'A floresta é proibida aos alunos.' },
+    ],
+  },
+  {
     id: 'workplace', label: 'Local de trabalho', kind: 'everyday', keywords: ['trabalho', 'escritorio', 'oficina', 'emprego'], timeLocationId: null, roles: [R.coworker],
     openings: ['Papéis demais, tempo de menos e um colega de trabalho que parece prestes a pedir um favor.'],
     situations: ['Mais um dia de trabalho comum.'],

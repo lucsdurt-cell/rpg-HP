@@ -3,7 +3,8 @@
  * - preferências: extensão antiga mapeada para a nova escala; campos novos com os padrões da 7.2,
  *   exceto o que o jogador já tinha escolhido (quantidade de escolhas, diálogos, estilo…);
  * - capítulos: parte 1, sem saga, locais e referências vazios (nada é inventado nem reescrito);
- * - sagas: lista vazia.
+ * - sagas, marcos da história, acontecimentos recentes e texto corrido: listas vazias (o texto dos
+ *   capítulos antigos continua no corpo do capítulo e nas memórias).
  * Capítulos concluídos, cenas, interações e memórias ficam intactos.
  */
 import { DEFAULT_PREFS } from '@/data/rules/narrativeRules';
@@ -44,5 +45,9 @@ export function migrateNarrativeV1(n: unknown): unknown {
     chapter: n.chapter === null || n.chapter === undefined ? n.chapter : chapterV2(n.chapter),
     pastChapters: Array.isArray(n.pastChapters) ? n.pastChapters.map(chapterV2) : [],
     sagas: Array.isArray(n.sagas) ? n.sagas : [],
+    flags: [],
+    recentBeats: [],
+    reading: [],
+    scene: isObj(n.scene) ? { beatId: '', ...n.scene, pendingDecision: isObj(n.scene.pendingDecision) ? { kind: 'meaningful', beatId: '', ...n.scene.pendingDecision } : null } : n.scene,
   };
 }

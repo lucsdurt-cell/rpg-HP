@@ -29,6 +29,7 @@ import type { TimeAdvanceRequest } from '@/services/validation/timeSchemas';
 import {
   narrativePrefsSchema,
   parsedIntentSchema,
+  type DialogueBlock,
   type InputMode,
   type Interaction,
   type IntentStep,
@@ -37,7 +38,8 @@ import {
   type SceneChoice,
   type StepOutcome,
 } from '@/services/validation/narrativeSchemas';
-import { appendBody } from './chapters';
+import { appendBody, appendReading, readingFrom } from './chapters';
+import { resolveSorting } from './decisions';
 import { consequencesOf, isMemorableDecision } from './consequences';
 import { npcReactions } from './dialogue';
 import { interpretLocal } from './interpreter';
@@ -182,6 +184,27 @@ function advanceRequestFrom(text: string): Omit<TimeAdvanceRequest, 'operationId
   return { ...base, target: { kind: 'duration', amount: Math.max(1, Math.min(1000, amount)), unit } };
 }
 
+function main0(outcomes: StepOutcome[]): StepOutcome | null {
+  return outcomes.find((o) => !o.skipped && o.grade !== 'meta' && o.grade !== 'clarification') ?? null;
+}
+
+/** Blocos de leitura de uma interação: o que o jogador fez/disse + a narração (sem a mecânica). */
+export function interactionReading(it: Interaction, sceneId: string) {
+  const said = it.choiceText || it.originalText;
+  const player = said ? [{ id: `${it.id}-rp`, kind: 'player' as const, speakerId: null, speaker: '', text: clip(said, 1000), at: it.at, sceneId }] : [];
+  return [...player, ...readingFrom(it.narration?.blocks ?? [], it.endAt, sceneId, it.id)];
+}
+
+/** Troca os blocos de leitura de uma interação (texto regenerado ou reescrito pela IA). */
+function replaceReading(st: NarrativeState, it: Interaction, sceneId: string): NarrativeState {
+  const prefix = `${it.id}-r`;
+  const idx = st.reading.findIndex((b) => b.id.startsWith(prefix));
+  const fresh = interactionReading(it, sceneId);
+  if (idx < 0) return st;
+  const rest = st.reading.filter((b) => !b.id.startsWith(prefix));
+  return { ...st, reading: [...rest.slice(0, idx), ...fresh, ...rest.slice(idx)].slice(-NarrativeWindows.reading) };
+}
+
 /** Resolve um turno inteiro. Nunca altera a campanha recebida. */
 export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult {
   const st0 = campaign.state.narrative;
@@ -215,6 +238,10 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
   const outcomes: StepOutcome[] = [];
   let followUp: TurnFollowUp = null;
   let newScene: { placeId?: string; custom?: string } | null = null;
+  /** Narração própria de um ponto de decisão da história (ex.: a Seleção). */
+  let decisionBlocks: DialogueBlock[] | null = null;
+  let resolvedDecision = false;
+  const pending = scene0.pendingDecision;
 
   // 2. Instruções ao mestre (§92): não passam o tempo, não são falas.
   if (intent.mode === 'master') {
@@ -245,6 +272,16 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     } else {
       outcomes.push(blank(null, undefined, 'meta', 'Instrução ao mestre não reconhecida no modo local. Ajuste preferências em Configurações → Narrativa.'));
     }
+  } else if (pending?.kind === 'sorting') {
+    // A Seleção: o jogador decide o que pede; o motor decide a casa (uma única vez, permanente).
+    const r = resolveSorting(c, scene0, { opId: `${input.id}:sort`, choice, text: input.text, voice: { ...subject.voice, perspective: st.prefs.perspective } });
+    if ('error' in r) return { ok: false, code: 'refused', message: r.error };
+    c = r.campaign;
+    outcomes.push(r.outcome);
+    entries.push(...r.entries);
+    decisionBlocks = r.blocks;
+    resolvedDecision = true;
+    st = { ...st, flags: [...new Set([...st.flags, 'sorted', `house:${r.house}`])].slice(-NarrativeWindows.flags) };
   } else if (intent.steps.length === 0) {
     outcomes.push(blank(null, undefined, 'clarification', intent.clarification || 'Ação não interpretada.', intent.clarification));
   } else {
@@ -389,19 +426,23 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
     stateRevision: input.stateRevision,
   };
   const detailFor = (i: number) => pick(placeDetails(scene0.placeId).length ? placeDetails(scene0.placeId) : ['nada fora do comum.'], `${input.id}:d${i}`);
-  interaction.narration = narrateLocal({ interaction, scene: scene0, voice: { ...subject.voice, perspective: st.prefs.perspective }, prefs: st.prefs, protagonistId: subject.protagonistId, regeneration: 0, detailFor });
+  interaction.narration = decisionBlocks
+    ? { blocks: decisionBlocks, source: 'local', provider: 'local', incomplete: false, regenerations: 0, issues: [] }
+    : narrateLocal({ interaction, scene: scene0, voice: { ...subject.voice, perspective: st.prefs.perspective }, prefs: st.prefs, protagonistId: subject.protagonistId, regeneration: 0, detailFor });
+  // Decisão comum (7.2 §8): qualquer ação real responde a ela; consultas e dúvidas não.
+  if (pending?.kind === 'meaningful' && main0(outcomes) && intent.mode !== 'master') resolvedDecision = true;
 
   // 5. Memória proporcional: decisões e consequências futuras relevantes (§129, §140).
-  const main = outcomes.find((o) => !o.skipped && o.grade !== 'meta') ?? null;
+  const main = main0(outcomes);
   const memIds: string[] = entries.map((e) => e.id);
-  if (main && intent.mode !== 'master' && isMemorableDecision(main.actionId, main.grade, !!choice, main.consequences)) {
+  if (main && intent.mode !== 'master' && pending?.kind !== 'sorting' && (isMemorableDecision(main.actionId, main.grade, !!choice, main.consequences) || (resolvedDecision && pending?.kind === 'meaningful'))) {
     const dec = executeMemoryCommand(
       {
-        type: 'record-decision', operationId: `${input.id}:dec`, at: now0, title: clip(choice?.text || input.text || main.summary, 200), situation: clip(scene0.situation, 1000),
+        type: 'record-decision', operationId: `${input.id}:dec`, at: now0, title: clip(choice?.text || input.text || main.summary, 200), situation: clip(pending?.prompt ?? scene0.situation, 1000),
         participants: [subject.protagonistId, ...scene0.present.map((p) => p.id)].slice(0, 40),
         options: scene0.choices.slice(0, 12).map((o) => ({ id: o.id, label: clip(o.text, 200), available: o.available })), choiceId: choice?.id ?? null,
         customAction: choice ? '' : clip(input.text, 1000), result: clip(outcomes.map((o) => o.summary).join(' '), 1000), immediate: main.consequences.filter((x) => !x.future).map((x) => clip(x.text, 300)),
-        importance: main.consequences.some((x) => x.future) ? 'relevant' : 'common', location: clip(scene0.location, 120), entities: [subject.protagonistId, ...main.reactions.map((r) => r.personId)],
+        importance: resolvedDecision || main.consequences.some((x) => x.future) ? 'relevant' : 'common', location: clip(scene0.location, 120), entities: [subject.protagonistId, ...main.reactions.map((r) => r.personId)],
       },
       { campaignId: c.id, protagonistId: subject.protagonistId, now: endAt, existing: null },
       'engine',
@@ -429,14 +470,23 @@ export function runTurn(campaign: CampaignRecord, input: TurnInput): TurnResult 
   const scene = appendInteraction(st.scene ?? scene0, interaction);
   const lines = [choice ? `▸ ${choice.text}` : `▸ ${clip(input.text, 500)}`, ...(interaction.narration?.blocks.map((b) => (b.speakerKind === 'npc' || b.speakerKind === 'protagonist' ? `${b.speaker}: ${b.text}` : b.text)) ?? [])];
   const decisions = memIds.filter((id) => id.startsWith('dec:'));
+  const stillPending = pending && !resolvedDecision ? pending : null;
   st = {
     ...st,
-    scene: { ...scene, choices: sceneChoices({ ...scene, choiceBatch: 0 }, null, st.prefs, 0, subject.scenarioId), choiceBatch: 0, refs: { stateRevision: input.stateRevision + 1, clockAt: endAt } },
+    scene: {
+      ...scene,
+      // Enquanto a decisão estiver pendente, as opções dela continuam as mesmas.
+      choices: stillPending ? scene.choices : sceneChoices({ ...scene, choiceBatch: 0 }, null, st.prefs, 0, subject.scenarioId),
+      pendingDecision: stillPending,
+      choiceBatch: 0,
+      refs: { stateRevision: input.stateRevision + 1, clockAt: endAt },
+    },
     chapter: st.chapter ? appendBody({ ...st.chapter, decisions: [...st.chapter.decisions, ...decisions].slice(-60) }, lines) : st.chapter,
     lastOutcome: main ? { interactionId: input.id, grade: main.grade, summary: main.summary } : st.lastOutcome,
     usage: { ...st.usage, localTurns: st.usage.localTurns + 1 },
     rulesVersion: NARRATIVE_RULES_VERSION,
   };
+  st = appendReading(st, interactionReading(interaction, scene.id));
   if (newScene) st = openScene(st, { ...narrativeSubject({ ...c, state: { ...c.state, narrative: st } }) }, { reason: 'move', stateRevision: input.stateRevision + 1, placeId: newScene.placeId, customLocation: newScene.custom });
   st = rememberProcessed(st, input.id);
   if (st.processed.length > NarrativeWindows.processed) st = { ...st, processed: st.processed.slice(-NarrativeWindows.processed) };
@@ -483,7 +533,7 @@ export function regenerateNarration(campaign: CampaignRecord, interactionId: str
   const detailFor = (i: number) => pick(placeDetails(sc.placeId).length ? placeDetails(sc.placeId) : ['nada fora do comum.'], `${it.id}:d${i}`);
   const narration = narrateLocal({ interaction: it, scene: sc, voice: { ...subject.voice, perspective: st.prefs.perspective }, prefs: st.prefs, protagonistId: subject.protagonistId, regeneration, detailFor });
   const next: Interaction = { ...it, narration };
-  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: { ...st, scene: appendInteraction(sc, next) } } } };
+  return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: replaceReading({ ...st, scene: appendInteraction(sc, next) }, next, sc.id) } } };
 }
 
 /** Depois de um avanço do tempo CONFIRMADO pelo motor temporal: nova cena com transição honesta. */
@@ -499,6 +549,7 @@ export function sceneAfterAdvance(campaign: CampaignRecord, stateRevision: numbe
 export function otherOptions(campaign: CampaignRecord): { ok: true; campaign: CampaignRecord } | { ok: false; message: string } {
   const st = campaign.state.narrative;
   if (!st?.scene) return { ok: false, message: 'A narrativa ainda não começou.' };
+  if (st.scene.pendingDecision) return { ok: false, message: 'Num ponto de decisão as opções são as da própria situação. Você também pode escrever outra coisa.' };
   const next = regenerateChoices(st, narrativeSubject(campaign).scenarioId);
   return { ok: true, campaign: { ...campaign, updatedAt: new Date().toISOString(), state: { ...campaign.state, narrative: next } } };
 }
@@ -539,7 +590,7 @@ export function applyAiNarration(
     estimatedCalls: u.estimatedCalls + (result.ok && result.usage ? 0 : estimatedInputTokens > 0 ? 1 : 0),
   };
   const next: Interaction = { ...it, narration };
-  return { campaign: { ...campaign, state: { ...campaign.state, narrative: { ...st, usage, scene: appendInteraction(sc, next) } } }, accepted, issues };
+  return { campaign: { ...campaign, state: { ...campaign.state, narrative: replaceReading({ ...st, usage, scene: appendInteraction(sc, next) }, next, sc.id) } }, accepted, issues };
 }
 
 /** Ajusta preferências narrativas da campanha (não reescreve nada do passado, §92). */
