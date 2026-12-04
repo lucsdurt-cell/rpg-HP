@@ -14,7 +14,7 @@ export function InGameEncyclopediaPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <SectionHeader as="h1" eyebrow="Mundo" title="Enciclopédia" className="mb-6" />
-      <EncyclopediaView />
+      <EncyclopediaView inGame />
     </div>
   );
 }
